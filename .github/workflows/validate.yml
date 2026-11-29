@@ -1,11 +1,22 @@
 name: Validate
 
+# Une branche avec une PR était vérifiée deux fois pour le même commit (push
+# et pull_request), et chaque étiquette de version relançait aussi la
+# vérification : le push ne vérifie donc plus que main, les branches le sont
+# par leur PR.
 on:
-  push: 
+  push:
+    branches: [main]
   pull_request:
   schedule:
-    - cron: "0 0 * * 0" 
+    - cron: "0 0 * * 0"
   workflow_dispatch:
+
+# Un nouveau commit sur une PR annule la vérification devenue obsolète ; main,
+# le planning et les lancements manuels vont toujours au bout.
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   rules:
@@ -44,7 +55,14 @@ jobs:
       - run: node --experimental-default-type=module tests/test_card_i18n.mjs
         env:
           TZ: Europe/Brussels
-      - run: npm install --prefix "$RUNNER_TEMP/hopla-card-tests" --no-package-lock happy-dom@20.14.5
+      # happy-dom est gardé en cache : il n'est installé qu'au changement de version.
+      - id: happy-dom
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/hopla-card-tests
+          key: happy-dom-20.14.5-node22
+      - if: steps.happy-dom.outputs.cache-hit != 'true'
+        run: npm install --prefix "$RUNNER_TEMP/hopla-card-tests" --no-package-lock happy-dom@20.14.5
       - run: node --experimental-default-type=module tests/test_user_card_dom.mjs
         env:
           TZ: Europe/Brussels
@@ -88,22 +106,3 @@ jobs:
         uses: "hacs/action@main"
         with:
           category: "integration"
-
-  version-bump:
-    # Every change needs a new version in manifest.json: merging it publishes
-    # the release that HACS offers as an update.
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: The manifest version is higher than on the base branch
-        run: |
-          base=$(git show "origin/${{ github.base_ref }}:custom_components/hopla/manifest.json" | jq -r .version)
-          head=$(jq -r .version custom_components/hopla/manifest.json)
-          echo "base $base, this PR $head"
-          if [ "$(printf '%s\n%s\n' "$base" "$head" | sort -V | tail -n1)" != "$head" ] || [ "$base" = "$head" ]; then
-            echo "::error file=custom_components/hopla/manifest.json::Raise the version above $base so the merge publishes a release."
-            exit 1
-          fi

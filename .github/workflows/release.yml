@@ -15,6 +15,11 @@ on:
 permissions:
   contents: write
 
+# Deux publications ne se croisent jamais, et aucune n'est annulée.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
