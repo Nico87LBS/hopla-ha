@@ -24,3 +24,8 @@ jobs:
         uses: "hacs/action@main"
         with:
           category: "integration"
+          # Les issues sont désactivées : ce dépôt n'est qu'un miroir de
+          # distribution, les signalements n'y sont pas traités. Ce contrôle ne
+          # sert qu'à l'inclusion dans la liste par défaut de HACS, pas à
+          # l'installation comme dépôt personnalisé.
+          ignore: "issues"
