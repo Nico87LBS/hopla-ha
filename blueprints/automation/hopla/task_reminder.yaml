@@ -36,7 +36,7 @@ blueprint:
         text:
     message:
       name: Message
-      default: "{{ quand | capitalize }}{% if points %} · {{ points }} points{% endif %}"
+      default: "{{ quand | capitalize }}{% if moment %} · {{ moment }}{% endif %}{% if fin %} · jusqu'à {{ fin }}{% endif %}{% if points %} · {{ points }} points{% endif %}"
       selector:
         text:
           multiline: true
@@ -44,7 +44,7 @@ blueprint:
       name: Autres actions (facultatif)
       description: >
         Par exemple une annonce sur une enceinte. Les variables task_name, quand,
-        points et person sont disponibles.
+        moment, fin, points et person sont disponibles.
       default: []
       selector:
         action:
@@ -64,13 +64,20 @@ variables:
   person: "{{ trigger.event.data.assigned_to_name or '' }}"
   task_name: "{{ trigger.event.data.task_name }}"
   points: "{{ trigger.event.data.points or 0 }}"
+  ref: "{{ trigger.event.data.ref | default('at', true) }}"
   quand: >-
-    {% set m = trigger.event.data.offset_minutes | int(0) %}
+    {% set m = trigger.event.data.ref_offset_minutes | default(trigger.event.data.offset_minutes, true) | int(0) %}
     {% set a = m | abs %}
     {% if a % 1440 == 0 %}{% set duree = (a // 1440) ~ ' j' %}
     {% elif a % 60 == 0 %}{% set duree = (a // 60) ~ ' h' %}
     {% else %}{% set duree = a ~ ' min' %}{% endif %}
-    {% if m == 0 %}à faire maintenant{% elif m < 0 %}à faire dans {{ duree }}{% else %}en retard de {{ duree }}{% endif %}
+    {% if ref == 'clock' %}rappel de {{ as_timestamp(trigger.event.data.reminder_at) | timestamp_custom('%H:%M') }}
+    {% elif ref == 'opens' %}{% if m == 0 %}c'est ouvert maintenant{% elif m < 0 %}ouvre dans {{ duree }}{% else %}ouvert depuis {{ duree }}{% endif %}
+    {% elif ref == 'closes' %}{% if m == 0 %}dernière minute{% elif m < 0 %}plus que {{ duree }}{% else %}fini depuis {{ duree }}{% endif %}
+    {% elif m == 0 %}à faire maintenant{% elif m < 0 %}à faire dans {{ duree }}{% else %}en retard de {{ duree }}{% endif %}
+  moment: "{{ trigger.event.data.slot_name or '' }}"
+  fin: >-
+    {% if trigger.event.data.closes_at %}{{ as_timestamp(trigger.event.data.closes_at) | timestamp_custom('%H:%M') }}{% endif %}
 
 conditions:
   - condition: template
