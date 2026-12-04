@@ -1,45 +1,100 @@
-# hopla-ha sur GitLab : les vérifications et les releases restent sur GitHub
-# (dépôt public, Actions gratuites, nécessaires à HACS). GitLab rapatrie les PR
-# GitHub en merge requests, toutes les 15 minutes, et crée l'étiquette de
-# chaque nouvelle version.
-# Variables CI/CD : GITHUB_DEPOT, GITHUB_TOKEN_PR, GITLAB_TOKEN_PR.
+# Intégration continue de hopla-ha. GitLab est la source : tous les contrôles
+# du code tournent ici, avant la fusion ; GitHub n'est qu'un miroir de
+# distribution pour HACS (voir README, « Publication d'une version »).
+#
+# Merge request : règles (français, version), tests Python et JavaScript,
+# manifeste. main : mêmes tests, puis publication de la version
+# (étiquette vX.Y.Z, attente du miroir et de la release GitHub).
 
 workflow:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    # Un pipeline de main n'est jamais annulé : il publie la version.
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      auto_cancel:
+        on_new_commit: none
+    - if: $CI_PIPELINE_SOURCE == "web"
+  auto_cancel:
+    on_new_commit: interruptible
 
-# La copie vers GitHub efface les étiquettes que GitHub crée seul, et une release
-# sans étiquette redevient un brouillon que HACS ne voit pas. L'étiquette vX.Y.Z
-# naît donc ici ; à son arrivée sur GitHub, le workflow release.yml publie la
-# release.
-etiqueter-version:
+default:
+  interruptible: true
   tags: [docker]
+
+variables:
+  HOPLA_HA_GITHUB: Nico87LBS/hopla-ha
+  HAPPY_DOM_VERSION: "20.14.5"
+  TZ: Europe/Brussels
+
+stages:
+  - controles
+  - publication
+
+# Titre de la MR et commits en français ; version du manifeste qui monte.
+regles:
+  stage: controles
   image: python:3.12
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
-      changes: [custom_components/hopla/manifest.json]
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
-    GIT_DEPTH: 1
+    GIT_DEPTH: 0
   script:
-    - export VERSION=$(python3 -c 'import json; print(json.load(open("custom_components/hopla/manifest.json"))["version"])')
-    - >
-      if curl -fsS -o /dev/null -H "JOB-TOKEN: $CI_JOB_TOKEN"
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/tags/v$VERSION"; then
-      echo "v$VERSION existe déjà"; exit 0; fi
-    - >
-      python3 -c 'import json,os; v=os.environ["VERSION"]; print(json.dumps({"tag_name": "v" + v, "ref": os.environ["CI_COMMIT_SHA"], "name": "Hopla " + v, "description": "Version " + v + " : la release complète est sur GitHub."}))'
-      > release.json
-    - >
-      curl -fsS -X POST -H "JOB-TOKEN: $CI_JOB_TOKEN" -H "Content-Type: application/json"
-      --data @release.json "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases"
+    - git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - PR_TITLE="$CI_MERGE_REQUEST_TITLE" bash scripts/check-french.sh "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - bash scripts/check-version.sh "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
 
-rapatrier-pr-github:
-  tags: [docker]
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
+# Intégration (Python) et manifeste Home Assistant / hacs.json.
+tests-python:
+  stage: controles
   image: python:3.12
+  script:
+    - python3 scripts/check-manifest.py
+    - python3 -m unittest discover -s tests -v
+
+# Cartes du tableau de bord (JavaScript), happy-dom gardé en cache.
+tests-cartes:
+  stage: controles
+  image: node:22
+  cache:
+    key: happy-dom-$HAPPY_DOM_VERSION-node22
+    paths: [.cache/hopla-card-tests]
+  variables:
+    DOM_TEST_MODULE: $CI_PROJECT_DIR/.cache/hopla-card-tests/node_modules/happy-dom/lib/index.js
+  script:
+    - test -f "$DOM_TEST_MODULE" || npm install --prefix .cache/hopla-card-tests --no-package-lock --no-audit --no-fund "happy-dom@$HAPPY_DOM_VERSION"
+    - for t in tests/test_*.mjs; do echo "== $t"; node --experimental-default-type=module "$t"; done
+
+# Essai à blanc de la publication dans les MR qui la touchent : vérifie, sans
+# rien écrire, que la dernière version est bien sur GitHub et dans HACS.
+controle-publication:
+  stage: publication
+  image: python:3.12
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - .gitlab-ci.yml
+        - scripts/ci/**/*
+        - .github/workflows/**/*
+        - custom_components/hopla/manifest.json
   variables:
     GIT_DEPTH: 1
+    HOPLA_ATTENTE_MAX: "60"
   script:
-    - python3 scripts/ci/rapatrier_pr_github.py
+    - bash scripts/ci/publier_version.sh verifier
+
+# Après les contrôles de main : étiquette vX.Y.Z si la version est nouvelle,
+# puis attente du miroir et de la release GitHub. Sans risque à rejouer.
+publier-version:
+  stage: publication
+  image: python:3.12
+  interruptible: false
+  resource_group: publication
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    GIT_DEPTH: 100
+  script:
+    - git fetch -q --tags origin
+    - bash scripts/ci/publier_version.sh publier
