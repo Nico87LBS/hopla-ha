@@ -1,15 +1,15 @@
 name: Release
 
-# A new version in manifest.json on main becomes a GitHub release, which
-# HACS offers as an update in Home Assistant.
-# GitLab is the source and mirrors to GitHub, removing any tag GitHub creates
-# alone: GitLab creates the version tag (job etiqueter-version), and its arrival
-# here runs this workflow again to publish the release.
+# GitLab est la source : il crée l'étiquette vX.Y.Z après ses contrôles, et le
+# miroir l'apporte ici. Chaque étiquette v* devient une release GitHub, que HACS
+# propose en mise à jour (la plus haute est « latest »). Le passage quotidien
+# rattrape une release manquée (panne de GitHub, workflow en échec) ; aucune
+# release n'est recréée ni dupliquée.
 on:
   push:
-    branches: [main]
-    paths: [custom_components/hopla/manifest.json]
     tags: ['v*']
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,12 +27,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Create and publish the release for the manifest version
+      - name: Publish a release for each version tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(jq -r .version custom_components/hopla/manifest.json)
-          tag="v$version"
+          set -euo pipefail
           # GitHub answers 500 now and then: try a few times.
           retry() {
             for attempt in 1 2 3 4 5; do
@@ -42,13 +41,32 @@ jobs:
             done
             return 1
           }
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            retry gh release create "$tag" --target "$GITHUB_SHA" --title "Hopla $version" --generate-notes
+          versions=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V)
+          highest=$(echo "$versions" | tail -1)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tags="$GITHUB_REF_NAME"
+          else
+            tags=$(echo "$versions" | tail -5)
           fi
-          # A release can be left as a draft (no tag, invisible to HACS):
-          # publish every draft release, this one included.
-          for draft in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft) | .tag_name'); do
-            echo "Publishing draft $draft"
-            retry gh release edit "$draft" --draft=false --latest=false
+          for tag in $tags; do
+            echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Ignored tag $tag"; continue; }
+            state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null || echo missing)
+            if [ "$state" = "false" ]; then
+              echo "$tag is already published"
+            elif [ "$state" = "true" ]; then
+              echo "Publishing draft $tag"
+              retry gh release edit "$tag" --draft=false --latest=false
+            else
+              previous=$(echo "$versions" | grep -B1 -x "$tag" | head -1)
+              [ "$previous" = "$tag" ] && previous=""
+              git log --no-merges --format='- %s' "${previous:+$previous..}$tag" | head -50 > notes.md
+              [ -s notes.md ] || echo "- Maintenance" > notes.md
+              echo "Creating release $tag (since ${previous:-the beginning})"
+              retry gh release create "$tag" --verify-tag --title "Hopla ${tag#v}" --notes-file notes.md --latest=false
+            fi
           done
-          retry gh release edit "$tag" --latest
+          latest=$(gh release view --json tagName --jq '.tagName' 2>/dev/null || true)
+          if [ -n "$highest" ] && [ "$latest" != "$highest" ]; then
+            echo "Marking $highest as the latest release"
+            retry gh release edit "$highest" --latest
+          fi
