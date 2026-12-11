@@ -180,8 +180,10 @@ Les rappels réglés sur une tâche dans Hopla (avant l'échéance, à l'échéa
 après) deviennent un événement `hopla_task_reminder` au bon moment, avec
 `task_id`, `task_name`, `due_date`, `reminder_at`, `offset_minutes` (négatif avant
 l'échéance), `kind` (`before`, `due` ou `after`), `assigned_to`,
-`assigned_to_name`, `assignee_ids` et `points`. Terminer ou décaler la tâche
-annule ses rappels.
+`assigned_to_name`, `assignee_ids`, `points`, `member_ids`, `member_names` et
+`task_ids`. Une tâche « chacun la sienne » (une copie par enfant, même nom, même
+heure) donne **un seul** rappel : `member_names` liste alors tous les prénoms et
+`task_ids` toutes les copies. Terminer ou décaler la tâche annule ses rappels.
 
 Un rappel se compte à partir d'une **référence** au choix, réglée dans Hopla :
 l'heure du moment (ou l'échéance d'une tâche sans moment), l'**ouverture** du
