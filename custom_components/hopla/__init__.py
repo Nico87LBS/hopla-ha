@@ -342,7 +342,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator.pending_approvals = pending_approvals(all_tasks, history, family_members)
         approvals.update(coordinator.pending_approvals, entry.entry_id)
         coordinator.held_hops = held_hops(all_tasks, history)
-        reminders.update(tasks, family_members, entry.entry_id)
+        reminders.update(tasks, family_members, entry.entry_id, family_tz())
         chronos.update(tasks, family_members, entry.entry_id)
         notices.update(tasks, getattr(coordinator, "games_today", None), family_members, entry.entry_id,
                        entry.data.get(CONF_NOTICE_MINUTES, DEFAULT_MINUTES_BEFORE))
@@ -350,13 +350,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator.briefing = compute_briefing()
         return tasks
 
-    def compute_briefing() -> dict:
-        # Today's tasks without an hour, in the family's zone and for the chosen people.
+    def family_tz():
         zone = (getattr(coordinator, "family_timezone", None) or {}).get("timezone")
         try:
-            tz = ZoneInfo(zone) if zone else dt_util.get_default_time_zone()
+            return ZoneInfo(zone) if zone else dt_util.get_default_time_zone()
         except (ZoneInfoNotFoundError, ValueError):
-            tz = dt_util.get_default_time_zone()
+            return dt_util.get_default_time_zone()
+
+    def compute_briefing() -> dict:
+        # Today's tasks without an hour, in the family's zone and for the chosen people.
+        tz = family_tz()
         names = {member.user_id: member.display_name or member.username for member in family_members}
         return briefing_tasks(getattr(coordinator, "present_tasks", []), names, datetime.now(tz).date(), tz,
                               entry.data.get(CONF_BRIEFING_MEMBERS, []))
