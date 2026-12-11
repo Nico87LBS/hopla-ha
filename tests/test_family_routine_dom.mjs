@@ -84,4 +84,11 @@ assert.equal(waitsInRoutine(routines, later, endOfDay), false);
 assert.equal(waitsInRoutine(routines, {...later, due: new Date()}, endOfDay), true);
 assert.equal(routineStep(routines, {id: 3, assignees: [2], assignedTo: 2}).progress.step, 2);
 assert.equal(routineStep(routines, {id: 7, assignees: [2], assignedTo: 2}), null);
+// A routine not open today for the child holds none of its steps back.
+const closedToday = [{...routines[0], members: []}];
+assert.equal(waitsInRoutine(closedToday, {...later, due: new Date()}, endOfDay), false);
+// Two routines share a task: it waits only while it waits in each routine open.
+const second = {id: 99, name: 'Hors école', task_ids: [5], members: [{user_id: 2, current: 5, available: [5], step: 1, total: 1, done: 0}]};
+assert.equal(waitsInRoutine([...routines, second], {...later, due: new Date()}, endOfDay), false);
+assert.equal(routineStep([...routines, second], {...later, due: new Date()}).routine.id, 99);
 console.log('routine dom ok');

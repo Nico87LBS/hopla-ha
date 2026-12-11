@@ -202,13 +202,18 @@ export function rowDeadline(row, now = new Date()) {
 // routine and the child's progress when a task is that step for one of its
 // children, else null.
 export function routineStep(routines, task) {
-  const routine = (routines || []).find(r => (r.task_ids || []).includes(task.id));
-  if (!routine) return null;
-  const holders = !task.together && task.assignedTo != null ? [task.assignedTo] : task.assignees || [];
-  const progress = (routine.members || []).find(p => (p.current === task.id || (p.available || []).includes(task.id))
-    && holders.includes(p.user_id));
-  return progress ? {routine, progress} : null;
+  const holders = holdersOf(task);
+  // A task can be a step of several routines: the one it is the step to do now of.
+  for (const routine of (routines || []).filter(r => (r.task_ids || []).includes(task.id))) {
+    const progress = (routine.members || []).find(p => (p.current === task.id || (p.available || []).includes(task.id))
+      && holders.includes(p.user_id));
+    if (progress) return {routine, progress};
+  }
+  return null;
 }
+
+// Who has a task now: its assignee, or all of them for a task for everyone.
+const holdersOf = task => (!task.together && task.assignedTo != null ? [task.assignedTo] : task.assignees || []);
 
 // A routine is under way for a child while a step is there to do now, or a
 // step missed is still there for a parent to catch up, until midnight.
@@ -300,16 +305,23 @@ export function settledRoutine(children) {
 // step about one moment of a task leaves the task's other moments in the
 // list once that moment is done or missed.
 export function waitsInRoutine(routines, task, endOfDay, now = new Date()) {
-  const routine = (routines || []).find(r => (r.task_ids || []).includes(task.id));
-  if (!routine) return false;
+  // Only the routines open today for one of its children hold a step back:
+  // on the other days its steps are ordinary tasks of the list.
+  const holders = holdersOf(task);
+  const open = (routines || []).filter(r => (r.task_ids || []).includes(task.id)
+    && (r.members || []).some(p => holders.includes(p.user_id)));
+  if (!open.length) return false;
   if (!task.due || task.due > endOfDay) return false;
   if (routineStep(routines, task)) return false;
-  const item = (routine.members || []).map(p => routineItem(p, task.id)).find(Boolean);
-  if (item?.slot_id) {
-    const slot = todaySlots(task.slots, now).find(entry => entry.slot_id === item.slot_id);
-    if (slot && !['upcoming', 'open'].includes(slot.state)) return false;
-  }
-  return true;
+  // In several routines open together, the step shows once it shows in one of them.
+  return open.every(routine => {
+    const item = (routine.members || []).map(p => routineItem(p, task.id)).find(Boolean);
+    if (item?.slot_id) {
+      const slot = todaySlots(task.slots, now).find(entry => entry.slot_id === item.slot_id);
+      if (slot && !['upcoming', 'open'].includes(slot.state)) return false;
+    }
+    return true;
+  });
 }
 
 // Who may approve and spend points here. Without parents chosen in the
