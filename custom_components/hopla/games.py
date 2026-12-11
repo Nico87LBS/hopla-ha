@@ -1,5 +1,5 @@
 """Bonuses, penalties and the points ledger kept by Hopla."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 EVENT_POINTS_CHANGED = "hopla_points_changed"
 EVENT_CHALLENGE_RESULT_PENDING = "hopla_challenge_result_pending"
@@ -297,19 +297,29 @@ def games_today(data):
 
 class NextChangeRefresh:
     """Refresh right after the games change on their own (midnight, a bonus
-    period starting or ending): no task changes then, so no live event comes.
+    period starting or ending, a routine opening or closing): no task changes
+    then, so no live event comes.
 
     schedule(when, action) runs action at when and returns a cancel callback.
     """
 
-    def __init__(self, schedule, refresh):
+    def __init__(self, schedule, refresh, now=lambda: datetime.now(timezone.utc)):
         self._schedule = schedule
         self._refresh = refresh
+        self._now = now
         self._when = None
         self._cancel = None
 
     def update(self, today):
-        when = _parse_time((today or {}).get("next_change_at"))
+        today = today or {}
+        # A routine with hours opens and closes on its own: its window (coming,
+        # open, over) is only right after a refresh at those hours.
+        edges = [_parse_time(today.get("next_change_at"))]
+        for routine in today.get("routines") or []:
+            edges += [_parse_time(routine.get("opens_at")), _parse_time(routine.get("closes_at"))]
+        now = self._now()
+        later = [edge for edge in edges if edge is not None and (edge > now or edge is edges[0])]
+        when = min(later) if later else None
         if when == self._when:
             return
         self.cancel()

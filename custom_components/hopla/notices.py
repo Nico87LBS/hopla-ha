@@ -91,7 +91,35 @@ def notice_edges(tasks, today, names):
             data = {**base, "item_type": "task"}
             add(("task", task.id), "start", task.next_due_date, data)
             add(("task", task.id), "end", deadline, data)
-    return edges
+    return _grouped(edges)
+
+
+def _grouped(edges):
+    """Merge each child's copy of a task into one announcement naming everyone.
+
+    A task for each child is one task per child with the same name. Their
+    moments and deadlines fall at the same time, so announcing each copy would
+    repeat the sentence once per child: it is said once, with all the names.
+    """
+    merged = {}
+    for key, (edge, when, data) in edges.items():
+        if data.get("item_type") == "routine":
+            merged[key] = (edge, when, data)
+            continue
+        same = (data.get("item_type"), str(data.get("item_name") or "").strip().casefold(),
+                data.get("slot_name") or "", edge, when)
+        if same not in merged:
+            merged[same] = (edge, when, {**data, "item_ids": [data["item_id"]],
+                                                "member_ids": list(data["member_ids"]),
+                                                "member_names": list(data["member_names"])})
+            continue
+        known = merged[same][2]
+        known["item_ids"].append(data["item_id"])
+        for user_id, name in zip(data["member_ids"], data["member_names"]):
+            if user_id not in known["member_ids"]:
+                known["member_ids"].append(user_id)
+                known["member_names"].append(name)
+    return merged
 
 
 class NoticeScheduler:
