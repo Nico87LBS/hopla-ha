@@ -93,6 +93,20 @@ class SchedulerTests(unittest.TestCase):
         self.clock.run_until(60)
         self.assertEqual(self.clock.fired, [])
 
+    def test_a_routine_not_on_today_is_not_announced(self):
+        off = routine()
+        off["members"] = []
+        self.update(routines=[off, {**routine("upcoming", opens=20, closes=60), "id": 2, "members": []}])
+        self.clock.run_until(60)
+        self.assertEqual(self.clock.fired, [])
+
+    def test_a_routine_where_no_child_has_a_step_today_is_not_announced(self):
+        off = routine()
+        off["members"] = [{"user_id": 2, "total": 0, "finished": False}]
+        self.update(routines=[off])
+        self.clock.run_until(60)
+        self.assertEqual(self.clock.fired, [])
+
     def test_a_routine_finished_in_the_meantime_cancels_its_announcements(self):
         self.update(routines=[routine()])
         self.update(routines=[routine(finished=(True, True))])
