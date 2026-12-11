@@ -9,6 +9,9 @@ Intégration Home Assistant de Hopla, installée par HACS depuis le dépôt GitH
 4. Garder le même style visuel que l'interface web de Hopla (têtes et photos avec pastilles d'état).
 5. Ne **jamais fusionner** une merge request sans accord explicite de l'utilisateur.
 
+## Documentation
+La documentation est dans `README.md` (présentation) et `docs/` (une page par sujet : installation, réglages, cartes, tablette, entités, événements, services, blueprints). Quand une option, une entité, un événement ou un service change, mettre à jour la page correspondante dans la même merge request, en français, avec un exemple. Aucun guide ne doit rester hors du dépôt.
+
 ## Contrôles à lancer avant de pousser
 Ce sont ceux de `.gitlab-ci.yml`, qui tournent sur chaque merge request GitLab :
 
@@ -27,4 +30,4 @@ Les tests `*_dom.mjs` demandent `happy-dom` : `npm install --prefix /tmp/hopla-c
 Sur la merge request GitLab : pousser la branche avec `git push -o ci.skip`, puis créer la merge request (un seul pipeline). Corriger tant que le pipeline est rouge ; la fusion est refusée sans pipeline vert. Sur GitHub ne restent que la validation HACS (`validate.yml`) et la publication des releases (`release.yml`), déclenchées par le miroir.
 
 ## Publication
-La version est publiée par le job `publier-version` du pipeline de `main` (étiquette, attente du miroir puis de la release GitHub) : voir la section « Publication d'une version » du README. Ne jamais créer d'étiquette ni de release à la main sur GitHub.
+La version est publiée par le job `publier-version` du pipeline de `main` (étiquette, attente du miroir puis de la release GitHub) : voir `docs/publication.md`. Ne jamais créer d'étiquette ni de release à la main sur GitHub.

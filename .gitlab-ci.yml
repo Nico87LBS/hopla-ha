@@ -1,6 +1,6 @@
 # Intégration continue de hopla-ha. GitLab est la source : tous les contrôles
 # du code tournent ici, avant la fusion ; GitHub n'est qu'un miroir de
-# distribution pour HACS (voir README, « Publication d'une version »).
+# distribution pour HACS (voir docs/publication.md).
 #
 # Merge request : règles (français, version), tests Python et JavaScript,
 # manifeste. main : mêmes tests, puis publication de la version
