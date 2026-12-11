@@ -367,3 +367,13 @@ console.log('family card hides the tasks of a child who is away');
   assert.equal(days.text, '3 d 2 h left');
   console.log('family card deadline');
 }
+
+// La tâche surprise garde sa marque une fois faite (rangée dans « Déjà fait »).
+{
+  const {isSurpriseTask} = await import('../custom_components/hopla/frontend/hopla-family-card.js');
+  const surprise = {task_id: 7, task_ids: [7, 8], task_name: "S'habiller seule le matin", points: 3};
+  assert.ok(isSurpriseTask(surprise, {id: 8, name: 'autre'}));
+  assert.ok(isSurpriseTask(surprise, {name: "  s'habiller seule le matin "}));
+  assert.ok(!isSurpriseTask(surprise, {id: 9, name: 'Faire son lit'}));
+  assert.ok(!isSurpriseTask(null, {name: 'x'}));
+}
