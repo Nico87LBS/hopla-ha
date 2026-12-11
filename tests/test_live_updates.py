@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1] / "custom_components/hopla"
 
@@ -22,10 +23,11 @@ NOW = datetime(2026, 10, 21, 8, 0, tzinfo=timezone.utc)
 
 
 def task(id=1, due=NOW + timedelta(hours=2), templates=({"value": -30, "unit": "m"},),
-         notification=True, active=True, name="Vider le lave-vaisselle", assigned_to=2):
+         notification=True, active=True, name="Vider le lave-vaisselle", assigned_to=2, slots=None, deadline=None):
     return SimpleNamespace(id=id, name=name, next_due_date=due, is_active=active,
                            notification=notification, reminder_templates=list(templates),
-                           assigned_to=assigned_to, assignee_ids=[2, 3], points=5)
+                           assigned_to=assigned_to, assignee_ids=[2, 3], points=5,
+                           slots_today=slots, deadline=deadline)
 
 
 MEMBERS = [SimpleNamespace(user_id=2, display_name="Elena", username="elena"),
@@ -74,6 +76,56 @@ class ReminderTests(unittest.TestCase):
             {"value": 2, "unit": "w"}, {"value": "x", "unit": "m"}]))
         self.assertEqual(times, [(NOW, -1440), (due, 0), (due + timedelta(hours=3), 180)])
         self.assertEqual([reminders.reminder_kind(m) for _, m in times], ["before", "due", "after"])
+
+    def moment(self, due):
+        return [{"slotId": "m1", "name": "Matin", "at": due.isoformat(),
+                 "opensAt": (due - timedelta(hours=1)).isoformat(),
+                 "closesAt": (due + timedelta(hours=1, minutes=30)).isoformat()}]
+
+    def test_reminders_counted_from_the_opening_and_the_end_of_the_moment(self):
+        due = NOW + timedelta(hours=3)
+        plans = reminders.reminder_plan(task(due=due, slots=self.moment(due), templates=[
+            {"value": 0, "unit": "m", "ref": "opens"},
+            {"value": -15, "unit": "m", "ref": "closes"},
+            {"value": 10, "unit": "m"}]))
+        self.assertEqual([(p["ref"], p["when"], p["offset"], p["ref_offset"]) for p in plans], [
+            ("opens", due - timedelta(hours=1), -60, 0),
+            ("closes", due + timedelta(hours=1, minutes=15), 75, -15),
+            ("at", due + timedelta(minutes=10), 10, 10)])
+        self.assertEqual(plans[0]["slot"]["name"], "Matin")
+        self.assertEqual(plans[1]["closes"], due + timedelta(hours=1, minutes=30))
+
+    def test_the_end_of_a_task_without_moment_is_its_deadline(self):
+        due = NOW + timedelta(hours=3)
+        deadline = due + timedelta(hours=2)
+        plans = reminders.reminder_plan(task(due=due, deadline=deadline, templates=[
+            {"value": -30, "unit": "m", "ref": "closes"},
+            {"value": 0, "unit": "m", "ref": "opens"}]))
+        self.assertEqual([(p["ref"], p["when"]) for p in plans], [("closes", deadline - timedelta(minutes=30))])
+
+    def test_a_reference_not_known_yet_gives_no_reminder(self):
+        # The moment is not among today's: its opening is unknown.
+        self.assertEqual(reminders.reminder_plan(task(templates=[{"value": 0, "unit": "m", "ref": "opens"}])), [])
+
+    def test_a_set_time_is_read_in_the_family_zone_on_the_day_of_the_passage(self):
+        brussels = ZoneInfo("Europe/Brussels")
+        due = datetime(2026, 12, 4, 22, 59, tzinfo=timezone.utc)  # 23:59 in Brussels: a moment all day
+        plans = reminders.reminder_plan(task(due=due, templates=[
+            {"ref": "clock", "clock": "17:00"}, {"ref": "clock", "clock": "nope"}]), brussels)
+        self.assertEqual(len(plans), 1)
+        self.assertEqual(plans[0]["when"], datetime(2026, 12, 4, 16, 0, tzinfo=timezone.utc))
+        self.assertEqual(plans[0]["offset"], -419)
+
+    def test_the_event_names_the_moment_and_its_end(self):
+        due = NOW + timedelta(hours=3)
+        scheduler = self.make_scheduler()
+        scheduler.update([task(due=due, slots=self.moment(due), templates=[
+            {"value": -15, "unit": "m", "ref": "closes"}])], MEMBERS, "entry")
+        (action,) = self.timers.values()
+        action()
+        data = self.fired[0][1]
+        self.assertEqual((data["ref"], data["ref_offset_minutes"], data["slot_name"]), ("closes", -15, "Matin"))
+        self.assertEqual(data["closes_at"], (due + timedelta(hours=1, minutes=30)).isoformat())
 
     def test_no_reminders_without_due_date_or_when_turned_off(self):
         self.assertEqual(reminders.task_reminders(task(due=None)), [])

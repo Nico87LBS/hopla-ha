@@ -77,6 +77,15 @@ document.body.append(card3);
 assert.equal(card3.shadowRoot.querySelectorAll('.routine-block').length, 0);
 card3.remove();
 
+// A child with nothing open says why: here a step waits for a parent's approval.
+const waitingChild = [{...routines[0], members: routines[0].members.map((p, index) => (index === 0 ? p : {...p, current: null, available: [], steps: [], waiting: 'approval'}))}];
+const card4 = document.createElement('hopla-family-card');
+card4.setConfig({show_points: false});
+card4.hass = {...hass, states: {...states, 'sensor.hopla_games': {state: '', attributes: {hopla_games: true, routines: waitingChild}}}};
+document.body.append(card4);
+assert.match(card4.shadowRoot.querySelector('.routine-block').textContent, /validation d’un parent|approval/);
+card4.remove();
+
 // A step due another day shows as usual.
 const endOfDay = new Date(Date.now() + 3600000);
 const later = {id: 5, due: new Date(Date.now() + 2 * 86400000), assignees: [2], assignedTo: 2};
@@ -84,4 +93,11 @@ assert.equal(waitsInRoutine(routines, later, endOfDay), false);
 assert.equal(waitsInRoutine(routines, {...later, due: new Date()}, endOfDay), true);
 assert.equal(routineStep(routines, {id: 3, assignees: [2], assignedTo: 2}).progress.step, 2);
 assert.equal(routineStep(routines, {id: 7, assignees: [2], assignedTo: 2}), null);
+// A routine not open today for the child holds none of its steps back.
+const closedToday = [{...routines[0], members: []}];
+assert.equal(waitsInRoutine(closedToday, {...later, due: new Date()}, endOfDay), false);
+// Two routines share a task: it waits only while it waits in each routine open.
+const second = {id: 99, name: 'Hors école', task_ids: [5], members: [{user_id: 2, current: 5, available: [5], step: 1, total: 1, done: 0}]};
+assert.equal(waitsInRoutine([...routines, second], {...later, due: new Date()}, endOfDay), false);
+assert.equal(routineStep([...routines, second], {...later, due: new Date()}).routine.id, 99);
 console.log('routine dom ok');

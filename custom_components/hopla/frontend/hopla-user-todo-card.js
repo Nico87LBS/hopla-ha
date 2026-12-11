@@ -224,17 +224,23 @@ function gamesState(hass, state) {
 // A routine chains tasks in order; each child sees the step to do now. The
 // routine and the child's progress when a task is that step, else null.
 export function routineStepOf(routines, task) {
-  const routine = (routines || []).find(r => (r.task_ids || []).includes(task.task_id));
-  if (!routine) return null;
   const holders = !together(task) && task.assigned_to != null ? [task.assigned_to] : task.assignee_ids || [];
-  const progress = (routine.members || []).find(p => (p.current === task.task_id || (p.available || []).includes(task.task_id))
-    && holders.includes(p.user_id));
-  return progress ? {routine, progress} : null;
+  // A task can be a step of several routines: the one it is the step to do now of.
+  for (const routine of (routines || []).filter(r => (r.task_ids || []).includes(task.task_id))) {
+    const progress = (routine.members || []).find(p => (p.current === task.task_id || (p.available || []).includes(task.task_id))
+      && holders.includes(p.user_id));
+    if (progress) return {routine, progress};
+  }
+  return null;
 }
 // A step due today that is nobody's step to do now waits, hidden, for the
-// steps before it. Steps due another day show as usual.
+// steps before it. Steps due another day show as usual, and so do the steps
+// of a routine that is not open today for the child.
 export function waitsInRoutine(routines, task, now = wallClock()) {
-  if (!(routines || []).some(r => (r.task_ids || []).includes(task.task_id)) || !task.next_due_date) return false;
+  const holders = !together(task) && task.assigned_to != null ? [task.assigned_to] : task.assignee_ids || [];
+  const open = (routines || []).some(r => (r.task_ids || []).includes(task.task_id)
+    && (r.members || []).some(p => holders.includes(p.user_id)));
+  if (!open || !task.next_due_date) return false;
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   if (!(wallClock(task.next_due_date) < tomorrow)) return false;
   return !routineStepOf(routines, task);

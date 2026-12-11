@@ -181,7 +181,18 @@ après) deviennent un événement `hopla_task_reminder` au bon moment, avec
 `task_id`, `task_name`, `due_date`, `reminder_at`, `offset_minutes` (négatif avant
 l'échéance), `kind` (`before`, `due` ou `after`), `assigned_to`,
 `assigned_to_name`, `assignee_ids` et `points`. Terminer ou décaler la tâche
-annule ses rappels. Les rappels dont l'heure est passée pendant que Home
+annule ses rappels.
+
+Un rappel se compte à partir d'une **référence** au choix, réglée dans Hopla :
+l'heure du moment (ou l'échéance d'une tâche sans moment), l'**ouverture** du
+moment, sa **fin** (ou l'heure limite d'une tâche) ou une **heure fixe** le jour
+même. L'événement ajoute `ref` (`at`, `opens`, `closes` ou `clock`),
+`ref_offset_minutes` (le décalage compté depuis cette référence), `slot_name` (le
+moment) et `closes_at` (sa fin). `offset_minutes` et `kind` restent comptés depuis
+l'échéance. L'ouverture et la fin ne sont connues que le jour du moment : un
+rappel qui s'y réfère part ce jour-là, pas la veille. Pour un moment « toute la
+journée », dont l'échéance est 23:59, une heure fixe est le moyen de prévenir à
+17 h par exemple. Les rappels dont l'heure est passée pendant que Home
 Assistant était arrêté ne sont pas envoyés après coup.
 
 ## Blueprints

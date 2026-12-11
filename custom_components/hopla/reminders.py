@@ -3,9 +3,10 @@
 The Hopla server sends no notifications. A task's reminders are offsets from
 its due date (negative before, 0 at the due time, positive after), and this
 module fires one event at each of those moments so automations can notify the
-right person.
+right person. A reminder can also be counted from the opening or the end of the
+task's moment, or be set at a time of the day.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 
 EVENT_TASK_REMINDER = "hopla_task_reminder"
 
@@ -21,22 +22,87 @@ def reminder_kind(offset_minutes: int) -> str:
     return "due"
 
 
-def task_reminders(task):
-    """Return (fire time, offset in minutes) for each reminder of a task."""
-    due = task.next_due_date
+def _parse(value):
+    """Read an ISO date from Hopla, or None."""
+    if isinstance(value, datetime):
+        moment = value
+    elif isinstance(value, str) and value:
+        try:
+            moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _current_moment(task, due):
+    """Return the moment of today the task is due at, or None."""
+    for slot in getattr(task, "slots_today", None) or []:
+        at = _parse(slot.get("at"))
+        if at is not None and abs((at - due).total_seconds()) < 60:
+            return slot
+    return None
+
+
+def _clock_time(value):
+    """Read a "17:00" time of day, or None."""
+    try:
+        hour, minute = str(value).split(":")
+        return time(int(hour), int(minute))
+    except ValueError:
+        return None
+
+
+def reminder_plan(task, tz=timezone.utc):
+    """Return what to fire for each reminder of a task.
+
+    A reminder is counted from the due time (the hour of the moment) unless it
+    names another reference: `opens` and `closes` of the moment (the deadline
+    of a task without moments) or `clock`, a time of the day on the day of the
+    passage, in the family's time zone. A reference the task does not have yet
+    (the moment of another day) gives no reminder until it does.
+    """
+    due = _parse(task.next_due_date)
     if not task.is_active or not task.notification or due is None:
         return []
-    if due.tzinfo is None:
-        due = due.replace(tzinfo=timezone.utc)
-    reminders = []
+    slot = _current_moment(task, due)
+    opens = _parse(slot.get("opensAt")) if slot else None
+    closes = _parse(slot.get("closesAt")) if slot else None
+    if closes is None:
+        closes = _parse(getattr(task, "deadline", None))
+    plans = []
     for template in task.reminder_templates or []:
-        unit = UNITS.get(template.get("unit"))
-        value = template.get("value")
-        if unit is None or not isinstance(value, (int, float)):
-            continue
-        offset = timedelta(**{unit: value})
-        reminders.append((due + offset, int(offset.total_seconds() // 60)))
-    return reminders
+        ref = template.get("ref") or "at"
+        if ref == "clock":
+            clock = _clock_time(template.get("clock"))
+            if clock is None:
+                continue
+            day = due.astimezone(tz).date()
+            when = datetime.combine(day, clock, tzinfo=tz).astimezone(timezone.utc)
+            ref_offset = 0
+        else:
+            unit = UNITS.get(template.get("unit"))
+            value = template.get("value")
+            if unit is None or not isinstance(value, (int, float)):
+                continue
+            base = {"at": due, "opens": opens, "closes": closes}.get(ref)
+            if base is None:
+                continue
+            offset = timedelta(**{unit: value})
+            when = base + offset
+            ref_offset = int(offset.total_seconds() // 60)
+        plans.append({
+            "when": when, "ref": ref, "ref_offset": ref_offset,
+            "offset": int((when - due).total_seconds() // 60),
+            "slot": slot, "closes": closes,
+        })
+    return plans
+
+
+def task_reminders(task, tz=timezone.utc):
+    """Return (fire time, offset in minutes from the due time) for each reminder."""
+    return [(plan["when"], plan["offset"]) for plan in reminder_plan(task, tz)]
 
 
 class ReminderScheduler:
@@ -52,17 +118,18 @@ class ReminderScheduler:
         self._timers = {}
         self._payloads = {}
 
-    def update(self, tasks, members, entry_id):
+    def update(self, tasks, members, entry_id, tz=timezone.utc):
         """Schedule new reminders and cancel those that no longer apply."""
         names = {member.user_id: member.display_name or member.username for member in members}
         now = self._now()
         wanted = {}
         for task in tasks:
-            for when, offset in task_reminders(task):
+            for plan in reminder_plan(task, tz):
+                when = plan["when"]
                 if when <= now:
                     continue
-                key = (task.id, when.isoformat(), offset)
-                wanted[key] = (when, self._event_data(task, when, offset, names, entry_id))
+                key = (task.id, when.isoformat(), plan["offset"], plan["ref"])
+                wanted[key] = (when, self._event_data(task, plan, names, entry_id))
 
         for key in list(self._timers):
             if key not in wanted:
@@ -90,8 +157,9 @@ class ReminderScheduler:
         return action
 
     @staticmethod
-    def _event_data(task, when, offset, names, entry_id):
+    def _event_data(task, plan, names, entry_id):
         assignee = task.assigned_to
+        when, offset, slot, closes = plan["when"], plan["offset"], plan["slot"], plan["closes"]
         return {
             "task_id": task.id,
             "task_name": task.name,
@@ -103,5 +171,10 @@ class ReminderScheduler:
             "assigned_to_name": names.get(assignee),
             "assignee_ids": list(task.assignee_ids or []),
             "points": task.points,
+            "ref": plan["ref"],
+            "ref_offset_minutes": plan["ref_offset"],
+            "slot_id": (slot or {}).get("slotId"),
+            "slot_name": (slot or {}).get("name") or None,
+            "closes_at": closes.isoformat() if closes else None,
             "config_entry_id": entry_id,
         }
