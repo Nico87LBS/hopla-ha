@@ -1286,7 +1286,7 @@ class HoplaFamilyCard extends HTMLElement {
       }
       if (!steps.length && !missed.length) {
         return `<div class="rb-child${progress.finished ? ' finished' : ''}"><div class="rb-main">${head}
-          ${progress.finished ? '' : `<div class="rb-next">${escape(this.t('routine_waiting'))}</div>`}${bar}</div>
+          ${progress.finished ? '' : `<div class="rb-next">${escape(this.t(`routine_waiting_${['approval', 'moment', 'away', 'not_due'].includes(progress.waiting) ? progress.waiting : 'previous'}`))}</div>`}${bar}</div>
           <span class="rb-spacer"></span></div>`;
       }
       return `<div class="rb-child several"><div class="rb-main">${head}${bar}
