@@ -303,6 +303,31 @@ class NextChangeRefreshTests(unittest.TestCase):
         self.assertEqual(len(self.live()), 1)
         self.assertEqual(self.live()[0]["when"].hour, 15)
 
+    def test_refreshes_when_a_routine_opens_and_closes(self):
+        from datetime import datetime, timezone
+        now = datetime(2026, 12, 11, 6, 50, tzinfo=timezone.utc)
+        refreshed = games.NextChangeRefresh(self.timers_schedule(), lambda: None, lambda: now)
+        today = {"next_change_at": "2026-12-11T23:00:00Z",
+                 "routines": [{"opens_at": "2026-12-11T07:00:00Z", "closes_at": "2026-12-11T08:30:00Z"},
+                              {"opens_at": "2026-12-11T06:00:00Z", "closes_at": "2026-12-11T06:30:00Z"}]}
+        refreshed.update(today)
+        # The hours already past are left out: the next one is 07:00, one second late.
+        self.assertEqual(self.live()[-1]["when"].isoformat(), "2026-12-11T07:00:01+00:00")
+        now = datetime(2026, 12, 11, 7, 10, tzinfo=timezone.utc)
+        refreshed._now = lambda: now
+        refreshed.update(today)
+        self.assertEqual(self.live()[-1]["when"].isoformat(), "2026-12-11T08:30:01+00:00")
+
+    def timers_schedule(self):
+        def schedule(when, action):
+            timer = {"when": when, "action": action, "live": True}
+            self.timers.append(timer)
+
+            def cancel():
+                timer["live"] = False
+            return cancel
+        return schedule
+
     def test_nothing_is_scheduled_without_a_time(self):
         self.next.update(None)
         self.next.update({"next_change_at": None})
