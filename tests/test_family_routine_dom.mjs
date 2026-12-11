@@ -77,6 +77,15 @@ document.body.append(card3);
 assert.equal(card3.shadowRoot.querySelectorAll('.routine-block').length, 0);
 card3.remove();
 
+// A child with nothing open says why: here a step waits for a parent's approval.
+const waitingChild = [{...routines[0], members: routines[0].members.map((p, index) => (index === 0 ? p : {...p, current: null, available: [], steps: [], waiting: 'approval'}))}];
+const card4 = document.createElement('hopla-family-card');
+card4.setConfig({show_points: false});
+card4.hass = {...hass, states: {...states, 'sensor.hopla_games': {state: '', attributes: {hopla_games: true, routines: waitingChild}}}};
+document.body.append(card4);
+assert.match(card4.shadowRoot.querySelector('.routine-block').textContent, /validation d’un parent|approval/);
+card4.remove();
+
 // A step due another day shows as usual.
 const endOfDay = new Date(Date.now() + 3600000);
 const later = {id: 5, due: new Date(Date.now() + 2 * 86400000), assignees: [2], assignedTo: 2};

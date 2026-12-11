@@ -211,6 +211,7 @@ def _routine(routine):
             "done": item.get("done", 0),
             "total": item.get("total", 0),
             "finished": item.get("finished", False),
+            "waiting": item.get("waiting") or "",
             "ends_at": (item.get("occurrence") or {}).get("expiresAt"),
             "next": _next_step(item),
             "missed": item.get("missed") or [],
