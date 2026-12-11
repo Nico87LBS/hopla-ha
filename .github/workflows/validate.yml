@@ -1,108 +1,31 @@
 name: Validate
 
-# Une branche avec une PR était vérifiée deux fois pour le même commit (push
-# et pull_request), et chaque étiquette de version relançait aussi la
-# vérification : le push ne vérifie donc plus que main, les branches le sont
-# par leur PR.
+# Les contrôles du code (règles, tests, manifeste) tournent sur GitLab, avant
+# la fusion ; ce dépôt n'en est que le miroir de distribution pour HACS. Ici ne
+# reste que la validation HACS, qui examine le dépôt GitHub tel que HACS le voit
+# (releases, informations, structure) : après chaque copie de main, chaque
+# semaine, ou à la demande.
 on:
   push:
     branches: [main]
-  pull_request:
   schedule:
     - cron: "0 0 * * 0"
   workflow_dispatch:
 
-# Un nouveau commit sur une PR annule la vérification devenue obsolète ; main,
-# le planning et les lancements manuels vont toujours au bout.
 concurrency:
-  group: validate-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: validate-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  rules:
-    name: Règles du projet
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Le titre de la PR et les commits sont en français
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: bash scripts/check-french.sh "origin/${{ github.base_ref }}"
-      - name: La version du manifest monte à chaque changement
-        run: bash scripts/check-version.sh "origin/${{ github.base_ref }}"
-
-  test-integration:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m unittest discover -s tests -v
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node --experimental-default-type=module tests/test_user_card.mjs
-        env:
-          TZ: Europe/Brussels
-      - run: node --experimental-default-type=module tests/test_family_card.mjs
-        env:
-          TZ: Europe/Brussels
-      - run: node --experimental-default-type=module tests/test_family_zone.mjs
-      - run: node --experimental-default-type=module tests/test_card_i18n.mjs
-        env:
-          TZ: Europe/Brussels
-      # happy-dom est gardé en cache : il n'est installé qu'au changement de version.
-      - id: happy-dom
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/hopla-card-tests
-          key: happy-dom-20.14.5-node22
-      - if: steps.happy-dom.outputs.cache-hit != 'true'
-        run: npm install --prefix "$RUNNER_TEMP/hopla-card-tests" --no-package-lock happy-dom@20.14.5
-      - run: node --experimental-default-type=module tests/test_user_card_dom.mjs
-        env:
-          TZ: Europe/Brussels
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_family_zone_dom.mjs
-        env:
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_family_chrono_dom.mjs
-        env:
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_family_routine_dom.mjs
-        env:
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_family_project_dom.mjs
-        env:
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_family_routine_moments_dom.mjs
-        env:
-          TZ: Europe/Brussels
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_family_missed_dom.mjs
-        env:
-          TZ: Europe/Brussels
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_card_editor.mjs
-        env:
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_completed_card.mjs
-        env:
-          TZ: Europe/Brussels
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-      - run: node --experimental-default-type=module tests/test_card_updates.mjs
-        env:
-          TZ: Europe/Brussels
-          DOM_TEST_MODULE: ${{ runner.temp }}/hopla-card-tests/node_modules/happy-dom/lib/index.js
-
   validate-hacs:
-    runs-on: "ubuntu-latest"
+    runs-on: ubuntu-latest
     steps:
       - name: HACS validation
         uses: "hacs/action@main"
         with:
           category: "integration"
+          # Les issues sont désactivées : ce dépôt n'est qu'un miroir de
+          # distribution, les signalements n'y sont pas traités. Ce contrôle ne
+          # sert qu'à l'inclusion dans la liste par défaut de HACS, pas à
+          # l'installation comme dépôt personnalisé.
+          ignore: "issues"

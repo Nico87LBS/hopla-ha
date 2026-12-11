@@ -7,16 +7,22 @@
 
 # Hopla pour Home Assistant
 
-Intégration Home Assistant (HACS) pour [Hopla](https://github.com/Nico87LBS/hopla) :
+> **Dépôt de distribution HACS.** Ce dépôt GitHub est un miroir en lecture
+> seule, mis à jour automatiquement depuis le dépôt de développement de Hopla.
+> Il sert uniquement à installer et mettre à jour l'intégration avec HACS. Les
+> pull requests et les contributions directes faites ici ne sont pas traitées,
+> et toute modification directe serait écrasée par la copie suivante.
+
+Intégration Home Assistant (HACS) pour Hopla :
 listes de tâches, capteurs de points et de récompenses, validations, jeux et
 cartes de tableau de bord. C'est elle qui envoie les notifications, le
 serveur Hopla n'en envoie aucune.
 
 ## Installation
 
-Il faut un serveur Hopla 1.29.0 ou plus. Le fonctionnement de Hopla lui-même
-(tâches, jeux, Apprendre, API) est décrit dans
-[sa documentation](https://github.com/Nico87LBS/hopla/tree/main/docs).
+Il faut un serveur Hopla 1.29.0 ou plus et Home Assistant 2024.2 ou plus. Le
+fonctionnement de Hopla lui-même (tâches, jeux, Apprendre, API) est décrit dans
+sa propre documentation, fournie avec le serveur.
 
 ### Avec HACS
 
@@ -209,10 +215,8 @@ Pour importer un blueprint : **Paramètres** → **Automatisations et scènes** 
 
 ## Mises à jour
 
-Chaque nouvelle version de l'intégration est publiée comme une *release* GitHub.
-Chaque PR doit augmenter la version de `custom_components/hopla/manifest.json`
-(0.4.1 pour une correction, 0.5.0 pour une nouveauté) : la CI le vérifie, et la
-fusion publie la release toute seule.
+Chaque nouvelle version de l'intégration est publiée comme une *release* GitHub
+de ce dépôt (étiquette `vX.Y.Z`, la même version que `manifest.json`).
 HACS la voit et crée une entité de mise à jour, `update.hopla_update`. Home
 Assistant l'affiche alors dans **Paramètres**, avec un badge, et on l'installe
 d'une touche, puis on redémarre.
@@ -514,6 +518,34 @@ Terminer une tâche la crédite au membre assigné, même si quelqu'un d'autre
 touche le bouton ; une tâche pour n'importe qui est créditée au propriétaire du
 jeton d'API. Les actions qui modifient une tâche (passer, changer l'échéance,
 réassigner) demandent un parent quand la sécurité de la tablette est active.
+
+## Publication d'une version
+
+Pour le mainteneur. Le code est développé, vérifié et fusionné dans le dépôt de
+développement (GitLab) ; ce dépôt GitHub n'en est que la copie.
+
+1. Une merge request augmente `version` dans `custom_components/hopla/manifest.json`
+   (0.41.1 pour une correction, 0.42.0 pour une nouveauté). Ses contrôles
+   (règles, tests Python et des cartes, manifeste) doivent réussir pour qu'elle
+   puisse être fusionnée.
+2. Après la fusion, le pipeline de `main` repasse les contrôles, puis le job
+   `publier-version` crée l'étiquette `vX.Y.Z` et la release du dépôt de
+   développement. Une version déjà étiquetée ou inférieure à la plus haute
+   n'est jamais republiée.
+3. Le miroir copie `main` et l'étiquette ici ; le job attend qu'elle arrive,
+   sur le même commit.
+4. L'étiquette lance le workflow **Release**, qui publie la release GitHub avec
+   les messages des commits depuis la version précédente, et la marque comme
+   dernière version.
+5. Le job attend que la release soit publiée et visible comme dernière version :
+   HACS la propose alors dans Home Assistant (au plus tard à sa prochaine
+   vérification, ou avec **Mettre à jour les informations** dans HACS).
+
+En cas d'échec temporaire (GitHub indisponible, miroir en retard), rejouer le
+job `publier-version` : il reprend là où il s'est arrêté. Le workflow
+**Release** repasse aussi chaque jour et publie une release manquante ; il peut
+être lancé à la main (Actions › Release › Run workflow). Les releases
+existantes ne sont jamais supprimées ni recréées.
 
 ## Licence
 
