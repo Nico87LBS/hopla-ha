@@ -24,8 +24,8 @@ def routine(window="open", opens=-30, closes=30, finished=(False, False)):
             "members": [{"user_id": uid, "total": 3, "finished": done} for uid, done in zip((2, 3), finished)]}
 
 
-def task(id=5, slots=None, deadline=None, due=0, active=True):
-    return SimpleNamespace(id=id, name="Brosser les dents", points=2, is_active=active, members_now=[2],
+def task(id=5, slots=None, deadline=None, due=0, active=True, members=(2,), name="Brosser les dents"):
+    return SimpleNamespace(id=id, name=name, points=2, is_active=active, members_now=list(members),
                            slots_today=slots or [], deadline=deadline, next_due_date=NOW + timedelta(minutes=due))
 
 
@@ -117,6 +117,26 @@ class SchedulerTests(unittest.TestCase):
         self.update(routines=[routine(finished=(True, False))])
         self.clock.run_until(60)
         self.assertEqual(self.clock.fired[0][1]["member_names"], ["anna"])
+
+    def test_each_childs_copy_of_a_task_is_announced_once_with_every_name(self):
+        slots = [{"slotId": "m", "name": "Matin", "state": "open", "opensAt": at(-30), "closesAt": at(15)}]
+        self.update(tasks=[task(id=5, slots=slots, members=(2,)), task(id=6, slots=slots, members=(3,)),
+                           task(id=7, slots=slots, members=(2,), name="Autre tâche")])
+        self.clock.run_until(60)
+        said = [d for _, d in self.clock.fired if d["edge"] == "end" and d["kind"] == "now"]
+        by_name = {d["item_name"]: d for d in said}
+        self.assertEqual(len(said), 2)
+        self.assertEqual(by_name["Brosser les dents"]["member_names"], ["Elena", "anna"])
+        self.assertEqual(by_name["Brosser les dents"]["item_ids"], [5, 6])
+        self.assertEqual(by_name["Autre tâche"]["member_names"], ["Elena"])
+
+    def test_copies_with_different_hours_are_announced_apart(self):
+        early = [{"slotId": "m", "name": "Matin", "state": "open", "opensAt": at(-30), "closesAt": at(15)}]
+        late = [{"slotId": "m", "name": "Matin", "state": "open", "opensAt": at(-30), "closesAt": at(20)}]
+        self.update(tasks=[task(id=5, slots=early, members=(2,)), task(id=6, slots=late, members=(3,))])
+        self.clock.run_until(60)
+        said = [d for _, d in self.clock.fired if d["edge"] == "end" and d["kind"] == "now"]
+        self.assertEqual(sorted(tuple(d["member_names"]) for d in said), [("Elena",), ("anna",)])
 
     def test_a_moment_still_to_do_is_announced_but_a_done_one_is_not(self):
         slots = [{"slotId": "m", "name": "Matin", "state": "open", "opensAt": at(-30), "closesAt": at(15)},

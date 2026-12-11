@@ -128,7 +128,12 @@ class GamesTodayTests(unittest.TestCase):
                                               "chore_ids": [1, 2], "window": "", "opens_at": None, "closes_at": None,
                                               "members": [
             {"user_id": 2, "current": 2, "available": [], "step": 2, "done": 1, "total": 2, "finished": False,
-             "ends_at": None, "next": None, "missed": [], "steps": []}]}])
+             "waiting": "", "ends_at": None, "next": None, "missed": [], "steps": []}]}])
+
+    def test_routines_say_why_a_child_waits(self):
+        today = games.games_today({"routines": [{"id": 3, "name": "Retour", "taskIds": [1, 2],
+                                                 "members": [{"userId": 2, "step": 1, "total": 2, "waiting": "approval"}]}]})
+        self.assertEqual(today["routines"][0]["members"][0]["waiting"], "approval")
 
     def test_routines_carry_their_hours_and_the_steps_missed(self):
         today = games.games_today({"routines": [{"id": 3, "name": "Matin", "taskIds": [1, 2], "window": "over",
