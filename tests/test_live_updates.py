@@ -162,6 +162,18 @@ class ReminderTests(unittest.TestCase):
         self.assertEqual(data["offset_minutes"], -30)
         self.assertEqual(data["config_entry_id"], "entry")
 
+    def test_each_childs_copy_is_one_reminder_naming_everyone(self):
+        scheduler = self.make_scheduler()
+        scheduler.update([task(id=1, assigned_to=2), task(id=2, assigned_to=3)],
+                         MEMBERS, "entry")
+        self.assertEqual(len(self.timers), 1)
+        for action in self.timers.values():
+            action(NOW)
+        self.assertEqual(len(self.fired), 1)
+        data = self.fired[0][1]
+        self.assertEqual((data["task_ids"], data["member_ids"], data["member_names"]), ([1, 2], [2, 3], ["Elena", "anna"]))
+        self.assertEqual(data["assigned_to_name"], "Elena")
+
     def test_scheduler_cancels_reminders_that_no_longer_apply(self):
         scheduler = self.make_scheduler()
         scheduler.update([task()], MEMBERS, "entry")

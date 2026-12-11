@@ -105,6 +105,10 @@ def task_reminders(task, tz=timezone.utc):
     return [(plan["when"], plan["offset"]) for plan in reminder_plan(task, tz)]
 
 
+def _folded(name):
+    return str(name or "").strip().casefold()
+
+
 class ReminderScheduler:
     """Keep one timer per upcoming reminder, in step with the latest tasks.
 
@@ -123,13 +127,28 @@ class ReminderScheduler:
         names = {member.user_id: member.display_name or member.username for member in members}
         now = self._now()
         wanted = {}
+        groups = {}
         for task in tasks:
             for plan in reminder_plan(task, tz):
                 when = plan["when"]
                 if when <= now:
                     continue
-                key = (task.id, when.isoformat(), plan["offset"], plan["ref"])
-                wanted[key] = (when, self._event_data(task, plan, names, entry_id))
+                # Each child's copy of a task (same name, same hour) is one
+                # reminder naming everyone, not one per child.
+                same = (_folded(task.name), when.isoformat(), plan["offset"], plan["ref"])
+                data = self._event_data(task, plan, names, entry_id)
+                if same in groups:
+                    known = wanted[groups[same]][1]
+                    known["task_ids"].append(task.id)
+                    for user_id, name in zip(data["member_ids"], data["member_names"]):
+                        if user_id not in known["member_ids"]:
+                            known["member_ids"].append(user_id)
+                            known["member_names"].append(name)
+                else:
+                    # The timer is known by its first task, so a rename keeps it.
+                    key = (task.id, when.isoformat(), plan["offset"], plan["ref"])
+                    groups[same] = key
+                    wanted[key] = (when, data)
 
         for key in list(self._timers):
             if key not in wanted:
@@ -159,10 +178,14 @@ class ReminderScheduler:
     @staticmethod
     def _event_data(task, plan, names, entry_id):
         assignee = task.assigned_to
+        ids = list(getattr(task, "members_now", None) or ([assignee] if assignee is not None else []))
         when, offset, slot, closes = plan["when"], plan["offset"], plan["slot"], plan["closes"]
         return {
             "task_id": task.id,
+            "task_ids": [task.id],
             "task_name": task.name,
+            "member_ids": ids,
+            "member_names": [names.get(user_id) for user_id in ids],
             "due_date": task.next_due_date.isoformat(),
             "reminder_at": when.isoformat(),
             "offset_minutes": offset,
