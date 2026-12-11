@@ -57,6 +57,10 @@ def notice_edges(tasks, today, names):
         members = [m for m in routine.get("members") or [] if m.get("total", 0) > 0]
         if not routine.get("opens_at") and not routine.get("closes_at"):
             continue
+        # Nobody has a step today (not one of its days, or nothing due for
+        # anyone): the routine is not on today, so it announces nothing.
+        if not members:
+            continue
         todo = [m for m in members if not m.get("finished")]
         ids = [m["user_id"] for m in todo]
         data = {"item_type": "routine", "item_id": routine["id"], "item_name": routine.get("name"),
@@ -64,7 +68,7 @@ def notice_edges(tasks, today, names):
         if routine.get("window") == "upcoming":
             add(("routine", routine["id"]), "start", routine.get("opens_at"), data)
         # A routine everyone finished has nothing left to announce.
-        if routine.get("window") != "over" and (todo or not members):
+        if routine.get("window") != "over" and todo:
             add(("routine", routine["id"]), "end", routine.get("closes_at"), data)
 
     for task in tasks:
