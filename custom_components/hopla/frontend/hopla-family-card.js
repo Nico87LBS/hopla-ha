@@ -128,6 +128,13 @@ export function doneRows(done) {
   return rows;
 }
 
+// Whether a task is today's surprise: its own id, or any child's copy of it
+// (same name). Used for the tasks done too, which keep their bonus mark.
+export function isSurpriseTask(surprise, task) {
+  return Boolean(surprise) && (surprise.task_id === task.id || (surprise.task_ids || []).includes(task.id)
+    || sameName(surprise.task_name) === sameName(task.name));
+}
+
 // How a task shared by several people works: a copy each (same name, one per
 // child), the first one to do it does it for all, or one person at a time.
 export function taskMode(tasks, name) {
@@ -1391,7 +1398,10 @@ class HoplaFamilyCard extends HTMLElement {
   }
   renderDone(row) {
     const faces = row.items.map(item => `<span class="slot" title="${escape(item.member.name)}">${this.face(item.member, 40)}${this.badge('done', 'check')}</span>`).join('');
-    return `<div class="row small"><span class="name muted"><span>${escape(row.name)}</span>${this.mode(row)}</span>${this.points(row.points, true)}<span class="faces">${faces}</span></div>`;
+    const surprise = this._data?.surprise;
+    const bonus = isSurpriseTask(surprise, {name: row.name}) ? surprise.points : 0;
+    const sparkle = bonus ? `<span class="surprise" title="${escape(this.t('surprise', {n: bonus}))}">${svg('sparkle', 14)}+${bonus}</span>` : '';
+    return `<div class="row small${bonus ? ' is-surprise' : ''}"><span class="name muted"><span>${escape(row.name)}</span>${this.mode(row)}</span>${this.points(row.points, true)}${sparkle}<span class="faces">${faces}</span></div>`;
   }
   renderReward(reward, members, requests) {
     const period = reward.quota_count > 0 && reward.quota_period ? `<span class="sub">${escape(this.t(reward.quota_period, {n: reward.quota_count}))}</span>` : '';
