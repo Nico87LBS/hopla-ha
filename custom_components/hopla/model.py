@@ -173,6 +173,13 @@ class HoplaTask:
     icon: Optional[str] = None
     # The hops a child chose for this task wait for a parent to approve them.
     points_pending: bool = False
+    # Group of the copies of a task (one per child): they are one task.
+    copy_group: str = ""
+
+    @property
+    def copy_key(self) -> str:
+        """Return what the copies of this task share: its group, else itself."""
+        return f"g:{self.copy_group}" if self.copy_group else f"c:{self.id}"
 
     @property
     def together(self) -> bool:
@@ -250,6 +257,7 @@ class HoplaTask:
             deadline_minutes=data.get("deadlineMinutes") if isinstance(data.get("deadlineMinutes"), int) else None,
             icon=data.get("icon") or None,
             points_pending=data.get("pointsPending") is True,
+            copy_group=data.get("copyGroup") if isinstance(data.get("copyGroup"), str) else "",
         )
     
     @classmethod

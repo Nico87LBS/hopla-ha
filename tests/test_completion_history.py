@@ -48,7 +48,7 @@ class CompletionHistoryTests(IsolatedAsyncioTestCase):
             await self.methods['async_delete_todo_items'](None,['10--date','history--1'])
 
     async def test_history_keeps_occurrences_and_original_performer(self):
-        task = SimpleNamespace(id=10, name='Daily task', description='', assigned_to=2, labels=[])
+        task = SimpleNamespace(id=10, name='Daily task', description='', assigned_to=2, labels=[], copy_group='')
         def occurrence(i, status=1):
             return SimpleNamespace(id=i, chore_id=10, status=status, performed_at=datetime(2026,10,13,i,tzinfo=timezone.utc), assigned_to=1, completed_by=1, due_date=None)
         client = SimpleNamespace(async_get_task_history=AsyncMock(return_value=[occurrence(1),occurrence(2),occurrence(2),occurrence(3,2),occurrence(4,6),occurrence(5,3)]), async_get_task_detail=AsyncMock())
@@ -62,5 +62,5 @@ class CompletionHistoryTests(IsolatedAsyncioTestCase):
         history = [SimpleNamespace(id=1,chore_id=10,status=1,performed_at=datetime.now(timezone.utc),assigned_to=1,completed_by=1,due_date=None)]
         client = SimpleNamespace(async_get_task_history=AsyncMock(return_value=history), async_get_task_detail=AsyncMock(return_value=None))
         self.assertEqual(await module.async_completed_occurrences(client, []), [])
-        client.async_get_task_detail.return_value = SimpleNamespace(id=10,name='One-off',description=None,labels=[])
+        client.async_get_task_detail.return_value = SimpleNamespace(id=10,name='One-off',description=None,labels=[],copy_group='')
         self.assertEqual((await module.async_completed_occurrences(client, []))[0]['name'], 'One-off')
