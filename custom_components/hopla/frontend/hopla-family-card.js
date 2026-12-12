@@ -1700,7 +1700,6 @@ class HoplaFamilyCard extends HTMLElement {
       .streak.at-risk { color: #b0a59a; }
       .surprise { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px 4px 7px; border-radius: 999px; font-size: 13px; font-weight: 800;
         background: linear-gradient(90deg, rgba(236,72,153,.16), rgba(124,77,255,.16)); color: #a21caf; white-space: nowrap; }
-      .row.is-surprise { border-color: rgba(162,28,175,.45); }
       .chrono { display: inline-flex; align-self: flex-start; align-items: center; gap: 3px; margin-top: 4px; padding: 3px 9px 3px 7px; border-radius: 999px; font-size: 13px; font-weight: 800;
         background: rgba(91,79,224,.13); color: #5b4fe0; white-space: nowrap; }
       button.chrono { touch-action: manipulation; }
