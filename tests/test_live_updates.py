@@ -186,5 +186,86 @@ class ReminderTests(unittest.TestCase):
         self.assertEqual(len(self.cancelled), 2)
 
 
+def routine(opens=60, closes=150, reminders=(), members=((2, False), (3, False)), id=1):
+    return {"id": id, "name": "Matin", "opens_at": (NOW + timedelta(minutes=opens)).isoformat(),
+            "closes_at": (NOW + timedelta(minutes=closes)).isoformat(), "reminders": list(reminders),
+            "members": [{"user_id": uid, "total": 3, "finished": done} for uid, done in members]}
+
+
+class RoutineReminderTests(unittest.TestCase):
+    def make_scheduler(self):
+        self.timers, self.fired, self.cancelled = {}, [], []
+
+        def schedule(when, action):
+            self.timers[when] = action
+            return lambda: self.cancelled.append(when)
+
+        return reminders.ReminderScheduler(schedule, lambda event, data: self.fired.append((event, data)),
+                                           now=lambda: NOW)
+
+    def fire_all(self):
+        for when in sorted(self.timers):
+            self.timers[when](when)
+        return [data for _, data in self.fired]
+
+    def test_opening_and_ten_minutes_before_the_end_only(self):
+        scheduler = self.make_scheduler()
+        scheduler.update([], MEMBERS, "entry", routines=[routine(reminders=[
+            {"value": 0, "unit": "m", "ref": "opens"}, {"value": -10, "unit": "m", "ref": "closes"}])])
+        self.assertEqual(sorted(self.timers), [NOW + timedelta(minutes=60), NOW + timedelta(minutes=140)])
+        first, second = self.fire_all()
+        self.assertEqual({event for event, _ in self.fired}, {reminders.EVENT_ROUTINE_REMINDER})
+        self.assertEqual((first["ref"], first["kind"], first["offset_minutes"]), ("opens", "due", 0))
+        self.assertEqual((second["ref"], second["kind"], second["offset_minutes"]), ("closes", "before", -10))
+        self.assertEqual((first["routine_id"], first["routine_name"], first["member_names"]),
+                         (1, "Matin", ["Elena", "anna"]))
+        self.assertEqual(second["closes_at"], (NOW + timedelta(minutes=150)).isoformat())
+        self.assertEqual(second["config_entry_id"], "entry")
+
+    def test_before_the_opening_before_the_end_then_at_the_end(self):
+        scheduler = self.make_scheduler()
+        scheduler.update([], MEMBERS, "entry", routines=[routine(reminders=[
+            {"value": -5, "unit": "m", "ref": "opens"}, {"value": -10, "unit": "m", "ref": "closes"},
+            {"value": 0, "unit": "m", "ref": "closes"}])])
+        self.assertEqual([(d["ref"], d["kind"]) for d in self.fire_all()],
+                         [("opens", "before"), ("closes", "before"), ("closes", "due")])
+
+    def test_nothing_without_reminders_and_nothing_for_hours_already_past(self):
+        scheduler = self.make_scheduler()
+        scheduler.update([], MEMBERS, "entry", routines=[routine(), routine(id=2, opens=-30, closes=30, reminders=[
+            {"value": -5, "unit": "m", "ref": "opens"}, {"value": 0, "unit": "m", "ref": "opens"}])])
+        self.assertEqual(self.timers, {})
+
+    def test_a_time_of_the_day_is_in_the_family_time_zone(self):
+        scheduler = self.make_scheduler()
+        brussels = ZoneInfo("Europe/Brussels")
+        scheduler.update([], MEMBERS, "entry", brussels, routines=[routine(reminders=[{"ref": "clock", "clock": "10:15"}])])
+        (data,) = self.fire_all()
+        self.assertEqual(data["reminder_at"], datetime(2026, 10, 21, 8, 15, tzinfo=timezone.utc).isoformat())
+        self.assertEqual(data["kind"], "clock")
+
+    def test_those_who_finished_are_not_named_and_a_finished_routine_is_cancelled(self):
+        scheduler = self.make_scheduler()
+        asked = [{"value": 0, "unit": "m", "ref": "closes"}]
+        scheduler.update([], MEMBERS, "entry", routines=[routine(reminders=asked, members=((2, True), (3, False)))])
+        self.assertEqual(self.fire_all()[0]["member_ids"], [3])
+        scheduler = self.make_scheduler()
+        scheduler.update([], MEMBERS, "entry", routines=[routine(reminders=asked)])
+        scheduler.update([], MEMBERS, "entry", routines=[routine(reminders=asked, members=((2, True), (3, True)))])
+        self.assertEqual(len(self.cancelled), 1)
+
+    def test_a_routine_nobody_has_a_step_in_today_announces_nothing(self):
+        scheduler = self.make_scheduler()
+        scheduler.update([], MEMBERS, "entry", routines=[routine(
+            reminders=[{"value": 0, "unit": "m", "ref": "opens"}], members=())])
+        self.assertEqual(self.timers, {})
+
+    def test_a_routine_without_hours_ignores_reminders_counted_from_them(self):
+        scheduler = self.make_scheduler()
+        bare = {**routine(reminders=[{"value": -5, "unit": "m", "ref": "opens"}]), "opens_at": None, "closes_at": None}
+        scheduler.update([], MEMBERS, "entry", routines=[bare])
+        self.assertEqual(self.timers, {})
+
+
 if __name__ == "__main__":
     unittest.main()

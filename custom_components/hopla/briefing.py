@@ -1,7 +1,7 @@
 """Morning briefing: the tasks of the day that nothing else announces.
 
 A task with no moment, no deadline and no reminder never triggers
-`hopla_task_reminder` nor `hopla_time_notice`. Once a day, at a time the
+`hopla_task_reminder` nor `hopla_routine_reminder`. Once a day, at a time the
 family chooses, this module lists those tasks so an automation can say them
 on a speaker, for instance "Elena, aujourd'hui : ranger ta chambre".
 Each task is listed for its own person; a task for nobody is listed apart.

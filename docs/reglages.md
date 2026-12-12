@@ -16,7 +16,6 @@ ajoute-la de nouveau.
 | Afficher les tâches sans échéance | oui | Garde les tâches sans date dans les listes |
 | Liste « Toutes les tâches » | oui | Crée la liste de toutes les tâches |
 | Une liste par personne | non | Crée une liste de tâches par membre |
-| Annoncer avant un début ou une fin (minutes) | `10,5` | Les annonces `hopla_time_notice` « avant » |
 | Heure du briefing du matin (HH:MM) | vide (désactivé) | Heure de l'événement `hopla_daily_briefing` |
 | Tâches du briefing : de qui ? | tout le monde | Les personnes listées dans le briefing |
 
@@ -50,29 +49,15 @@ Voir [tablette.md](tablette.md) pour le détail. En bref :
 Les cartes Hopla n'ont pas besoin de ces listes pour la carte famille ; la carte des
 tâches d'un membre, elle, s'appuie sur une liste (voir [cartes.md](cartes.md)).
 
-## Annoncer avant un début ou une fin (minutes)
+## Annonces avant un début ou une fin
 
-Une liste de minutes séparées par des virgules, du plus grand au plus petit :
-`10,5`. Pour chaque début ou fin (d'une routine qui a des horaires, d'un moment
-d'une tâche faite plusieurs fois par jour, d'une tâche avec délai), Hopla envoie un
-événement `hopla_time_notice` :
-
-- une fois par durée de la liste, avant l'heure (`kind: before`) ;
-- une fois pile à l'heure (`kind: now`), toujours.
-
-Exemples :
-
-| Réglage | Annonces par début ou fin |
-| --- | --- |
-| `10,5` (défaut) | 10 minutes avant, 5 minutes avant, pile à l'heure |
-| `15` | 15 minutes avant, pile à l'heure |
-| `30, 10, 2` | 30, 10 et 2 minutes avant, pile à l'heure |
-| vide | seulement pile à l'heure |
-
-Seuls les nombres entiers positifs comptent (`;` est accepté comme séparateur).
-Une annonce dont l'heure est déjà passée n'est pas envoyée, et celles qui ne
-servent plus (routine finie, moment coché) sont annulées. Les événements et leur
-utilisation sont détaillés dans [evenements.md](evenements.md).
+Ce n'est plus un réglage de l'intégration : les annonces se règlent **dans Hopla**,
+par rappel. Une tâche ou une routine a ses propres rappels (avant, pile ou après
+son ouverture, sa fin, ou à une heure fixe) ; chacun envoie un événement
+(`hopla_task_reminder` ou `hopla_routine_reminder`). L'ancien réglage « Annoncer
+avant un début ou une fin (minutes) » et l'événement `hopla_time_notice` n'existent
+plus ; si tu les utilisais, ajoute les rappels voulus à tes routines et à tes
+tâches (voir [evenements.md](evenements.md)).
 
 ## Briefing du matin
 
@@ -90,8 +75,8 @@ utilisation sont détaillés dans [evenements.md](evenements.md).
 | Anna + Tâches sans personne | les tâches d'Anna et celles de personne |
 
 Le briefing ne liste que les tâches du jour (et en retard) **qui n'ont aucune
-heure** : ni moment, ni délai, ni rappel. Les autres sont déjà annoncées par leurs
-rappels et par `hopla_time_notice`.
+heure** : ni moment, ni délai, ni rappel. Les autres ont une heure ; elles sont
+annoncées par leurs rappels (`hopla_task_reminder`, `hopla_routine_reminder`).
 
 ## Réglages qui se font dans Hopla, pas ici
 

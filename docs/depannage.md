@@ -32,8 +32,9 @@
   son nom (`hopla_task_reminder`…).
 - Les rappels et annonces dont l'heure est passée pendant que Home Assistant était
   arrêté ne sont **pas** envoyés après coup.
-- `hopla_time_notice` : les tâches sans délai n'en envoient pas (elles ont leurs
-  rappels) ; une routine que tous ont finie non plus.
+- `hopla_routine_reminder` : une routine sans rappel, sans horaires pour un rappel
+  compté depuis l'ouverture ou la fin, hors de ses jours ou que tous ont finie
+  n'en envoie pas. Les rappels se règlent dans Hopla, dans l'éditeur de la routine.
 - `hopla_daily_briefing` : il faut régler l'heure, et il n'est envoyé que s'il y a
   au moins une tâche sans heure.
 

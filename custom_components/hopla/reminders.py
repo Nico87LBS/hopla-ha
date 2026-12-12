@@ -1,4 +1,4 @@
-"""Turn each task's reminder settings from Hopla into Home Assistant events.
+"""Turn each task's and routine's reminders from Hopla into Home Assistant events.
 
 The Hopla server sends no notifications. A task's reminders are offsets from
 its due date (negative before, 0 at the due time, positive after), and this
@@ -9,6 +9,7 @@ task's moment, or be set at a time of the day.
 from datetime import datetime, time, timedelta, timezone
 
 EVENT_TASK_REMINDER = "hopla_task_reminder"
+EVENT_ROUTINE_REMINDER = "hopla_routine_reminder"
 
 UNITS = {"m": "minutes", "h": "hours", "d": "days"}
 
@@ -105,6 +106,43 @@ def task_reminders(task, tz=timezone.utc):
     return [(plan["when"], plan["offset"]) for plan in reminder_plan(task, tz)]
 
 
+def routine_reminder_plan(routine, tz=timezone.utc, now=None):
+    """Return what to fire for each reminder of a routine.
+
+    A routine's reminders are counted, as a task's, before, at or after its
+    opening (`opens`) or its end (`closes`), or at a time of the day (`clock`,
+    in the family's time zone). The opening and the end need the hours the
+    routine has today; a routine nobody has a step in today (not one of its
+    days) or that everybody finished has nothing to announce.
+    """
+    members = [m for m in routine.get("members") or [] if m.get("total", 0) > 0]
+    todo = [m for m in members if not m.get("finished")]
+    opens, closes = _parse(routine.get("opens_at")), _parse(routine.get("closes_at"))
+    plans = []
+    if not todo:
+        return plans
+    for template in routine.get("reminders") or []:
+        ref = template.get("ref") or "opens"
+        if ref == "clock":
+            clock = _clock_time(template.get("clock"))
+            if clock is None:
+                continue
+            day = (opens or now or datetime.now(timezone.utc)).astimezone(tz).date()
+            when = datetime.combine(day, clock, tzinfo=tz).astimezone(timezone.utc)
+            offset = 0
+        else:
+            unit = UNITS.get(template.get("unit"))
+            value = template.get("value")
+            base = {"opens": opens, "closes": closes}.get(ref)
+            if unit is None or not isinstance(value, (int, float)) or base is None:
+                continue
+            delta = timedelta(**{unit: value})
+            when, offset = base + delta, int(delta.total_seconds() // 60)
+        plans.append({"when": when, "ref": ref, "offset": offset, "todo": todo,
+                      "opens": opens, "closes": closes})
+    return plans
+
+
 def _folded(name):
     return str(name or "").strip().casefold()
 
@@ -122,7 +160,7 @@ class ReminderScheduler:
         self._timers = {}
         self._payloads = {}
 
-    def update(self, tasks, members, entry_id, tz=timezone.utc):
+    def update(self, tasks, members, entry_id, tz=timezone.utc, routines=()):
         """Schedule new reminders and cancel those that no longer apply."""
         names = {member.user_id: member.display_name or member.username for member in members}
         now = self._now()
@@ -150,6 +188,13 @@ class ReminderScheduler:
                     groups[same] = key
                     wanted[key] = (when, data)
 
+        for routine in routines or []:
+            for plan in routine_reminder_plan(routine, tz, now):
+                if plan["when"] <= now:
+                    continue
+                key = ("routine", routine["id"], plan["when"].isoformat(), plan["offset"], plan["ref"])
+                wanted[key] = (plan["when"], self._routine_event_data(routine, plan, names, entry_id))
+
         for key in list(self._timers):
             if key not in wanted:
                 self._timers.pop(key)()
@@ -172,8 +217,27 @@ class ReminderScheduler:
             self._timers.pop(key, None)
             data = self._payloads.pop(key, None)
             if data is not None:
-                self._fire(EVENT_TASK_REMINDER, data)
+                self._fire(EVENT_ROUTINE_REMINDER if "routine_id" in data else EVENT_TASK_REMINDER, data)
         return action
+
+    @staticmethod
+    def _routine_event_data(routine, plan, names, entry_id):
+        ids = [m["user_id"] for m in plan["todo"]]
+        offset = plan["offset"]
+        opens, closes = plan["opens"], plan["closes"]
+        return {
+            "routine_id": routine["id"],
+            "routine_name": routine.get("name"),
+            "member_ids": ids,
+            "member_names": [names.get(user_id) for user_id in ids],
+            "reminder_at": plan["when"].isoformat(),
+            "ref": plan["ref"],
+            "offset_minutes": offset,
+            "kind": "clock" if plan["ref"] == "clock" else reminder_kind(offset),
+            "opens_at": opens.isoformat() if opens else None,
+            "closes_at": closes.isoformat() if closes else None,
+            "config_entry_id": entry_id,
+        }
 
     @staticmethod
     def _event_data(task, plan, names, entry_id):
