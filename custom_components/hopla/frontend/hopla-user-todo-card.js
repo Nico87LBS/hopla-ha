@@ -519,7 +519,9 @@ class HoplaUserTodoCard extends HTMLElement {
       }
       const mode = taskMode(task, [...(state.attributes.tasks || []), ...(state.attributes.anyone_tasks || [])]);
       if (mode) {
-        const label = addText(text, 'span', t(`common.mode_${mode}`), `task-mode ${mode}`);
+        // Le symbole seul ; le nom du mode reste en info-bulle et pour les lecteurs d'écran.
+        const label = addText(text, 'span', '', `task-mode ${mode}`);
+        label.title = t(`common.mode_${mode}`); label.setAttribute('role', 'img'); label.setAttribute('aria-label', label.title);
         const icon = document.createElement('ha-icon'); icon.setAttribute('icon', MODE_ICONS[mode]);
         icon.setAttribute('aria-hidden', 'true'); label.prepend(icon);
       }

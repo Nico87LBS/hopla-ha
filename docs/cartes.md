@@ -14,6 +14,8 @@ tout le monde et gagne les points.
 
 ## Carte famille
 
+Sur les deux cartes, le mode d'une tâche à plusieurs (chacun la sienne, premier arrivé, un seul à la fois) n'est montré que par son symbole : personnes, éclair, une personne. Le nom du mode s'affiche en info-bulle. Comme sur le web de Hopla, le bonus chrono, les hops et la surprise sont à droite du nom, avant les têtes.
+
 `custom:hopla-family-card` est faite pour une tablette murale. Un podium classe
 les membres par points gagnés depuis le début, pour qu'une récompense échangée ne
 fasse pas reculer, avec une couronne pour le premier (les ex æquo partagent la
