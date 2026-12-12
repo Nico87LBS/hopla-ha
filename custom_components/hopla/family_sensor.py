@@ -223,7 +223,7 @@ class HoplaPendingApprovalSensor(_FamilySensor):
 
 
 class HoplaBriefingSensor(_FamilySensor):
-    """Today's open tasks that no reminder or time notice announces, for the briefing's people."""
+    """Today's open tasks that no reminder announces, for the briefing's people."""
 
     _attr_icon = "mdi:clipboard-text-clock"
     _attr_translation_key = "briefing"

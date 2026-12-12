@@ -15,10 +15,9 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (DOMAIN, CONF_URL, CONF_TOKEN, CONF_SHOW_DUE_IN, CONF_SHOW_NO_DUE_DATE,
-                    CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS, CONF_NOTICE_MINUTES, CONF_BRIEFING_TIME, CONF_BRIEFING_MEMBERS, CONF_PARENT_USERS, CONF_PARENT_PIN,
+                    CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS, CONF_BRIEFING_TIME, CONF_BRIEFING_MEMBERS, CONF_PARENT_USERS, CONF_PARENT_PIN,
                     CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT)
 from .api import HoplaApiClient
-from .notices import DEFAULT_MINUTES_BEFORE
 from .briefing import NOBODY
 from .parental import hash_pin, valid_pin
 
@@ -130,7 +129,6 @@ class HoplaOptionsFlowHandler(config_entries.OptionsFlow):
                 CONF_SHOW_NO_DUE_DATE: user_input.get(CONF_SHOW_NO_DUE_DATE, True),
                 CONF_CREATE_UNIFIED_LIST: user_input.get(CONF_CREATE_UNIFIED_LIST, True),
                 CONF_CREATE_ASSIGNEE_LISTS: user_input.get(CONF_CREATE_ASSIGNEE_LISTS, False),
-                CONF_NOTICE_MINUTES: user_input.get(CONF_NOTICE_MINUTES, DEFAULT_MINUTES_BEFORE),
                 CONF_BRIEFING_TIME: (user_input.get(CONF_BRIEFING_TIME) or "").strip(),
                 CONF_BRIEFING_MEMBERS: user_input.get(CONF_BRIEFING_MEMBERS, []),
             }
@@ -181,10 +179,6 @@ class HoplaOptionsFlowHandler(config_entries.OptionsFlow):
                     CONF_CREATE_ASSIGNEE_LISTS,
                     default=self.entry.data.get(CONF_CREATE_ASSIGNEE_LISTS, False)
                 ): bool,
-                vol.Optional(
-                    CONF_NOTICE_MINUTES,
-                    default=self.entry.data.get(CONF_NOTICE_MINUTES, DEFAULT_MINUTES_BEFORE)
-                ): str,
                 vol.Optional(
                     CONF_BRIEFING_TIME,
                     default=self.entry.data.get(CONF_BRIEFING_TIME, "")

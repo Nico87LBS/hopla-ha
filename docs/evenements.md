@@ -36,6 +36,7 @@ toute seule, en attendant un peu plus après chaque échec (jusqu'à 5 minutes).
 | `hopla_challenge_result_pending` / `hopla_challenge_result_resolved` | Un enfant donne le résultat d'un défi noté et il attend un parent ; puis un parent le valide ou le refuse (dans Hopla, sur la carte ou depuis la notification) | `result_id`, `challenge_name`, `user_id`, `user_name`, `text` (le niveau ou le nombre) |
 | `hopla_goal_reached` | La famille atteint un défi commun | `name`, `total`, `target`, `reward_text`, `member_names` |
 | `hopla_task_reminder` | À chaque rappel réglé sur une tâche dans Hopla | voir ci-dessous |
+| `hopla_routine_reminder` | À chaque rappel réglé sur une routine dans Hopla (avant, pile ou après son ouverture ou sa fin, ou à une heure fixe) | `routine_id`, `routine_name`, `member_names`, `ref`, `kind`, `offset_minutes`, `reminder_at` : voir [`hopla_routine_reminder`](#hopla_routine_reminder-les-rappels-dune-routine) |
 | `hopla_chrono_started` | Un bonus chrono commence : un parent le lance, ou l'heure prévue d'une tâche qui a le sien arrive | `task_id`, `task_name`, `points` (en plus), `task_points`, `ends_at`, `minutes_left`, `launched` (lancé par un parent), `assigned_to_name`, `assignee_ids`, `assignee_names` |
 | `hopla_chrono_ended` | Le temps d'un bonus chrono est écoulé sans que la tâche soit faite (rien si elle est faite ou si un parent l'arrête) | les mêmes, sans `minutes_left` |
 
@@ -62,58 +63,41 @@ journée », dont l'échéance est 23:59, une heure fixe est le moyen de préven
 17 h par exemple. Les rappels dont l'heure est passée pendant que Home
 Assistant était arrêté ne sont pas envoyés après coup.
 
-## `hopla_time_notice` : début et fin d'une routine, d'un moment ou d'une tâche
+## `hopla_routine_reminder` : les rappels d'une routine
 
-Il part avant, et pile au début ou à la fin :
+Il part à chaque rappel réglé dans l'éditeur de la routine, comme `hopla_task_reminder`
+pour une tâche. Chaque rappel est compté **avant, pile ou après** l'**ouverture** de
+la routine, sa **fin**, ou à une **heure fixe** de la journée. Exemples :
 
-- d'une **routine** qui a des horaires (ouverture, fermeture) ;
-- d'un **moment** d'une tâche faite plusieurs fois par jour (le matin, le soir…) ;
-- d'une **tâche avec délai** : le début est son heure, la fin est la fin du délai.
+| Ce que tu veux | Rappels à ajouter dans la routine |
+| --- | --- |
+| Annoncer l'ouverture et 10 minutes avant la fin | « À l'ouverture » et « Avant la fin » (10 min) |
+| 5 min avant l'ouverture, 10 min avant la fin, puis à la fin | « Avant l'ouverture » (5 min), « Avant la fin » (10 min), « À la fin » |
+| Rien d'automatique | aucun rappel |
+| Prévenir à 7 h 15 même sans horaires | « Heure fixe » 07:15 |
 
-Une routine que tous les enfants ont finie, un moment déjà coché et des horaires
-passés ne déclenchent rien. Les tâches sans délai restent gérées par leurs propres
-rappels (`hopla_task_reminder`). Les minutes « avant » se règlent dans les options
-de l'intégration (voir [reglages.md](reglages.md)) ; par défaut `10,5`.
+L'ouverture et la fin demandent que la routine ait ses deux heures. Une routine qui
+n'est pas au programme du jour, ou que tous les enfants ont finie, n'envoie rien ;
+un rappel dont l'heure est passée non plus. Seuls les enfants qui n'ont pas fini
+sont nommés. Une routine sans rappel n'annonce rien.
 
 | Champ | Valeurs | Explication |
 | --- | --- | --- |
-| `item_type` | `routine`, `moment`, `task` | Ce qui commence ou finit |
-| `item_id`, `item_name` | | Identifiant et nom |
-| `item_ids` | liste | Seulement pour une tâche ou un moment : toutes les copies (une par enfant) regroupées dans la même annonce |
-| `edge` | `start`, `end` | Début ou fin |
-| `kind` | `before`, `now` | `before` : plusieurs minutes avant ; `now` : pile à l'heure |
-| `offset_minutes` | `10`, `5`, `0`… | Minutes avant l'heure ; `0` pile à l'heure |
-| `at` | date ISO | L'heure du début ou de la fin |
-| `member_ids`, `member_names` | listes | Les enfants concernés (ceux qui n'ont pas fini, pour une routine) |
-| `slot_id`, `slot_name` | | Pour un moment : son identifiant et son nom (« matin ») |
-| `points` | nombre | Points de la tâche (absent pour une routine) |
+| `routine_id`, `routine_name` | | Identifiant et nom de la routine |
+| `ref` | `opens`, `closes`, `clock` | Ce dont le rappel est compté : ouverture, fin, heure fixe |
+| `kind` | `before`, `due`, `after`, `clock` | Avant, pile ou après la référence ; `clock` pour une heure fixe |
+| `offset_minutes` | `-10`, `0`, `5`… | Écart en minutes avec la référence (négatif avant) ; `0` pour une heure fixe |
+| `reminder_at` | date ISO | L'heure à laquelle le rappel part |
+| `opens_at`, `closes_at` | date ISO ou vide | Les heures du jour de la routine |
+| `member_ids`, `member_names` | listes | Les enfants qui n'ont pas fini |
 | `config_entry_id` | | Identifiant de l'intégration |
 
-« Dépassé » s'écrit `edge: end` avec `kind: now`. Une tâche « chacune la sienne »
-(même nom, même heure) est annoncée **une seule fois**, avec tous les prénoms
-dans `member_names`.
-
-Exemple de données pour la routine « Matin » qui se termine dans 5 minutes :
-
 ```yaml
-item_type: routine
-item_name: Matin
-edge: end
-kind: before
-offset_minutes: 5
-member_names: [Elena, Anna]
-at: "2026-12-12T07:45:00+00:00"
-```
-
-Automatisation (annonce sur une enceinte, voir
-[annonces-vocales-sonos.md](annonces-vocales-sonos.md) pour le script) :
-
-```yaml
-alias: Hopla - annonce des horaires
+alias: Hopla - annonce des routines
 mode: queued
 triggers:
   - trigger: event
-    event_type: hopla_time_notice
+    event_type: hopla_routine_reminder
 conditions:
   - condition: time
     after: "07:00:00"
@@ -124,28 +108,30 @@ actions:
       message: >-
         {% set e = trigger.event.data %}
         {% set qui = (e.member_names | select | join(' et ')) ~ ', ' if e.member_names else '' %}
-        {% set quoi = ('la routine ' ~ e.item_name) if e.item_type == 'routine'
-                      else (e.item_name ~ (' du ' ~ e.slot_name if e.slot_name else '')) %}
-        {% if e.edge == 'start' and e.kind == 'before' %}
-          {{ qui }}{{ quoi }} commence dans {{ e.offset_minutes }} minutes.
-        {% elif e.edge == 'start' %}
-          {{ qui }}c'est l'heure : {{ quoi }}.
-        {% elif e.kind == 'before' %}
-          {{ qui }}{{ quoi }} se termine dans {{ e.offset_minutes }} minutes.
+        {% if e.ref == 'opens' and e.kind == 'before' %}
+          {{ qui }}la routine {{ e.routine_name }} commence dans {{ -e.offset_minutes }} minutes.
+        {% elif e.ref == 'opens' %}
+          {{ qui }}c'est l'heure : {{ e.routine_name }}.
+        {% elif e.ref == 'closes' and e.kind == 'before' %}
+          {{ qui }}la routine {{ e.routine_name }} se termine dans {{ -e.offset_minutes }} minutes.
+        {% elif e.ref == 'closes' %}
+          {{ qui }}le temps est dépassé pour la routine {{ e.routine_name }}.
         {% else %}
-          {{ qui }}le temps est dépassé pour {{ quoi }}.
+          {{ qui }}n'oubliez pas la routine {{ e.routine_name }}.
         {% endif %}
 ```
 
 Exemple dit à voix haute : « Elena et Anna, la routine Matin se termine dans
-5 minutes. »
+10 minutes. » Pour annoncer aussi le début ou la fin d'un moment ou d'une tâche,
+ajoute-leur des rappels comptés depuis « l'ouverture » ou « la fin » : ils partent
+dans `hopla_task_reminder` (champs `ref`, `slot_name`, `closes_at`).
 
 ## `hopla_daily_briefing` : le briefing du matin
 
 Envoyé une fois par jour à l'heure réglée (voir [reglages.md](reglages.md)),
 **seulement s'il y a au moins une tâche**. Il liste les tâches du jour **sans
 aucune heure** (ni moment, ni délai, ni rappel), celles que ni
-`hopla_task_reminder` ni `hopla_time_notice` n'annoncent jamais. Les tâches en
+`hopla_task_reminder` ni `hopla_routine_reminder` n'annoncent jamais. Les tâches en
 retard (échéance d'un jour passé) en font partie.
 
 | Champ | Contenu |

@@ -203,6 +203,7 @@ def _routine(routine):
         "window": routine.get("window") or "",
         "opens_at": routine.get("opensAt"),
         "closes_at": routine.get("closesAt"),
+        "reminders": routine.get("reminders") or [],
         "members": [{
             "user_id": item["userId"],
             "current": item.get("current"),

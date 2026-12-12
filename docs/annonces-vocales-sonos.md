@@ -276,25 +276,20 @@ Remplace l'action du script par deux appels sur l'entité Sonos (`media_player.e
 
 Ça marche (Sonos superpose l'annonce à la musique), mais la pause est à ajuster à la main selon la durée du jingle.
 
-## Étape 8 : annoncer le début et la fin d'une routine, d'un moment ou d'une tâche
+## Étape 8 : annoncer le début et la fin d'une routine
 
-À partir de l'intégration 0.36.0, `hopla_time_notice` part avant et pile au début ou à la fin :
-- d'une **routine** qui a des horaires (ouverture, fermeture) ;
-- d'un **moment** d'une tâche faite plusieurs fois par jour (le matin, le soir…) ;
-- d'une **tâche avec délai** : le début est son heure, la fin est la fin du délai.
+Les annonces d'une routine sont ses **rappels**, réglés dans Hopla (éditeur de la routine, sous ses heures) : « Avant l'ouverture », « À l'ouverture », « Avant la fin », « À la fin » ou une heure fixe. Chacun envoie `hopla_routine_reminder`. Par exemple, pour une annonce à l'ouverture et 10 minutes avant la fin, ajoute « À l'ouverture » et « Avant la fin » (10 min). Une routine sans rappel n'annonce rien, comme une routine que tous les enfants ont finie.
 
-Une routine que tous les enfants ont finie, un moment déjà coché et des horaires passés ne déclenchent rien. Les tâches sans délai restent gérées par leurs propres rappels (étape 3).
+L'ancien événement `hopla_time_notice` et son réglage de minutes n'existent plus. Pour un moment ou une tâche avec délai, ajoute-lui des rappels comptés depuis l'ouverture du moment ou la fin : ils partent dans `hopla_task_reminder` (étape 3).
 
-Les minutes « avant » se règlent dans *Paramètres > Appareils et services > Hopla > Configurer* : « Annoncer avant un début ou une fin (minutes) », par défaut `10,5`. Vide, il ne reste que l'annonce pile au début ou à la fin.
-
-Champs de l'événement : `item_type` (`routine`, `moment` ou `task`), `item_name`, `edge` (`start` ou `end`), `kind` (`before` ou `now`), `offset_minutes` (0 pile à l'heure), `at` (l'heure du début ou de la fin), `member_names` (les enfants concernés ; une tâche « chacune la sienne » est annoncée **une seule fois** avec tous les prénoms, et `item_ids` liste alors ses copies), `slot_name` (pour un moment) et `points`. « Dépassé » = `edge: end` avec `kind: now`.
+Champs de l'événement : `routine_name`, `ref` (`opens`, `closes` ou `clock`), `kind` (`before`, `due`, `after` ou `clock`), `offset_minutes` (négatif avant), `reminder_at`, `opens_at`, `closes_at` et `member_names` (les enfants qui n'ont pas fini).
 
 ```yaml
-alias: Hopla - annonce des horaires
+alias: Hopla - annonce des routines
 mode: queued
 triggers:
   - trigger: event
-    event_type: hopla_time_notice
+    event_type: hopla_routine_reminder
 conditions:
   - condition: time
     after: "07:00:00"
@@ -305,20 +300,20 @@ actions:
       message: >-
         {% set e = trigger.event.data %}
         {% set qui = (e.member_names | select | join(' et ')) ~ ', ' if e.member_names else '' %}
-        {% set quoi = ('la routine ' ~ e.item_name) if e.item_type == 'routine'
-                      else (e.item_name ~ (' du ' ~ e.slot_name if e.slot_name else '')) %}
-        {% if e.edge == 'start' and e.kind == 'before' %}
-          {{ qui }}{{ quoi }} commence dans {{ e.offset_minutes }} minutes.
-        {% elif e.edge == 'start' %}
-          {{ qui }}c'est l'heure : {{ quoi }}.
-        {% elif e.kind == 'before' %}
-          {{ qui }}{{ quoi }} se termine dans {{ e.offset_minutes }} minutes.
+        {% if e.ref == 'opens' and e.kind == 'before' %}
+          {{ qui }}la routine {{ e.routine_name }} commence dans {{ -e.offset_minutes }} minutes.
+        {% elif e.ref == 'opens' %}
+          {{ qui }}c'est l'heure : {{ e.routine_name }}.
+        {% elif e.ref == 'closes' and e.kind == 'before' %}
+          {{ qui }}la routine {{ e.routine_name }} se termine dans {{ -e.offset_minutes }} minutes.
+        {% elif e.ref == 'closes' %}
+          {{ qui }}le temps est dépassé pour la routine {{ e.routine_name }}.
         {% else %}
-          {{ qui }}le temps est dépassé pour {{ quoi }}.
+          {{ qui }}n'oubliez pas la routine {{ e.routine_name }}.
         {% endif %}
 ```
 
-Exemple : « Elena et Anna, la routine Matin se termine dans 5 minutes. »
+Exemple : « Elena et Anna, la routine Matin se termine dans 10 minutes. »
 
 ## Étape 9 : le briefing du matin (tâches sans heure)
 
