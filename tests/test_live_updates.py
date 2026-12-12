@@ -23,8 +23,9 @@ NOW = datetime(2026, 10, 21, 8, 0, tzinfo=timezone.utc)
 
 
 def task(id=1, due=NOW + timedelta(hours=2), templates=({"value": -30, "unit": "m"},),
-         notification=True, active=True, name="Vider le lave-vaisselle", assigned_to=2, slots=None, deadline=None):
-    return SimpleNamespace(id=id, name=name, next_due_date=due, is_active=active,
+         notification=True, active=True, name="Vider le lave-vaisselle", assigned_to=2, slots=None, deadline=None, copy_group=""):
+    return SimpleNamespace(id=id, name=name, copy_group=copy_group,
+                           copy_key=f"g:{copy_group}" if copy_group else f"c:{id}", next_due_date=due, is_active=active,
                            notification=notification, reminder_templates=list(templates),
                            assigned_to=assigned_to, assignee_ids=[2, 3], points=5,
                            slots_today=slots, deadline=deadline)
@@ -164,7 +165,7 @@ class ReminderTests(unittest.TestCase):
 
     def test_each_childs_copy_is_one_reminder_naming_everyone(self):
         scheduler = self.make_scheduler()
-        scheduler.update([task(id=1, assigned_to=2), task(id=2, assigned_to=3)],
+        scheduler.update([task(id=1, assigned_to=2, copy_group="g"), task(id=2, assigned_to=3, copy_group="g")],
                          MEMBERS, "entry")
         self.assertEqual(len(self.timers), 1)
         for action in self.timers.values():

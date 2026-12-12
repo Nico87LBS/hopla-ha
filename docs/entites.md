@@ -58,6 +58,7 @@ L'état est le nom de la tâche.
 | `next_due_date` | Prochaine échéance |
 | `frequency_type`, `frequency`, `interval_type` | Récurrence ; `interval_type` vaut `hours`, `days`, `weeks`, `months` ou `years` |
 | `assigned_to`, `assigned_to_user_id`, `assignee_ids` | À qui elle revient, et qui peut la faire |
+| `copy_group` | Groupe des copies de la tâche (une par enfant pour « Chacun la sienne »), vide pour une tâche seule. Les cartes regroupent les copies d'un même groupe, plus celles qui portent le même nom. Exemple : `copy_group: 3f2a9c1e-77b0-4d0e-9a55-0c1d2e3f4a5b` |
 | `status`, `pending_approval` | État, et `true` si elle attend la validation d'un parent |
 
 ## Capteurs de la famille
@@ -69,7 +70,7 @@ L'état est le nom de la tâche.
 | | `requests` | Demandes en attente : `redemption_id`, `reward_name`, `points_cost`, `user_id`, `user_name`, `requested_at` |
 | `sensor.hopla_bonus_et_penalites` | `points_presets` | Préréglages : `id`, `name`, `points` (négatif pour une pénalité) |
 | | `recent` | Derniers mouvements de points : `user_name`, `action`, `points`, `delta`, `reason`, `created_at` |
-| `sensor.hopla_jeux_du_jour` | `surprise` | Tâche surprise du jour : `task_id`, `task_name`, `points` en plus, et `task_ids`, les copies de la tâche au même nom (une par enfant), qui rapportent toutes le bonus |
+| `sensor.hopla_jeux_du_jour` | `surprise` | Tâche surprise du jour : `task_id`, `task_name`, `points` en plus, et `task_ids`, les copies de la tâche (son groupe, une par enfant), qui rapportent toutes le bonus |
 | | `bonus_period` | Période bonus en cours : `name`, `multiplier`, `starts_at`, `ends_at` |
 | | `streak_every`, `streak_bonus` | Le bonus de série : tous les combien de jours, et combien de points |
 | | `challenges` | Défis en cours : `name`, `shared` (défi en famille), `members`, `progress` par membre, `total`, `target`, `reward`, `reward_text`, `done`, `winners`, `ends_at` |

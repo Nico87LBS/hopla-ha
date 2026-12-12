@@ -143,10 +143,6 @@ def routine_reminder_plan(routine, tz=timezone.utc, now=None):
     return plans
 
 
-def _folded(name):
-    return str(name or "").strip().casefold()
-
-
 class ReminderScheduler:
     """Keep one timer per upcoming reminder, in step with the latest tasks.
 
@@ -171,9 +167,9 @@ class ReminderScheduler:
                 when = plan["when"]
                 if when <= now:
                     continue
-                # Each child's copy of a task (same name, same hour) is one
+                # Each child's copy of a task (same group, same hour) is one
                 # reminder naming everyone, not one per child.
-                same = (_folded(task.name), when.isoformat(), plan["offset"], plan["ref"])
+                same = (task.copy_key, when.isoformat(), plan["offset"], plan["ref"])
                 data = self._event_data(task, plan, names, entry_id)
                 if same in groups:
                     known = wanted[groups[same]][1]

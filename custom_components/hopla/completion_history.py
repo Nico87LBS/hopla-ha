@@ -20,6 +20,7 @@ async def async_completed_occurrences(client, tasks, history=None):
         completed.append({
             "uid": f"history--{occurrence.id}",
             "task_id": task.id,
+            "copy_group": task.copy_group,
             "name": task.name,
             "description": task.description,
             "labels": task.labels,

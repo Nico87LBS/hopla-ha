@@ -183,6 +183,7 @@ class HoplaChoreSensor(CoordinatorEntity, SensorEntity):
             or any(slot.get("state") == "pending" for slot in task.slots_today or []),
             "assignee_ids": task.assignee_ids or [],
             "assign_strategy": task.assign_strategy,
+            "copy_group": task.copy_group,
             "slots_today": slot_attributes(task.slots_today),
             "chrono": chrono_attributes(task.flash),
             "deadline": task.deadline.isoformat() if task.deadline else None,

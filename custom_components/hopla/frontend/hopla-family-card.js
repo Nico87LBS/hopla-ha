@@ -46,7 +46,10 @@ export function podium(members) {
     .map(rank => scores[rank] === undefined ? [] : members.filter(m => podiumScore(m) === scores[rank]));
 }
 
-const sameName = name => String(name ?? '').trim().toLowerCase();
+// What the copies of a task share (one per child): their group, else the task itself.
+export const copyKey = (group, id) => (group ? `g:${group}` : `c:${id}`);
+const taskKey = task => copyKey(task.copyGroup, task.id);
+const doneKey = item => item.key ?? copyKey(item.copy_group, item.task_id);
 
 // A task done several times a day has slots. Between two refreshes, the state
 // that only depends on the time moves on: upcoming, open now, then missed once
@@ -73,14 +76,14 @@ export function memberSlots(task, member) {
     ? {...slot, state: 'taken'} : slot);
 }
 
-// One row per task name, so a task created once per child reads as one task:
+// One row per group of copies, so a task created once per child reads as one task:
 // each child's photo completes their own copy, and a child who already did it
 // today gets a check instead.
 export function taskRows(tasks, done, members) {
   const rows = [];
   for (const task of tasks) {
-    let row = rows.find(r => r.key === sameName(task.name));
-    if (!row) rows.push(row = {key: sameName(task.name), name: task.name, points: task.points, due: task.due, tasks: [], slots: []});
+    let row = rows.find(r => r.key === taskKey(task));
+    if (!row) rows.push(row = {key: taskKey(task), name: task.name, points: task.points, due: task.due, tasks: [], slots: []});
     row.tasks.push(task);
     if (task.due && (!row.due || task.due < row.due)) row.due = task.due;
     if (task.slots?.length) {
@@ -104,7 +107,7 @@ export function taskRows(tasks, done, members) {
   for (const row of rows) {
     for (const item of done) {
       if (row.slotted) break;
-      if (sameName(item.name) === row.key && !row.slots.some(slot => slot.member.id === item.member.id)) {
+      if (doneKey(item) === row.key && !row.slots.some(slot => slot.member.id === item.member.id)) {
         row.slots.push({member: item.member, state: 'done'});
       }
     }
@@ -115,13 +118,13 @@ export function taskRows(tasks, done, members) {
   return rows.sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.name.localeCompare(b.name));
 }
 
-// Tasks done today, one row per task name like the tasks to do: a task done by
+// Tasks done today, one row per group of copies like the tasks to do: a task done by
 // each child shows once, with every child who did it.
 export function doneRows(done) {
   const rows = [];
   for (const item of done) {
-    let row = rows.find(r => r.key === sameName(item.name));
-    if (!row) rows.push(row = {key: sameName(item.name), name: String(item.name).trim(), points: item.points, items: []});
+    let row = rows.find(r => r.key === doneKey(item));
+    if (!row) rows.push(row = {key: doneKey(item), name: String(item.name).trim(), points: item.points, items: []});
     if (!row.items.some(other => other.member.id === item.member.id)) row.items.push(item);
     row.points = Math.max(Number(row.points) || 0, Number(item.points) || 0);
   }
@@ -129,16 +132,16 @@ export function doneRows(done) {
 }
 
 // Whether a task is today's surprise: its own id, or any child's copy of it
-// (same name). Used for the tasks done too, which keep their bonus mark.
+// (the server lists them in task_ids). Used for the tasks done too, which keep
+// their bonus mark.
 export function isSurpriseTask(surprise, task) {
-  return Boolean(surprise) && (surprise.task_id === task.id || (surprise.task_ids || []).includes(task.id)
-    || sameName(surprise.task_name) === sameName(task.name));
+  return Boolean(surprise) && (surprise.task_id === task.id || (surprise.task_ids || []).includes(task.id));
 }
 
-// How a task shared by several people works: a copy each (same name, one per
+// How a task shared by several people works: a copy each (same group, one per
 // child), the first one to do it does it for all, or one person at a time.
-export function taskMode(tasks, name) {
-  const same = tasks.filter(task => sameName(task.name) === sameName(name));
+export function taskMode(tasks, key) {
+  const same = tasks.filter(task => taskKey(task) === key);
   if (same.length > 1) return 'each';
   if (same[0]?.together) return 'first';
   return same[0]?.assignees.length > 1 ? 'one' : '';
@@ -261,11 +264,12 @@ export function projectBlocks(projects, members) {
 // who already finished stays while the others go on.
 export function activeRoutines(routines, members, tasks) {
   const nameOf = id => tasks.find(task => task.id === id)?.name;
+  const keyOf = id => { const task = tasks.find(other => other.id === id); return task ? taskKey(task) : null; };
   const nextOf = (routine, p) => {
     if (p.next) return p.next;
     if (p.ends_at) return '';
     const ids = routine.chore_ids || [];
-    const index = ids.findIndex(id => sameName(nameOf(id)) === sameName(nameOf(p.current)));
+    const index = ids.findIndex(id => keyOf(id) === keyOf(p.current));
     return index < 0 ? '' : nameOf(ids[index + 1]) || '';
   };
   return (routines || []).map(routine => ({routine,
@@ -383,7 +387,7 @@ export function boardData(hass, config, now = new Date()) {
       tasks.push({id: a.task_id, entity: id, name: state.state || a.friendly_name, points: a.points,
         due: a.next_due_date ? new Date(a.next_due_date) : null, labels: labelNames(a.labels),
         assignees: a.assignee_ids || [], assignedTo: a.assigned_to_user_id ?? null,
-        together: a.assign_strategy === 'together', pending: a.pending_approval === true, slots: a.slots_today || [],
+        copyGroup: a.copy_group || '', together: a.assign_strategy === 'together', pending: a.pending_approval === true, slots: a.slots_today || [],
         frequencyType: a.frequency_type,
         icon: a.icon || null, pointsPending: a.points_pending === true,
         chrono: a.chrono?.ends_at ? {points: Number(a.chrono.points) || 0, endsAt: new Date(a.chrono.ends_at), live: a.chrono.live_id ?? null} : null,
@@ -424,8 +428,8 @@ export function boardData(hass, config, now = new Date()) {
   // copy, is still to come, waits for a parent or was missed: a parent can
   // catch a missed slot up until midnight.
   const busy = new Set(tasks.filter(task => todaySlots(task.slots, now).some(slot => ['upcoming', 'open', 'pending', 'missed'].includes(slot.state)))
-    .map(task => sameName(task.name)));
-  const slottedToday = task => todaySlots(task.slots, now).length > 0 && busy.has(sameName(task.name));
+    .map(task => taskKey(task)));
+  const slottedToday = task => todaySlots(task.slots, now).length > 0 && busy.has(taskKey(task));
   // A task started from outside (Home Assistant) waits, hidden, until it is
   // given a date; other tasks without a date can be done any day.
   const visible = tasks.filter(task => labelled(task.labels)
@@ -438,19 +442,18 @@ export function boardData(hass, config, now = new Date()) {
       const holders = !task.together && task.assignedTo != null ? [task.assignedTo] : task.assignees;
       // A child who is away does not have it: her tasks wait for her return.
       const candidates = (holders.length ? shown.filter(m => holders.includes(m.id)) : shown).filter(m => !m.away);
-      // Every child's copy of the surprise task, same name, is worth the bonus.
-      const isSurprise = surprise && (surprise.task_id === task.id || (surprise.task_ids || []).includes(task.id)
-        || sameName(surprise.task_name) === sameName(task.name));
+      // Every child's copy of the surprise task is worth the bonus.
+      const isSurprise = surprise && (surprise.task_id === task.id || (surprise.task_ids || []).includes(task.id));
       // Every moment of today done, for each child's copy: the task is due
       // again on a later day and its ring waits, grey, for that next time.
-      const later = task.due && task.due > endOfDay && !busy.has(sameName(task.name));
+      const later = task.due && task.due > endOfDay && !busy.has(taskKey(task));
       const slots = todaySlots(task.slots, now).map(slot => (later ? {...slot, state: 'upcoming'} : slot));
       return {...task, slots, members: candidates, surprise: isSurprise ? surprise.points : 0, routine: routineStep(routines, task),
         completedBy: task.pending && !slots.length ? shown.find(m => m.id === completers.get(task.id)) || null : null};
     })
     .filter(task => task.members.length || task.pending)
     .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.name.localeCompare(b.name));
-  const withMode = rows => rows.map(row => ({...row, mode: taskMode(tasks, row.name)}));
+  const withMode = rows => rows.map(row => ({...row, mode: taskMode(tasks, row.key)}));
   // The steps to do now of a routine under way leave the list for its block.
   const blocks = activeRoutines(routines, shown, tasks);
   const inBlock = task => task.routine && blocks.some(block => block.routine === task.routine.routine);
@@ -1401,7 +1404,7 @@ class HoplaFamilyCard extends HTMLElement {
   renderDone(row) {
     const faces = row.items.map(item => `<span class="slot" title="${escape(item.member.name)}">${this.face(item.member, 40)}${this.badge('done', 'check')}</span>`).join('');
     const surprise = this._data?.surprise;
-    const bonus = isSurpriseTask(surprise, {name: row.name}) ? surprise.points : 0;
+    const bonus = row.items.some(item => isSurpriseTask(surprise, {id: item.task_id})) ? surprise.points : 0;
     const sparkle = bonus ? `<span class="surprise" title="${escape(this.t('surprise', {n: bonus}))}">${svg('sparkle', 14)}+${bonus}</span>` : '';
     return `<div class="row small${bonus ? ' is-surprise' : ''}"><span class="name muted"><span>${escape(row.name)}</span>${this.mode(row)}</span>${this.points(row.points, true)}${sparkle}<span class="faces">${faces}</span></div>`;
   }

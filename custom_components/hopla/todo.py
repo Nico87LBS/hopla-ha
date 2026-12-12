@@ -205,6 +205,7 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
                 {"task_id": task.id, "name": task.name, "assigned_to": task.assigned_to,
                  "assignee_ids": task.assignee_ids or [],
                  "assign_strategy": task.assign_strategy,
+                 "copy_group": task.copy_group,
                  "description": task.description,
                  "labels": task.labels or [],
                  "points": task.points,

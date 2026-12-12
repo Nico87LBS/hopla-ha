@@ -166,11 +166,10 @@ const together = task => task.assign_strategy === 'together';
 export function isTaskFor(task, userId) {
   return together(task) ? (task.assignee_ids || []).includes(userId) : task.assigned_to === userId;
 }
-// How a task shared by several people works: a copy each (another task with
-// the same name), the first one to do it does it for all, or one at a time.
+// How a task shared by several people works: a copy each (another task of the
+// same copy group), the first one to do it does it for all, or one at a time.
 export function taskMode(task, tasks) {
-  const name = String(task.name ?? '').trim().toLowerCase();
-  if (tasks.some(other => other.task_id !== task.task_id && String(other.name ?? '').trim().toLowerCase() === name)) return 'each';
+  if (task.copy_group && tasks.some(other => other.task_id !== task.task_id && other.copy_group === task.copy_group)) return 'each';
   if (together(task)) return 'first';
   return (task.assignee_ids || []).length > 1 ? 'one' : '';
 }

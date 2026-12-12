@@ -66,8 +66,8 @@ assert.deepEqual(data.done.map(d => `${d.name}:${d.member.name}`), ['Chat:Anna',
 assert.deepEqual(boardData(withDone, {due: 'today', members: [2, 3], labels: ['enfants']}, now).done, [], 'label filter applies to done tasks');
 // A task done by each child shows once, with both faces.
 const twice = {states: {...hass.states,
-  'sensor.hopla_points_elena': recent(2, 'Elena', 5, [{task_id: 30, name: 'Lit', points: 8, completed_at: '2026-10-20T07:00:00Z', labels: []}]),
-  'sensor.hopla_points_anna': recent(3, 'Anna', 2, [{task_id: 31, name: 'lit ', points: 3, completed_at: '2026-10-20T09:00:00Z', labels: []},
+  'sensor.hopla_points_elena': recent(2, 'Elena', 5, [{task_id: 30, copy_group: 'lit', name: 'Lit', points: 8, completed_at: '2026-10-20T07:00:00Z', labels: []}]),
+  'sensor.hopla_points_anna': recent(3, 'Anna', 2, [{task_id: 31, copy_group: 'lit', name: 'lit ', points: 3, completed_at: '2026-10-20T09:00:00Z', labels: []},
     {task_id: 22, name: 'Chat', points: 2, completed_at: '2026-10-20T08:00:00Z', labels: []}])}};
 data = boardData(twice, {due: 'today', members: [2, 3]}, now);
 assert.deepEqual(data.doneRows.map(r => `${r.name}:${r.items.map(i => i.member.name).join('+')}:${r.points}`), ['lit:Anna+Elena:8', 'Chat:Anna:2']);
@@ -94,12 +94,12 @@ assert.equal(rewardState(daily, elena, new Date('2026-10-21T08:00:00')).kind, 'a
 // copy, a pending copy shows who did it, and a copy done today shows a check.
 const E = {id: 2, name: 'Elena'}, A = {id: 3, name: 'Anna'};
 const copy = (id, name, members, extra = {}) => ({id, name, points: 1, due: null, members, pending: false, completedBy: null, ...extra});
-let rows = taskRows([copy(30, 'Faire son lit', [A]), copy(31, 'faire son lit ', [E])], [], [E, A]);
+let rows = taskRows([copy(30, 'Faire son lit', [A], {copyGroup: 'lit'}), copy(31, 'Faire son lit', [E], {copyGroup: 'lit'})], [], [E, A]);
 assert.equal(rows.length, 1);
 assert.deepEqual(rows[0].slots.map(s => `${s.member.name}:${s.state}:${s.task.id}`), ['Elena:tap:31', 'Anna:tap:30']);
-rows = taskRows([copy(30, 'Faire son lit', [A])], [{name: 'Faire son lit', member: E}, {name: 'Chat', member: A}], [E, A]);
+rows = taskRows([copy(30, 'Faire son lit', [A], {copyGroup: 'lit'})], [{task_id: 29, copy_group: 'lit', name: 'Faire son lit', member: E}, {task_id: 28, name: 'Chat', member: A}], [E, A]);
 assert.deepEqual(rows[0].slots.map(s => `${s.member.name}:${s.state}`), ['Elena:done', 'Anna:tap']);
-rows = taskRows([copy(30, 'Lit', [A]), copy(31, 'Lit', [E], {pending: true, completedBy: E})], [], [E, A]);
+rows = taskRows([copy(30, 'Lit', [A], {copyGroup: 'g'}), copy(31, 'Lit', [E], {pending: true, completedBy: E, copyGroup: 'g'})], [], [E, A]);
 assert.deepEqual(rows[0].slots.map(s => `${s.member.name}:${s.state}`), ['Elena:pending', 'Anna:tap']);
 assert.equal(rows[0].pending, true);
 rows = taskRows([copy(32, 'Dents', [E, A])], [{name: 'Dents', member: E}], [E, A]);
@@ -137,13 +137,13 @@ assert.deepEqual(boardData(hass, {}, now).presets, []);
 // Today's games: the surprise task, the bonus period and the streaks.
 const withGames = {...hass, states: {...hass.states,
   'sensor.hopla_points_elena': {state: '5', attributes: {hopla_member_id: 2, display_name: 'Elena', role: 'member', streak: 4, streak_done_today: true}},
-  'sensor.hopla_jeux_du_jour': {state: 'Dents', attributes: {hopla_games: true, surprise: {task_id: 12, task_name: 'Dents', points: 5},
+  'sensor.hopla_jeux_du_jour': {state: 'Dents', attributes: {hopla_games: true, surprise: {task_id: 12, task_ids: [12, 99], task_name: 'Dents', points: 5},
     bonus_period: {id: 1, name: 'Week-end double', multiplier: 2, ends_at: '2026-10-21T20:00:00Z'}}}}};
 const games = boardData(withGames, {}, now);
 assert.equal(games.period.multiplier, 2);
 assert.equal(games.tasks.find(t => t.id === 12).surprise, 5);
 assert.equal(games.tasks.find(t => t.id === 11).surprise, 0);
-// Each child's copy of the surprise task, with the same name, keeps the bonus.
+// Each child's copy of the surprise task (the server lists them) keeps the bonus.
 const dents = Object.values(withGames.states).find(s => s.attributes.task_id === 12);
 const withCopy = {...withGames, states: {...withGames.states, 'sensor.dents_anna': {...dents, attributes: {...dents.attributes, task_id: 99}}}};
 assert.equal(boardData(withCopy, {}, now).tasks.find(t => t.id === 99).surprise, 5);
@@ -189,14 +189,14 @@ const slot = (index, name, opens, closes, state, extra = {}) => ({index, name, t
 assert.equal(liveSlot(slot(0, 'Matin', 6, 10, 'open'), now).state, 'missed', 'closed since the last refresh');
 assert.equal(liveSlot(slot(1, 'Midi', 11, 18, 'upcoming'), now).state, 'open', 'opened since the last refresh');
 assert.equal(liveSlot(slot(1, 'Midi', 11, 18, 'pending'), now).state, 'pending');
-const slotted = (id, member, slots) => task(id, 'Dents', {assignee_ids: [member], points: 2, slots_today: slots,
+const slotted = (id, member, slots) => task(id, 'Dents', {copy_group: 'dents', assignee_ids: [member], points: 2, slots_today: slots,
   pending_approval: slots.some(s => s.state === 'pending')});
 const withSlots = {states: {...hass.states,
   'sensor.dents': slotted(12, 2, [slot(0, 'Matin', 6, 10, 'done', {completed_by: 2}), slot(1, 'Midi', 11, 18, 'pending', {completed_by: 2}), slot(2, 'Soir', 18, 23, 'upcoming')]),
   'sensor.dents_anna': slotted(17, 3, [slot(0, 'Matin', 6, 10, 'open'), slot(1, 'Midi', 11, 18, 'open'), slot(2, 'Soir', 18, 23, 'upcoming')]),
   'sensor.dents_hier': slotted(18, 2, [{...slot(0, 'Matin', 6, 10, 'done'), at: '2026-10-19T07:00:00+02:00'}])}};
 data = boardData(withSlots, {due: 'all', members: [2, 3]}, now);
-const dentsRow = data.rows.find(r => r.key === 'dents');
+const dentsRow = data.rows.find(r => r.key === 'g:dents');
 assert.equal(dentsRow.slotted, true);
 assert.deepEqual(dentsRow.columns.map(c => c.name), ['Matin', 'Midi', 'Soir']);
 assert.deepEqual(dentsRow.slots.map(e => `${e.member.name}:${e.slots.map(s => s.state).join(',')}`),
@@ -213,17 +213,17 @@ const lastSlot = {states: {...hass.states,
   'sensor.dents': dueOn(slotted(12, 2, [slot(0, 'Matin', 6, 10, 'done', {completed_by: 2}), slot(1, 'Soir', 11, 23, 'pending', {completed_by: 2})]), tomorrow),
   'sensor.dents_anna': dueOn(slotted(17, 3, [slot(0, 'Matin', 6, 10, 'done', {completed_by: 3}), slot(1, 'Soir', 11, 23, 'open')]), '2026-10-20T12:00:00+02:00')}};
 data = boardData(lastSlot, {due: 'today', members: [2, 3]}, now);
-assert.deepEqual(data.rows.find(r => r.key === 'dents').slots.map(e => `${e.member.name}:${e.slots.map(s => s.state).join(',')}`),
+assert.deepEqual(data.rows.find(r => r.key === 'g:dents').slots.map(e => `${e.member.name}:${e.slots.map(s => s.state).join(',')}`),
   ['Elena:done,pending', 'Anna:done,open'], 'a child waiting on the last slot stays');
 const lastDone = {states: {...lastSlot.states,
   'sensor.dents': dueOn(slotted(12, 2, [slot(0, 'Matin', 6, 10, 'done', {completed_by: 2}), slot(1, 'Soir', 11, 23, 'done', {completed_by: 2})]), tomorrow)}};
-assert.equal(boardData(lastDone, {due: 'today', members: [2, 3]}, now).rows.find(r => r.key === 'dents').slots.length, 2,
+assert.equal(boardData(lastDone, {due: 'today', members: [2, 3]}, now).rows.find(r => r.key === 'g:dents').slots.length, 2,
   'a child done for today stays while the other is not');
 const allDone = {states: {...hass.states,
   'sensor.dents': dueOn(slotted(12, 2, [slot(0, 'Matin', 6, 10, 'done', {completed_by: 2})]), tomorrow),
   'sensor.dents_anna': dueOn(slotted(17, 3, [slot(0, 'Matin', 6, 10, 'done', {completed_by: 3})]), tomorrow)}};
-assert.equal(boardData(allDone, {due: 'today', members: [2, 3]}, now).rows.some(r => r.key === 'dents'), false, 'done by all for today: gone');
-assert.deepEqual(boardData(allDone, {due: 'all', members: [2, 3]}, now).rows.find(r => r.key === 'dents').slots
+assert.equal(boardData(allDone, {due: 'today', members: [2, 3]}, now).rows.some(r => r.key === 'g:dents'), false, 'done by all for today: gone');
+assert.deepEqual(boardData(allDone, {due: 'all', members: [2, 3]}, now).rows.find(r => r.key === 'g:dents').slots
   .map(e => `${e.member.name}:${e.slots.map(s => s.state).join(',')}`), ['Elena:upcoming', 'Anna:upcoming'],
 'done by all for today, shown with every task: the rings wait for tomorrow, not done');
 
@@ -233,17 +233,17 @@ const firstSlots = [slot(0, 'Matin', 6, 10, 'missed'), slot(1, 'Soir', 11, 23, '
 const first = {states: {...hass.states,
   'sensor.dents': dueOn({...slotted(12, 2, firstSlots), attributes: {...slotted(12, 2, firstSlots).attributes, assignee_ids: [2, 3], assign_strategy: 'together'}}, tomorrow)}};
 data = boardData(first, {due: 'today', members: [2, 3]}, now);
-assert.deepEqual(data.rows.find(r => r.key === 'dents').slots.map(e => `${e.member.name}:${e.slots.map(s => s.state).join(',')}`),
+assert.deepEqual(data.rows.find(r => r.key === 'g:dents').slots.map(e => `${e.member.name}:${e.slots.map(s => s.state).join(',')}`),
   ['Elena:missed,taken', 'Anna:missed,pending'], 'only the child who ticked the slot waits');
 const firstDone = {states: {...hass.states,
   'sensor.dents': dueOn({...first.states['sensor.dents'], attributes: {...first.states['sensor.dents'].attributes,
     slots_today: [slot(0, 'Matin', 6, 10, 'missed'), slot(1, 'Soir', 11, 23, 'done', {completed_by: 3})]}}, tomorrow)}};
-assert.equal(boardData(firstDone, {due: 'today', members: [2, 3]}, now).rows.some(r => r.key === 'dents'), true,
+assert.equal(boardData(firstDone, {due: 'today', members: [2, 3]}, now).rows.some(r => r.key === 'g:dents'), true,
   'last slot done, the one before missed: stays until midnight, a parent can catch it up');
 const onlyMissed = {states: {...hass.states,
   'sensor.dents': dueOn(slotted(12, 2, [slot(0, 'Matin', 6, 10, 'missed')]), tomorrow),
   'sensor.dents_anna': dueOn(slotted(17, 3, [slot(0, 'Matin', 6, 10, 'done', {completed_by: 3})]), tomorrow)}};
-assert.equal(boardData(onlyMissed, {due: 'today', members: [2, 3]}, now).rows.some(r => r.key === 'dents'), true,
+assert.equal(boardData(onlyMissed, {due: 'today', members: [2, 3]}, now).rows.some(r => r.key === 'g:dents'), true,
   'the only slot of the day missed: stays among today’s until midnight');
 console.log('family card slot tests passed');
 
@@ -273,12 +273,12 @@ assert.deepEqual(heads[41], [2, 3]);
 console.log('family card shows who has the task now');
 
 const modeStates = {states: {...headsStates.states,
-  'sensor.bed_elena': task(42, 'Faire son lit', {assigned_to_user_id: 2, assignee_ids: [2]}),
-  'sensor.bed_anna': task(43, ' faire son LIT', {assigned_to_user_id: 3, assignee_ids: [3]}),
+  'sensor.bed_elena': task(42, 'Faire son lit', {copy_group: 'lit', assigned_to_user_id: 2, assignee_ids: [2]}),
+  'sensor.bed_anna': task(43, 'Faire son lit', {copy_group: 'lit', assigned_to_user_id: 3, assignee_ids: [3]}),
   'sensor.read': task(44, 'Lire', {assigned_to_user_id: 3, assignee_ids: [3]}),
 }};
-const modes = Object.fromEntries(boardData(modeStates, {due: 'all'}, now).rows.map(row => [row.key, row.mode]));
-assert.deepEqual(modes, {vaisselle: 'one', ranger: 'first', 'faire son lit': 'each', lire: ''});
+const modes = Object.fromEntries(boardData(modeStates, {due: 'all'}, now).rows.map(row => [row.name, row.mode]));
+assert.deepEqual(modes, {Vaisselle: 'one', Ranger: 'first', 'Faire son lit': 'each', Lire: ''});
 console.log('family card shows how a task shared by several people works');
 
 // A child away (at the other parent's home): her tasks wait, her face stays, greyed.
@@ -373,7 +373,11 @@ console.log('family card hides the tasks of a child who is away');
   const {isSurpriseTask} = await import('../custom_components/hopla/frontend/hopla-family-card.js');
   const surprise = {task_id: 7, task_ids: [7, 8], task_name: "S'habiller seule le matin", points: 3};
   assert.ok(isSurpriseTask(surprise, {id: 8, name: 'autre'}));
-  assert.ok(isSurpriseTask(surprise, {name: "  s'habiller seule le matin "}));
+  assert.ok(!isSurpriseTask(surprise, {name: "S'habiller seule le matin"}), 'the name alone is not enough');
   assert.ok(!isSurpriseTask(surprise, {id: 9, name: 'Faire son lit'}));
   assert.ok(!isSurpriseTask(null, {name: 'x'}));
 }
+
+// Two tasks of the same name that are not copies stay two rows.
+assert.equal(taskRows([copy(40, 'Ranger', [A]), copy(41, 'Ranger', [E])], [], [E, A]).length, 2);
+console.log('Copies are told apart by their group, not by their name');

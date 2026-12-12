@@ -98,8 +98,11 @@ actions:
         {% endif %}
 ```
 
-Pour une tâche que chacun doit faire, comme faire son lit, crée-la dans Hopla une
-fois par membre. La carte regroupe les tâches de même nom sur une ligne.
+Pour une tâche que chacun doit faire, comme faire son lit, crée-la dans Hopla en
+« Chacun la sienne » : Hopla en fait une copie par membre, reliées par un groupe
+(`copy_group`). La carte regroupe les copies d'un même groupe sur une ligne ; deux
+tâches qui portent le même nom sans être des copies (une copie dissociée dans
+Hopla) restent sur deux lignes.
 
 Une tâche faite plusieurs fois par jour, comme se brosser les dents, a des
 créneaux (matin, midi, soir), réglés dans l'éditeur de tâche de Hopla. Sous son
