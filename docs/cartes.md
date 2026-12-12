@@ -370,3 +370,19 @@ Les cartes suivent la langue de Home Assistant (français ou anglais). Leurs tex
 sont dans [`frontend/locales`](../custom_components/hopla/frontend/locales), un
 fichier par langue. Après une mise à jour de l'intégration, un tableau de bord
 ouvert se recharge tout seul une fois.
+
+## Icônes des tâches, récompenses, projets et routines
+
+La carte dessine l'icône choisie dans Hopla pour chaque tâche, récompense,
+projet, routine et défi. Les dessins et la liste des identifiants sont une
+copie du catalogue de Hopla, dans `custom_components/hopla/frontend/icons/` :
+une icône que la carte ne connaît pas s'affiche avec l'icône par défaut de son
+type. Quand Hopla ajoute des icônes, on met la copie à jour avec :
+
+```sh
+python3 scripts/sync-icons.py /chemin/vers/hopla-web
+```
+
+Exemple : après l'ajout des icônes « balai », « chien » ou « valise » dans
+Hopla, une tâche qui les utilise s'affiche sur la carte avec le bon dessin dès
+que la version de l'intégration qui embarque la copie est installée.
