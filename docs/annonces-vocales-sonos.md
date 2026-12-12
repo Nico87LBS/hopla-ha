@@ -278,7 +278,7 @@ Remplace l'action du script par deux appels sur l'entité Sonos (`media_player.e
 
 ## Étape 8 : annoncer le début et la fin d'une routine
 
-Les annonces d'une routine sont ses **rappels**, réglés dans Hopla (éditeur de la routine, sous ses heures) : « Avant l'ouverture », « À l'ouverture », « Avant la fin », « À la fin » ou une heure fixe. Chacun envoie `hopla_routine_reminder`. Par exemple, pour une annonce à l'ouverture et 10 minutes avant la fin, ajoute « À l'ouverture » et « Avant la fin » (10 min). Une routine sans rappel n'annonce rien, comme une routine que tous les enfants ont finie.
+Les annonces d'une routine sont ses **rappels**, réglés dans Hopla (éditeur de la routine, sous ses heures) : bouton **+ Rappel**, avec avant, pile ou après l'ouverture ou la fin, ou une heure fixe. Chacun envoie `hopla_routine_reminder`. Par exemple, pour une annonce à l'ouverture et 10 minutes avant la fin, ajoute « pile à l'ouverture » et « 10 min avant la fin ». Une routine sans rappel n'annonce rien, comme une routine que tous les enfants ont finie.
 
 L'ancien événement `hopla_time_notice` et son réglage de minutes n'existent plus. Pour un moment ou une tâche avec délai, ajoute-lui des rappels comptés depuis l'ouverture du moment ou la fin : ils partent dans `hopla_task_reminder` (étape 3).
 

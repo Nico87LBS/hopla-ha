@@ -71,10 +71,10 @@ la routine, sa **fin**, ou à une **heure fixe** de la journée. Exemples :
 
 | Ce que tu veux | Rappels à ajouter dans la routine |
 | --- | --- |
-| Annoncer l'ouverture et 10 minutes avant la fin | « À l'ouverture » et « Avant la fin » (10 min) |
-| 5 min avant l'ouverture, 10 min avant la fin, puis à la fin | « Avant l'ouverture » (5 min), « Avant la fin » (10 min), « À la fin » |
+| Annoncer l'ouverture et 10 minutes avant la fin | « pile à l'ouverture » et « 10 min avant la fin » |
+| 5 min avant l'ouverture, 10 min avant la fin, puis à la fin | « 5 min avant l'ouverture », « 10 min avant la fin », « pile à la fin » |
 | Rien d'automatique | aucun rappel |
-| Prévenir à 7 h 15 même sans horaires | « Heure fixe » 07:15 |
+| Prévenir à 7 h 15 même sans horaires | « heure fixe » 07:15 |
 
 L'ouverture et la fin demandent que la routine ait ses deux heures. Une routine qui
 n'est pas au programme du jour, ou que tous les enfants ont finie, n'envoie rien ;
