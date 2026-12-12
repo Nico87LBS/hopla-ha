@@ -1372,7 +1372,9 @@ class HoplaFamilyCard extends HTMLElement {
   mode(row) {
     if (!row.mode) return '';
     const symbol = {each: 'people', first: 'bolt', one: 'person'}[row.mode];
-    return `<span class="mode ${row.mode}">${svg(symbol, 14)}${escape(this.t(`common.mode_${row.mode}`))}</span>`;
+    // Le symbole seul ; le nom du mode reste en info-bulle et pour les lecteurs d'écran.
+    const label = escape(this.t(`common.mode_${row.mode}`));
+    return `<span class="mode ${row.mode}" role="img" title="${label}" aria-label="${label}">${svg(symbol, 18)}</span>`;
   }
   renderTask(row) {
     if (row.slotted) return this.renderSlotted(row);
