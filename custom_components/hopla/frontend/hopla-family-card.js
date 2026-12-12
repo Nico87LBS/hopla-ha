@@ -1135,7 +1135,7 @@ class HoplaFamilyCard extends HTMLElement {
       const summary = [pendingCount ? this.t('to_approve', {count: pendingCount}) : '', missedCount ? this.t('missed_slots', {count: missedCount}) : ''].filter(Boolean).join(' · ');
       const waiting = [...new Set(row.slots.filter(entry => entry.slots.some(slot => slot.state === 'pending')).map(entry => entry.task.id))];
       const approveAll = pendingCount > 1 ? `<button class="approve-all" data-action="approve-all" data-tasks="${waiting.join(',')}" ${busy ? 'disabled' : ''}>${svg('check', 16)}${escape(this.t('approve_all', {count: pendingCount}))}</button>` : '';
-      return `<div class="row slotted open-grid"><div class="grid-top with-badges">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}</span><span class="badges">${this.chrono(row)}${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span></div>
+      return `<div class="row slotted open-grid"><div class="grid-top">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}</span></div>
         <div class="grid" style="grid-template-columns: minmax(80px, 110px) repeat(${row.columns.length}, minmax(0, 1fr))"><span></span>${head}${lines}</div>
         <div class="gfoot"><span>${escape(summary)}</span>${approveAll}</div></div>`;
     }
@@ -1155,7 +1155,7 @@ class HoplaFamilyCard extends HTMLElement {
       return `<button class="ringbtn${busy && this._busy.get(busy.id) === m.id ? ' busy' : ''}" ${action} data-task="${task.id}" data-member="${m.id}"
         ${(open || catchUp) && !busy ? '' : 'disabled'} aria-label="${escape(label)}" title="${escape(label)}">${this.ring(slots)}<span class="ring-face">${this.face(m, 48)}</span>${waiting ? this.badge('amber', 'hourglass') : missed ? this.badge('orange', 'replay') : ''}</button>`;
     }).join('');
-    return `<div class="row with-badges slotted${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}<span class="slot-pills">${pills}</span></span><span class="badges">${this.chrono(row)}${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span><span class="faces">${right}</span></div>`;
+    return `<div class="row slotted${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}<span class="slot-pills">${pills}</span></span><span class="faces">${right}</span></div>`;
   }
   // The deadline of a row: when it is, then the time left once late.
   deadline(row) {
@@ -1396,7 +1396,7 @@ class HoplaFamilyCard extends HTMLElement {
     const waiting = row.pending ? `<span class="hourglass">${svg('hourglass', 18, this.t('pending'))}</span>` : '';
     const surprise = row.tasks.find(task => task.surprise);
     const sparkle = surprise ? `<span class="surprise" title="${escape(this.t('surprise', {n: surprise.surprise}))}">${svg('sparkle', 14)}+${surprise.surprise}</span>` : '';
-    return `<div class="row with-badges${row.pending ? ' is-pending' : ''}${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}${this.deadline(row)}</span><span class="badges">${this.chrono(row)}${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span>${waiting}<span class="faces">${right}</span></div>`;
+    return `<div class="row${row.pending ? ' is-pending' : ''}${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}${this.deadline(row)}</span>${waiting}<span class="faces">${right}</span></div>`;
   }
   renderDone(row) {
     const faces = row.items.map(item => `<span class="slot" title="${escape(item.member.name)}">${this.face(item.member, 40)}${this.badge('done', 'check')}</span>`).join('');
@@ -1634,7 +1634,7 @@ class HoplaFamilyCard extends HTMLElement {
     const typing = active?.dataset?.field ? {field: active.dataset.field, start: active.selectionStart, end: active.selectionEnd} : null;
     this.shadowRoot.innerHTML = `<style>
       :host { --dt-ring: #6366f1; --dt-gold: #f5b400; --dt-blue: #3b6fd8; --dt-green: #1e8e3e; --dt-line: var(--divider-color, rgba(127,127,127,.2)); }
-      ha-card { padding: 20px 20px 12px; container-type: inline-size; }
+      ha-card { padding: 20px 20px 12px; }
       .face { border-radius: 50%; object-fit: cover; display: block; flex: none; }
       .initial { display: grid; place-items: center; background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: 700; }
       .face.grey { filter: grayscale(1); opacity: .35; }
@@ -1820,16 +1820,9 @@ class HoplaFamilyCard extends HTMLElement {
       .row.quest .name { flex: 1 1 40%; } .row.quest .gauge { flex: 1 1 30%; }
       .row.quest.is-done { opacity: .7; }
       .head.quest { border-color: #e8590c; } .head-icon.quest { background: rgba(232,89,12,.12); color: #e8590c; } .count.quest { color: #e8590c; }
-      .badges { display: contents; }
-      /* Étroit (téléphone) : la tâche ne doit jamais passer sous ses pastilles. Le nom garde une largeur
-         minimale et les pastilles de hops passent sur une ligne à part, sous le nom, au lieu d'être écrasées. */
-      @container (max-width: 480px) {
-        .with-badges { flex-wrap: wrap; row-gap: 4px; }
-        .with-badges.row { padding-top: 8px; padding-bottom: 8px; }
-        .with-badges > .name { flex: 1 1 6em; min-width: 6em; overflow-wrap: anywhere; }
-        .with-badges > .faces { order: 2; }
-        .with-badges > .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; order: 3; flex: 1 0 100%; margin-left: 46px; }
-      }
+      /* Une ligne de symboles sous le nom : mode, hops, chrono, surprise. */
+      .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
+      .badges .mode { margin-top: 0; }
       .faces { display: flex; gap: 8px; margin-left: 6px; justify-content: flex-end; align-items: center; padding: 6px 0; }
       .slot { position: relative; display: block; line-height: 0; margin: 0 2px; }
       button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
