@@ -1135,7 +1135,7 @@ class HoplaFamilyCard extends HTMLElement {
       const summary = [pendingCount ? this.t('to_approve', {count: pendingCount}) : '', missedCount ? this.t('missed_slots', {count: missedCount}) : ''].filter(Boolean).join(' · ');
       const waiting = [...new Set(row.slots.filter(entry => entry.slots.some(slot => slot.state === 'pending')).map(entry => entry.task.id))];
       const approveAll = pendingCount > 1 ? `<button class="approve-all" data-action="approve-all" data-tasks="${waiting.join(',')}" ${busy ? 'disabled' : ''}>${svg('check', 16)}${escape(this.t('approve_all', {count: pendingCount}))}</button>` : '';
-      return `<div class="row slotted open-grid"><div class="grid-top with-badges">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}${this.chrono(row)}</span><span class="badges">${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span></div>
+      return `<div class="row slotted open-grid"><div class="grid-top with-badges">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}</span><span class="badges">${this.chrono(row)}${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span></div>
         <div class="grid" style="grid-template-columns: minmax(80px, 110px) repeat(${row.columns.length}, minmax(0, 1fr))"><span></span>${head}${lines}</div>
         <div class="gfoot"><span>${escape(summary)}</span>${approveAll}</div></div>`;
     }
@@ -1155,7 +1155,7 @@ class HoplaFamilyCard extends HTMLElement {
       return `<button class="ringbtn${busy && this._busy.get(busy.id) === m.id ? ' busy' : ''}" ${action} data-task="${task.id}" data-member="${m.id}"
         ${(open || catchUp) && !busy ? '' : 'disabled'} aria-label="${escape(label)}" title="${escape(label)}">${this.ring(slots)}<span class="ring-face">${this.face(m, 48)}</span>${waiting ? this.badge('amber', 'hourglass') : missed ? this.badge('orange', 'replay') : ''}</button>`;
     }).join('');
-    return `<div class="row with-badges slotted${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}<span class="slot-pills">${pills}</span>${this.chrono(row)}</span><span class="badges">${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span><span class="faces">${right}</span></div>`;
+    return `<div class="row with-badges slotted${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}<span class="slot-pills">${pills}</span></span><span class="badges">${this.chrono(row)}${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span><span class="faces">${right}</span></div>`;
   }
   // The deadline of a row: when it is, then the time left once late.
   deadline(row) {
@@ -1171,7 +1171,7 @@ class HoplaFamilyCard extends HTMLElement {
     const chrono = rowChrono(row, now);
     const task = row.tasks.find(t => !t.pending);
     const open = this._access.parent && task;
-    if (!chrono) return open ? `<button class="chrono-add" data-action="chrono-open" data-task="${task.id}" aria-label="${escape(this.t('common.on_task', {action: this.t('chrono_launch'), task: row.name}))}">${svg('timer', 16)}</button>` : '';
+    if (!chrono) return open ? `<button class="chrono-add" data-action="chrono-open" data-task="${task.id}" aria-label="${escape(this.t('common.on_task', {action: this.t('chrono_launch'), task: row.name}))}" title="${escape(this.t('chrono_launch'))}">${svg('timer', 14)}<b>+</b></button>` : '';
     const left = Math.max(1, Math.ceil((chrono.endsAt - now) / 60000));
     const text = left <= 60 ? this.t('chrono_left', {points: chrono.points, n: left}) : this.t('chrono_until', {points: chrono.points, time: this.clock(chrono.endsAt)});
     const title = this.t('chrono_title', {n: chrono.points, time: this.clock(chrono.endsAt)});
@@ -1394,7 +1394,7 @@ class HoplaFamilyCard extends HTMLElement {
     const waiting = row.pending ? `<span class="hourglass">${svg('hourglass', 18, this.t('pending'))}</span>` : '';
     const surprise = row.tasks.find(task => task.surprise);
     const sparkle = surprise ? `<span class="surprise" title="${escape(this.t('surprise', {n: surprise.surprise}))}">${svg('sparkle', 14)}+${surprise.surprise}</span>` : '';
-    return `<div class="row with-badges${row.pending ? ' is-pending' : ''}${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}${this.chrono(row)}${this.deadline(row)}</span><span class="badges">${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span>${waiting}<span class="faces">${right}</span></div>`;
+    return `<div class="row with-badges${row.pending ? ' is-pending' : ''}${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span>${this.mode(row)}${this.routine(row)}${this.deadline(row)}</span><span class="badges">${this.chrono(row)}${this.points(row.points)}${this.pointsWait(row)}${sparkle}</span>${waiting}<span class="faces">${right}</span></div>`;
   }
   renderDone(row) {
     const faces = row.items.map(item => `<span class="slot" title="${escape(item.member.name)}">${this.face(item.member, 40)}${this.badge('done', 'check')}</span>`).join('');
@@ -1751,7 +1751,8 @@ class HoplaFamilyCard extends HTMLElement {
       .rb-stepline.missed .rb-step { color: var(--secondary-text-color); }
       .rb-stepline .rb-stepname { flex: 1; }
       .slot.tap.missed .face { box-shadow: none; opacity: .5; filter: grayscale(.7); }
-      .chrono-add { align-self: flex-start; display: inline-flex; align-items: center; margin-top: 4px; padding: 3px 7px; border-radius: 999px; color: rgba(91,79,224,.6); background: rgba(91,79,224,.07); }
+      .chrono-add { display: inline-flex; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 999px; color: rgba(91,79,224,.75); background: rgba(91,79,224,.10); font-size: 13px; font-weight: 800; touch-action: manipulation; }
+      .badges > .chrono { margin-top: 0; align-self: center; }
       .chrono-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(91,79,224,.13); color: #5b4fe0; }
       .chrono-help { margin: 12px 2px 0; font-size: 14px; color: var(--secondary-text-color); }
       .notice.chrono-live { background: rgba(91,79,224,.12); color: #5b4fe0; }

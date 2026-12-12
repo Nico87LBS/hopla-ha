@@ -42,7 +42,7 @@ sur la tâche dans Hopla (bloc Récompense : « +5 si faite au plus tard 15 min
 après l'heure prévue »), ou se lance sur le moment. Sous le nom de la tâche, une
 pastille violette donne les points en plus et le temps qui reste (« +5 · 12 min »,
 ou « +5 · avant 19:15 » quand il reste plus d'une heure). Un parent (ou le mode
-parent sur la tablette) touche la pastille, ou le petit chrono sous une tâche qui
+parent sur la tablette) touche la pastille, ou le petit bouton chrono « + » à côté des hops d'une tâche qui
 n'en a pas, pour en lancer un : points en plus, durée, Lancer, ou Arrêter le
 chrono en cours. C'est l'heure où l'enfant coche qui compte, même si un parent
 valide plus tard. L'attribut `chrono` du capteur de la tâche donne `points`,
