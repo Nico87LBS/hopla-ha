@@ -8,6 +8,14 @@ Object.assign(globalThis, {window, document: window.document, HTMLElement: windo
 customElements.define('home-assistant', class extends HTMLElement {});
 const {stepMoment, waitsInRoutine} = await import('../custom_components/hopla/frontend/hopla-family-card.js');
 
+// L'heure est figée à 7 h 40 : les moments du test restent aujourd'hui quelle que soit l'heure d'exécution.
+const RealDate = Date;
+const NOW = new RealDate(2026, 9, 20, 7, 40).getTime();
+globalThis.Date = class extends RealDate {
+  constructor(...args) { super(...(args.length ? args : [NOW])); }
+  static now() { return NOW; }
+};
+
 const at = minutes => new Date(Date.now() + minutes * 60000).toISOString();
 // The morning moment's time is past but it is still open: late. The evening
 // one is to come.

@@ -16,6 +16,8 @@ tout le monde et gagne les points.
 
 Sur les deux cartes, le mode d'une tâche à plusieurs (chacun la sienne, premier arrivé, un seul à la fois) n'est montré que par son symbole : personnes, éclair, une personne. Le nom du mode s'affiche en info-bulle. Comme sur le web de Hopla, une ligne de symboles sous le nom réunit le mode, les hops, le bonus chrono (avec son bouton « + » pour un parent) et la surprise, sur téléphone comme sur tablette.
 
+Dans le bloc d'une routine, une tâche « Premier arrivé » (une seule copie pour tous) apparaît dans le parcours de chaque personne concernée, pas seulement du premier enfant de la liste : la première qui la coche la fait pour tous.
+
 `custom:hopla-family-card` est faite pour une tablette murale. Un podium classe
 les membres par points gagnés depuis le début, pour qu'une récompense échangée ne
 fasse pas reculer, avec une couronne pour le premier (les ex æquo partagent la
