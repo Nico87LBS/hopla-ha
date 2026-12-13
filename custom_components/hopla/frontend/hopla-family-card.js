@@ -480,7 +480,13 @@ export function boardData(hass, config, now = new Date()) {
       .map(step => ({member, step, task: tasks.find(task => task.id === step.chore_id)}))
       .filter(entry => entry.task)
       .map(entry => ({...entry, task: {...entry.task, slots: todaySlots(entry.task.slots, now)}})));
-    return {...block, steps, missed, rows: withMode(taskRows(steps, [], shown))};
+    // Les étapes d'un enfant : une tâche « Premier arrivé » n'a qu'une copie, rattachée à un seul enfant
+    // par `task.routine` ; chaque personne concernée la voit pourtant dans son propre parcours.
+    const stepsFor = userId => visible.filter(task => inBlock(task)
+      && (block.routine.task_ids || []).includes(task.id)
+      && holdersOf(task).includes(userId)
+      && (block.routine.members || []).some(p => p.user_id === userId && (p.current === task.id || (p.available || []).includes(task.id))));
+    return {...block, steps, stepsFor, missed, rows: withMode(taskRows(steps, [], shown))};
   }).filter(block => block.rows.length || block.missed.length || block.window === 'upcoming');
   const done = shown.flatMap(member => member.recent
     .filter(item => item.completed_at && sameDay(new Date(item.completed_at), now) && labelled(item.labels))
@@ -1293,7 +1299,7 @@ class HoplaFamilyCard extends HTMLElement {
           : `<span class="rb-count">${escape(this.t('routine_at', {step: progress.step || progress.done + 1, total: progress.total}))}</span>`;
       const head = `<div class="rb-line"><span class="rb-name">${escape(member.name)}</span>${status}</div>`;
       const bar = `<div class="rb-bar"><i style="width:${share}%"></i></div>`;
-      const steps = block.steps.filter(task => task.routine.progress.user_id === member.id);
+      const steps = block.stepsFor(member.id);
       const item = task => routineItem(progress, task.id);
       const missedLines = missed.map(({task, step}) => `<div class="rb-stepline missed"><span class="rb-stepname"><span class="rb-step">${escape(task.name)}</span>${pill(task, step, true)}</span><span class="faces">${missedFace(task, step, member)}</span></div>`).join('');
       if (steps.length === 1 && !missed.length) {
@@ -1321,7 +1327,7 @@ class HoplaFamilyCard extends HTMLElement {
     const settled = comingNow ? null : settledRoutine(block.children.map(({member, progress}) => ({
       finished: progress.finished,
       missed: block.missed.filter(entry => entry.member.id === member.id).length,
-      states: block.steps.filter(task => task.routine.progress.user_id === member.id).map(task => stateOf(task, member, routineItem(progress, task.id)))})));
+      states: block.stepsFor(member.id).map(task => stateOf(task, member, routineItem(progress, task.id)))})));
     const opened = this._routineOpen.has(block.routine.id);
     const name = escape(block.routine.name);
     if (settled && !opened) {

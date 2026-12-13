@@ -381,3 +381,13 @@ console.log('family card hides the tasks of a child who is away');
 // Two tasks of the same name that are not copies stay two rows.
 assert.equal(taskRows([copy(40, 'Ranger', [A]), copy(41, 'Ranger', [E])], [], [E, A]).length, 2);
 console.log('Copies are told apart by their group, not by their name');
+
+// Une tâche « Premier arrivé » (une seule copie pour tous) est une étape du parcours de chaque personne concernée.
+{
+  const pa = {states: {...hass.states,
+    'sensor.table_pa': task(40, 'Mettre la table', {assign_strategy: 'together', assignee_ids: [1, 2, 3], next_due_date: '2026-10-20T10:00:00Z'}),
+    'sensor.hopla_games': {state: '', attributes: {hopla_games: true, routines: [{id: 5, name: 'Soir', window: 'open', task_ids: [40],
+      members: [1, 2, 3].map(id => ({user_id: id, current: 40, available: [40], total: 1, step: 1, done: 0, steps: [{chore_id: 40}]}))}]}}}};
+  const block = boardData(pa, {due: 'all', members: [1, 2, 3]}, now).routineBlocks[0];
+  for (const id of [1, 2, 3]) assert.deepEqual(block.stepsFor(id).map(t => t.name), ['Mettre la table'], `étape visible pour ${id}`);
+}
