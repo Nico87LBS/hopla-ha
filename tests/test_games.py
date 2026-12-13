@@ -124,7 +124,7 @@ class GamesTodayTests(unittest.TestCase):
                                                  "taskIds": [1, 2, 4],
                                                  "members": [{"userId": 2, "current": 2, "step": 2, "done": 1,
                                                               "total": 2, "finished": False}]}]})
-        self.assertEqual(today["routines"], [{"id": 3, "name": "Matin", "icon": None, "bonus": 5, "task_ids": [1, 2, 4],
+        self.assertEqual(today["routines"], [{"id": 3, "name": "Matin", "icon": None, "bonus": 5, "task_ids": [1, 2, 4], "step_slots": {},
                                               "chore_ids": [1, 2], "window": "", "opens_at": None, "closes_at": None, "reminders": [],
                                               "members": [
             {"user_id": 2, "current": 2, "available": [], "step": 2, "done": 1, "total": 2, "finished": False,
@@ -134,6 +134,10 @@ class GamesTodayTests(unittest.TestCase):
         today = games.games_today({"routines": [{"id": 3, "name": "Retour", "taskIds": [1, 2],
                                                  "members": [{"userId": 2, "step": 1, "total": 2, "waiting": "approval"}]}]})
         self.assertEqual(today["routines"][0]["members"][0]["waiting"], "approval")
+
+    def test_a_routine_says_which_moment_of_its_tasks_is_its_own(self):
+        today = games.games_today({"routines": [{"id": 4, "name": "Soir", "taskIds": [7, 8], "stepSlots": {"7": "soir", "8": "soir"}, "members": []}]})
+        self.assertEqual(today["routines"][0]["step_slots"], {"7": "soir", "8": "soir"})
 
     def test_routines_carry_their_hours_and_the_steps_missed(self):
         today = games.games_today({"routines": [{"id": 3, "name": "Matin", "taskIds": [1, 2], "window": "over",

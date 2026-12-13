@@ -201,6 +201,7 @@ def _routine(routine):
         "icon": routine.get("icon"),
         "bonus": routine.get("bonus", 0),
         "task_ids": routine.get("taskIds") or [],
+        "step_slots": {str(task): slot for task, slot in (routine.get("stepSlots") or {}).items()},
         "chore_ids": routine.get("choreIds") or [],
         "window": routine.get("window") or "",
         "opens_at": routine.get("opensAt"),

@@ -329,9 +329,14 @@ export function waitsInRoutine(routines, task, endOfDay, now = new Date()) {
     const item = (routine.members || []).map(p => routineItem(p, task.id)).find(Boolean);
     // A step the run left out (its moment comes after the routine's end) is an ordinary task today.
     if (item?.status === 'not_applicable') return false;
-    if (item?.slot_id) {
-      const slot = todaySlots(task.slots, now).find(entry => entry.slot_id === item.slot_id);
+    // Without a run (a routine not open yet), the routine says its moment itself.
+    const slotId = item?.slot_id || routine.step_slots?.[task.id] || '';
+    if (slotId) {
+      const slots = todaySlots(task.slots, now);
+      const slot = slots.find(entry => entry.slot_id === slotId);
       if (slot && !['upcoming', 'open'].includes(slot.state)) return false;
+      // A routine about one moment holds back that moment only: another one open now is to do.
+      if (slots.some(entry => entry.slot_id !== slotId && entry.state === 'open')) return false;
     }
     return true;
   });
