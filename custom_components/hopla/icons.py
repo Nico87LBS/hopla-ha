@@ -27,6 +27,12 @@ def _catalogue():
     return frozenset(data.get("ids") or []), data.get("emoji") or {}
 
 
+async def async_load_catalogue(hass):
+    """Read the catalogue once, outside the event loop, before the first refresh
+    that needs it (the result is then served from the cache)."""
+    await hass.async_add_executor_job(_catalogue)
+
+
 def resolve_icon(value, default):
     """The id of a known icon from its id or the emoji it replaced, else the default."""
     ids, emoji = _catalogue()

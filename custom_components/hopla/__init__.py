@@ -23,7 +23,7 @@ from .games import (ChallengeResultTracker, GamesTracker, NextChangeRefresh, Poi
 from .realtime import RealtimeListener
 from .reminders import ReminderScheduler
 from .chrono import ChronoTracker
-from .icons import with_icons
+from .icons import async_load_catalogue, with_icons
 from .briefing import EVENT_DAILY_BRIEFING, briefing_tasks, parse_time
 from .presence import present_tasks
 from .parental import (ParentGuard, ParentModeError, RewardRequestTracker, pending_rewards,
@@ -235,6 +235,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     _remove_thing_entities(hass, entry)
     await async_setup_frontend(hass)
+    # The icons file is read here, off the event loop, not at the first refresh.
+    await async_load_catalogue(hass)
 
     session = async_get_clientsession(hass)
     client = HoplaApiClient(

@@ -91,6 +91,13 @@ async def async_setup_entry(
 class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
     """Base class for Hopla Todo List entities."""
     
+    # The cards and automations read these lists from the state, but the recorder
+    # must not store them: they exceed its 16384-byte limit (the completed tasks
+    # alone reach tens of KB) and the other attributes were then lost too.
+    _unrecorded_attributes = frozenset({
+        "family_members", "tasks", "anyone_tasks", "completed_tasks",
+    })
+
     _attr_supported_features = (
         TodoListEntityFeature.CREATE_TODO_ITEM | 
         TodoListEntityFeature.UPDATE_TODO_ITEM |
