@@ -184,6 +184,8 @@ class HoplaChoreSensor(CoordinatorEntity, SensorEntity):
             "assignee_ids": task.assignee_ids or [],
             "assign_strategy": task.assign_strategy,
             "copy_group": task.copy_group,
+            "today_state": task.today_state,
+            "today_reason": task.today_reason,
             "slots_today": slot_attributes(task.slots_today),
             "chrono": chrono_attributes(task.flash),
             "deadline": task.deadline.isoformat() if task.deadline else None,

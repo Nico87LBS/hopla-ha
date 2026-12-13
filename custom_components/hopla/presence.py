@@ -7,7 +7,14 @@ def away_ids(members) -> set[int]:
 
 
 def waits_for_absent(task, away: set[int]) -> bool:
-    """Return True when everyone the task is for now is away (same rule as the server)."""
+    """Return True when the task waits for its people to come back.
+
+    The server decides, once, for every copy (`today` of the task): the integration reads it.
+    The rule below only serves a server that does not send it yet.
+    """
+    today_state = getattr(task, "today_state", "")
+    if today_state:
+        return today_state == "away"
     if getattr(task, "waiting", False):
         return True  # the server counts those away and those kept by the agenda together
     members = task.members_now

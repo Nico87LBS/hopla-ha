@@ -12,7 +12,7 @@ from homeassistant.helpers.event import async_call_later, async_track_point_in_u
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util import dt as dt_util
-from .const import (DOMAIN, CONF_BRIEFING_TIME, CONF_BRIEFING_MEMBERS, CONF_URL, CONF_TOKEN, CONF_SHOW_DUE_IN, LIVE_REFRESH_INTERVAL, OFFLINE_REFRESH_INTERVAL,
+from .const import (DOMAIN, CONF_BRIEFING_TIME, CONF_BRIEFING_MEMBERS, CONF_URL, CONF_TOKEN, CONF_SHOW_DUE_IN, LIVE_REFRESH_INTERVAL, OFFLINE_REFRESH_INTERVAL, HELD_REFRESH_INTERVAL,
                     CONF_PARENT_USERS, CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT)
 from .api import HoplaApiClient
 from .frontend import async_setup_frontend
@@ -341,6 +341,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         chronos.update(tasks, family_members, entry.entry_id)
         coordinator.present_tasks = tasks
         coordinator.briefing = compute_briefing()
+        # A step held back by a routine comes back when a moment opens: the
+        # server's decision changes with the clock, so it is read every minute meanwhile.
+        refresh_interval(any(task.today_state == "held" for task in all_tasks))
         return tasks
 
     def family_tz():
@@ -391,10 +394,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 hass.bus.async_fire(EVENT_DAILY_BRIEFING, {**briefing, "config_entry_id": entry.entry_id})
         entry.async_on_unload(async_track_time_change(hass, fire_briefing, hour=briefing_at[0], minute=briefing_at[1], second=0))
 
+    def refresh_interval(holds_steps: bool | None = None) -> None:
+        """Set how often the tasks are read: often while a routine holds steps back."""
+        if holds_steps is not None:
+            coordinator.holds_steps = holds_steps
+        seconds = LIVE_REFRESH_INTERVAL if getattr(coordinator, "live_connected", False) else OFFLINE_REFRESH_INTERVAL
+        if getattr(coordinator, "holds_steps", False):
+            seconds = min(seconds, HELD_REFRESH_INTERVAL)
+        coordinator.update_interval = timedelta(seconds=seconds)
+
     @callback
     def live_status_changed(connected: bool) -> None:
-        coordinator.update_interval = timedelta(
-            seconds=LIVE_REFRESH_INTERVAL if connected else OFFLINE_REFRESH_INTERVAL)
+        coordinator.live_connected = connected
+        refresh_interval()
 
     @callback
     def task_completed(details: dict) -> None:

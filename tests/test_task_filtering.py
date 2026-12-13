@@ -82,7 +82,7 @@ class TaskFilteringTests(unittest.TestCase):
             return SimpleNamespace(id=task_id, assigned_to=assigned_to, next_due_date=due,
                                    is_active=active, name='Task', assignee_ids=[], description='',
                                    priority=1, frequency_type='weekly', labels=[], points=10, frequency=6, interval_type=None,
-                                   assign_strategy=None, copy_group='', together=False,
+                                   assign_strategy=None, copy_group='', today_state='', together=False,
                                    flash={'points': 5, 'endsAt': '2026-10-24T16:20:00Z'} if task_id == 1 else None,
                                    deadline=due + timedelta(hours=2) if task_id == 1 and due else None)
         tasks = [task(1, 2, self.near.next_due_date), task(2, None, self.near.next_due_date),
@@ -118,7 +118,7 @@ class TaskFilteringTests(unittest.TestCase):
         task = SimpleNamespace(id=1, name="HVAC", assigned_to=2, assignee_ids=[2],
                                description=None, priority=1, labels=labels,
                                next_due_date=None, frequency_type="yearly", is_active=True,
-                               points=0, frequency=1, interval_type=None, assign_strategy=None, copy_group='', together=False, flash=None,
+                               points=0, frequency=1, interval_type=None, assign_strategy=None, copy_group='', today_state='', together=False, flash=None,
                                deadline=None)
         entity = SimpleNamespace(_config_entry=SimpleNamespace(entry_id="entry", data={"url": "http://hopla"}),
                                  coordinator=SimpleNamespace(data=[task]),

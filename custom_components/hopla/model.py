@@ -177,6 +177,19 @@ class HoplaTask:
     copy_group: str = ""
     # The task has fewer available people than its minimum (away or kept by the agenda).
     waiting: bool = False
+    # What the server decided for this copy today (`today` of the task): "visible",
+    # "in_routine", "held" (waits its turn in a routine) or "away" (waits for its
+    # people), with the reason. Empty from a server that does not send it.
+    today_state: str = ""
+    today_reason: str = ""
+
+    @staticmethod
+    def today_from(today) -> tuple[str, str]:
+        """Return the state and the reason of the server's decision for today."""
+        if not isinstance(today, dict):
+            return "", ""
+        state, reason = today.get("state"), today.get("reason")
+        return state if isinstance(state, str) else "", reason if isinstance(reason, str) else ""
 
     @property
     def copy_key(self) -> str:
@@ -261,6 +274,8 @@ class HoplaTask:
             points_pending=data.get("pointsPending") is True,
             copy_group=data.get("copyGroup") if isinstance(data.get("copyGroup"), str) else "",
             waiting=data.get("waiting") is True,
+            today_state=cls.today_from(data.get("today"))[0],
+            today_reason=cls.today_from(data.get("today"))[1],
         )
     
     @classmethod
