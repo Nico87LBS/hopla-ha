@@ -65,6 +65,17 @@ ailleurs, la carte famille propose de changer le fuseau de la famille. Voir
 HACS vérifie de temps en temps : ouvre l'intégration dans HACS, menu « ⋮ » →
 **Mettre à jour les informations**.
 
+## « State attributes for todo… exceed maximum size of 16384 bytes »
+
+Les listes `todo.*` portent en attributs les tâches (`tasks`, `anyone_tasks`),
+les tâches terminées (`completed_tasks`) et les membres (`family_members`) : la
+carte et les automatisations les lisent. Ces attributs sont **exclus de
+l'historique** (recorder), car ils dépassent vite 16 384 octets ; ils restent lisibles
+dans l'état courant (`state_attr('todo.all_tasks', 'tasks')`). Les autres attributs
+(`config_entry_id`, `hopla_url`, `hopla_user_id`) sont enregistrés normalement.
+Pour vérifier : *Outils de développement → États*, la taille ne change pas, mais
+l'avertissement n'apparaît plus dans les journaux après le redémarrage.
+
 ## Aider à diagnostiquer
 
 Active les journaux détaillés dans `configuration.yaml`, redémarre, puis joins les

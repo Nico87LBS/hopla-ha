@@ -31,6 +31,20 @@ class ResolveTests(unittest.TestCase):
                         icons.ROUTINE_DEFAULT, icons.CHALLENGE_DEFAULT):
             self.assertIn(default, ids)
 
+    def test_the_catalogue_is_loaded_off_the_event_loop(self):
+        import asyncio
+        icons._catalogue.cache_clear()
+        calls = []
+
+        class Hass:
+            async def async_add_executor_job(self, func, *args):
+                calls.append(func)
+                return func(*args)
+
+        asyncio.run(icons.async_load_catalogue(Hass()))
+        self.assertEqual(calls, [icons._catalogue])
+        self.assertTrue(icons._catalogue.cache_info().currsize)
+
     def test_routines_projects_and_challenges_get_an_icon(self):
         today = {"routines": [{"icon": None}], "projects": [{"icon": "broom"}], "challenges": [{"icon": "zzz"}]}
         board = [{"icon": ""}]
