@@ -23,5 +23,6 @@ CONF_PARENT_PIN_SALT = "parent_pin_salt"
 # Live updates make polling a safety net: rare while connected, frequent while not.
 LIVE_REFRESH_INTERVAL = 1800  # seconds
 OFFLINE_REFRESH_INTERVAL = 300  # seconds
+HELD_REFRESH_INTERVAL = 60  # seconds, while a routine holds steps back (read again as the moments open)
 
 API_TIMEOUT = 10  # seconds

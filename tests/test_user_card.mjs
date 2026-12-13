@@ -188,20 +188,12 @@ console.log('Shared tasks show how they work');
   const routines = [{id: 1, name: 'Matin', task_ids: [1, 2, 3], members: [{user_id: 2, current: 2, step: 2, done: 1, total: 3}]}];
   const now = new Date(2026, 9, 30, 8, 0);
   const step = (id, due) => ({task_id: id, assigned_to: 2, assignee_ids: [2], next_due_date: due});
-  assert.equal(waitsInRoutine(routines, step(2, '2026-10-30T09:00:00'), now), false, 'the step to do now');
-  assert.equal(waitsInRoutine(routines, step(3, '2026-10-30T09:00:00'), now), true, 'the next one waits');
-  assert.equal(waitsInRoutine(routines, step(3, '2026-11-02T09:00:00'), now), false, 'another day shows');
-  assert.equal(waitsInRoutine(routines, step(9, '2026-10-30T09:00:00'), now), false, 'not in a routine');
-  const leftOut = [{id: 1, task_ids: [3], members: [{user_id: 2, current: 2, steps: [{chore_id: 3, status: 'not_applicable'}]}]}];
-  assert.equal(waitsInRoutine(leftOut, step(3, '2026-10-30T09:00:00'), now), false, 'a step the run left out is an ordinary task');
+  // The server decides, once, which steps wait their turn (today_state): the card only reads it.
+  assert.equal(waitsInRoutine({...step(2, '2026-10-30T09:00:00'), today_state: 'in_routine'}), false, 'the step to do now');
+  assert.equal(waitsInRoutine({...step(3, '2026-10-30T09:00:00'), today_state: 'held'}), true, 'the next one waits');
+  assert.equal(waitsInRoutine({...step(3, '2026-11-02T09:00:00'), today_state: 'visible'}), false, 'another day shows');
+  assert.equal(waitsInRoutine(step(9, '2026-10-30T09:00:00')), false, 'without a decision, it shows');
   assert.equal(routineStepOf(routines, step(2)).progress.step, 2);
-  // A routine not open today for the child holds nothing back: its steps are ordinary tasks.
-  const closed = [{id: 1, name: 'Matin', task_ids: [1, 2, 3], members: []}];
-  assert.equal(waitsInRoutine(closed, step(3, '2026-10-30T09:00:00'), now), false, 'routine closed today');
-  // In two routines, it waits only if it waits in every one open, and shows as a step of the one it is now.
-  const two = [{id: 2, name: 'Hors école', task_ids: [3], members: []}, ...routines];
-  assert.equal(waitsInRoutine(two, step(3, '2026-10-30T09:00:00'), now), true, 'the open routine holds it');
   const both = [{id: 2, name: 'Hors école', task_ids: [3], members: [{user_id: 2, current: 3, step: 1, done: 0, total: 1}]}, ...routines];
-  assert.equal(waitsInRoutine(both, step(3, '2026-10-30T09:00:00'), now), false, 'the step to do now of one of them');
   assert.equal(routineStepOf(both, step(3)).routine.name, 'Hors école');
 }

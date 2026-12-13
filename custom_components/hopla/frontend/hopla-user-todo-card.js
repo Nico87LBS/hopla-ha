@@ -233,21 +233,10 @@ export function routineStepOf(routines, task) {
   return null;
 }
 // A step due today that is nobody's step to do now waits, hidden, for the
-// steps before it. Steps due another day show as usual, and so do the steps
-// of a routine that is not open today for the child.
-export function waitsInRoutine(routines, task, now = wallClock()) {
-  const holders = !together(task) && task.assigned_to != null ? [task.assigned_to] : task.assignee_ids || [];
-  const open = (routines || []).some(r => (r.task_ids || []).includes(task.task_id)
-    && (r.members || []).some(p => holders.includes(p.user_id)));
-  if (!open || !task.next_due_date) return false;
-  // A step the run left out (its moment comes after the routine's end) is an ordinary task today.
-  const left = (routines || []).filter(r => (r.task_ids || []).includes(task.task_id)
-    && (r.members || []).some(p => holders.includes(p.user_id)))
-    .every(r => (r.members || []).some(p => (p.steps || []).some(step => step.chore_id === task.task_id && step.status === 'not_applicable')));
-  if (left) return false;
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  if (!(wallClock(task.next_due_date) < tomorrow)) return false;
-  return !routineStepOf(routines, task);
+// steps before it. The server decides it once for every copy of a task (its
+// `today_state`): the card only reads it.
+export function waitsInRoutine(task) {
+  return task.today_state === 'held';
 }
 // HA replaces its hass object for unrelated entity updates too. Only the selected
 // list and presentation settings affect this card's DOM.
@@ -330,7 +319,7 @@ class HoplaUserTodoCard extends HTMLElement {
   filteredTasks(state) {
     const routines = this.routines(state);
     return userTasks(state, this._config?.user_id, this._config?.display_filters ?? this._config?.display_filter, wallClock(), this._config?.upcoming_days, this._config?.sort_by, this._hass?.locale?.language, this._config?.include_overdue, this._config?.labels, this._config?.label_match, this._config?.include_anyone)
-      .filter(task => this._completed.has(task.task_id) || !waitsInRoutine(routines, task));
+      .filter(task => this._completed.has(task.task_id) || !waitsInRoutine(task));
   }
   async act(task, complete, dueDate, assignedTo) {
     if (this._pending.has(task.task_id)) return;

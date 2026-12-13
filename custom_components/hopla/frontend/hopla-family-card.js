@@ -312,36 +312,10 @@ export function settledRoutine(children) {
 }
 
 // A step of a routine due today that is nobody's step to do now waits,
-// hidden, for the steps before it. Steps due another day show as usual. A
-// step about one moment of a task leaves the task's other moments in the
-// list once that moment is done or missed.
-export function waitsInRoutine(routines, task, endOfDay, now = new Date()) {
-  // Only the routines open today for one of its children hold a step back:
-  // on the other days its steps are ordinary tasks of the list.
-  const holders = holdersOf(task);
-  const open = (routines || []).filter(r => (r.task_ids || []).includes(task.id)
-    && (r.members || []).some(p => holders.includes(p.user_id)));
-  if (!open.length) return false;
-  if (!task.due || task.due > endOfDay) return false;
-  if (routineStep(routines, task)) return false;
-  // In several routines open together, the step shows once it shows in one of them.
-  return open.every(routine => {
-    const item = (routine.members || []).map(p => routineItem(p, task.id)).find(Boolean);
-    // A step the run left out (its moment comes after the routine's end) is an ordinary task today.
-    if (item?.status === 'not_applicable') return false;
-    // Without a run (a routine not open yet), the routine says its moment itself.
-    const slotId = item?.slot_id || routine.step_slots?.[task.id] || '';
-    if (slotId) {
-      const slots = todaySlots(task.slots, now);
-      const slot = slots.find(entry => entry.slot_id === slotId);
-      if (slot && !['upcoming', 'open'].includes(slot.state)) return false;
-      // A routine about one moment holds back that moment only: another one open now is to do.
-      // While the routine's moment is not open yet, any other moment still to do (coming, open, missed) shows too.
-      const free = slot?.state === 'upcoming' ? ['open', 'upcoming', 'missed'] : ['open'];
-      if (slots.some(entry => entry.slot_id !== slotId && free.includes(entry.state))) return false;
-    }
-    return true;
-  });
+// hidden, for the steps before it. The server decides it once for every copy
+// of a task (its `today`): the card only reads it.
+export function waitsInRoutine(task) {
+  return task.today === 'held';
 }
 
 // Who may approve and spend points here. Without parents chosen in the
@@ -396,7 +370,7 @@ export function boardData(hass, config, now = new Date()) {
       tasks.push({id: a.task_id, entity: id, name: state.state || a.friendly_name, points: a.points,
         due: a.next_due_date ? new Date(a.next_due_date) : null, labels: labelNames(a.labels),
         assignees: a.assignee_ids || [], assignedTo: a.assigned_to_user_id ?? null,
-        copyGroup: a.copy_group || '', together: a.assign_strategy === 'together', pending: a.pending_approval === true, slots: a.slots_today || [],
+        copyGroup: a.copy_group || '', today: a.today_state || '', together: a.assign_strategy === 'together', pending: a.pending_approval === true, slots: a.slots_today || [],
         frequencyType: a.frequency_type,
         icon: a.icon || null, pointsPending: a.points_pending === true,
         chrono: a.chrono?.ends_at ? {points: Number(a.chrono.points) || 0, endsAt: new Date(a.chrono.ends_at), live: a.chrono.live_id ?? null} : null,
@@ -444,7 +418,7 @@ export function boardData(hass, config, now = new Date()) {
   const visible = tasks.filter(task => labelled(task.labels)
     && !(task.frequencyType === 'trigger' && !task.due)
     && (config.due !== 'today' || !task.due || task.due <= endOfDay || slottedToday(task))
-    && !waitsInRoutine(routines, task, endOfDay, now))
+    && !waitsInRoutine(task))
     .map(task => {
       // The heads of who has the task now: its assignee, or all of them for a
       // task for everyone together (or anyone's, with nobody chosen).

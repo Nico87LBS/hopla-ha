@@ -59,6 +59,8 @@ L'état est le nom de la tâche.
 | `frequency_type`, `frequency`, `interval_type` | Récurrence ; `interval_type` vaut `hours`, `days`, `weeks`, `months` ou `years` |
 | `assigned_to`, `assigned_to_user_id`, `assignee_ids` | À qui elle revient, et qui peut la faire |
 | `copy_group` | Groupe des copies de la tâche (une par enfant pour « Chacun la sienne »), vide pour une tâche seule. Les cartes regroupent les copies d'un même groupe, plus celles qui portent le même nom. Exemple : `copy_group: 3f2a9c1e-77b0-4d0e-9a55-0c1d2e3f4a5b` |
+| `today_state` | Décision du serveur pour cette copie aujourd'hui, la même que dans Hopla : `visible`, `in_routine` (étape à faire maintenant, cochée dans le bloc de sa routine), `held` (étape qui attend son tour dans une routine : les cartes la cachent) ou `away` (elle attend le retour de ses personnes). Vide avec un Hopla plus ancien que 1.247. Exemple : `today_state: held` |
+| `today_reason` | Raison de la décision, pour comprendre pourquoi une tâche ne se montre pas : `routine_turn`, `away`, `not_enough`, `slot_over`, `other_slot`, `routine_skipped`, `later`, `routine_closed`, `step_now`. Exemple : `today_reason: routine_turn` |
 | `status`, `pending_approval` | État, et `true` si elle attend la validation d'un parent |
 
 ## Capteurs de la famille
@@ -161,7 +163,7 @@ de l'enfant sont en pause :
   tâche « Premier arrivé » reste tant qu'un autre enfant est là, ou, si son
   réglage « Elle est due quand… » (au moins N personnes disponibles) est fixé
   dans Hopla, tant qu'il y a assez de personnes disponibles, en comptant ensemble
-  les « Pas là » et les activités de l'agenda (champ `waiting` de l'API) ;
+  les « Pas là » et les activités de l'agenda (champ `waiting` de l'API) ; c'est Hopla qui décide, l'intégration lit `today_state` ;
 - elles ne passent pas en retard : à son retour, celles qui tombaient pendant
   l'absence sont à faire le jour même ;
 - un jour d'absence ne casse pas sa série (et ne la fait pas avancer) ;
@@ -177,3 +179,10 @@ Pour le piloter avec un agenda, importe le blueprint
 [`custody_calendar.yaml`](../blueprints/automation/hopla/custody_calendar.yaml) :
 les enfants sont à la maison pendant les événements dont le titre contient un
 mot (« filles » par défaut).
+
+
+---
+
+## Qui décide si une copie se montre
+
+Hopla (version 1.247 ou plus) décide une seule fois, pour chaque copie de tâche, si elle se montre aujourd'hui, si c'est l'étape à faire de sa routine, si elle attend son tour ou si elle attend le retour de ses personnes. L'intégration et les cartes lisent cette décision (`today_state`, `today_reason` sur chaque capteur de tâche) et ne recalculent rien : la tablette et l'application web montrent donc toujours la même chose. Tant qu'une routine retient une étape, l'intégration relit les tâches chaque minute pour qu'elle revienne dès que son moment s'ouvre.

@@ -72,29 +72,6 @@ const ticks = [...block.querySelectorAll('.rb-stepline:not(.missed) button.slot.
 assert.deepEqual(ticks, ['5'], 'the next step is the one to tick');
 card.remove();
 
-// The evening moment of a task whose morning one was the routine's comes back
-// to the list once the morning one is missed.
-const routines = [{task_ids: [3], members: [{user_id: 2, current: 5, steps: [step(true)]}]}];
-const task = {id: 3, due: new Date(Date.now() + 600 * 60000), slots: [missedMorning, evening], assignees: [2], assignedTo: 2};
-assert.equal(waitsInRoutine(routines, task, new Date(Date.now() + 1440 * 60000)), false);
-assert.equal(waitsInRoutine(routines, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), true);
-
-// A routine of the evening, not open yet, holds back the evening moment only.
-const eveningRoutine = [{task_ids: [3], step_slots: {3: 'soir'}, members: [{user_id: 2, current: null, steps: []}]}];
-assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), false, 'the morning moment is open');
-assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [{...morning, state: 'done'}, evening]}, new Date(Date.now() + 1440 * 60000)), true, 'only the evening moment is left');
-
-// The evening routine's moment is not open yet: the noon moment, coming, is the task's own.
-const noon = {...morning, slot_id: 'midi', name: 'Midi', state: 'upcoming', at: at(300), opens_at: at(240), closes_at: at(400)};
-assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [noon, evening]}, new Date(Date.now() + 1440 * 60000)), false, 'noon coming');
-assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [{...noon, state: 'done'}, evening]}, new Date(Date.now() + 1440 * 60000)), true, 'noon done');
-
-// A step the run left out (its moment comes after the routine's end) is an ordinary task.
-const leftOut = [{task_ids: [3], members: [{user_id: 2, current: null, steps: [{chore_id: 3, slot_id: 'matin', status: 'not_applicable'}]}]}];
-assert.equal(waitsInRoutine(leftOut, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), false);
-const waiting = [{task_ids: [3], members: [{user_id: 2, current: 5, steps: [{chore_id: 3, slot_id: 'matin', status: 'pending'}]}]}];
-assert.equal(waitsInRoutine(waiting, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), true);
-
 // Coming up: a dashed block with when it starts and the first step, nothing to tick.
 card = await mount([{id: 1, name: 'Matin', task_ids: [3, 5], chore_ids: [3, 5], window: 'upcoming', opens_at: at(30), closes_at: at(120),
   members: [{user_id: 2, current: null, available: [], step: 0, done: 0, total: 2, finished: false, missed: [], steps: []}]}]);

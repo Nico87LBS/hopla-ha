@@ -24,6 +24,8 @@ const states = {
   'sensor.chambre': task(7, 'Chambre', 2),
   'sensor.hopla_games': {state: '', attributes: {hopla_games: true, routines}},
 };
+// The server decides which steps wait their turn: the card only reads it.
+for (const id of ['sensor.dents_anna', 'sensor.cartable_elena', 'sensor.cartable_anna']) states[id].attributes.today_state = 'held';
 const hass = {user: {id: 'tablet'}, locale: {language: 'fr'}, states, callService: async () => ({response: {}})};
 const card = document.createElement('hopla-family-card');
 card.setConfig({show_points: false});
@@ -59,7 +61,9 @@ const anyOrder = [{id: 1, name: 'Soir', task_ids: [2, 4, 6], chore_ids: [2, 4, 6
     ends_at: soon(90), next: 'Cartable'}]}];
 const card2 = document.createElement('hopla-family-card');
 card2.setConfig({show_points: false});
-card2.hass = {...hass, states: {...states, 'sensor.hopla_games': {state: '', attributes: {hopla_games: true, routines: anyOrder}}}};
+// In this run Anna's Dents is a step to do now too: the server says so.
+const openDents = {...states['sensor.dents_anna'], attributes: {...states['sensor.dents_anna'].attributes, today_state: 'in_routine'}};
+card2.hass = {...hass, states: {...states, 'sensor.dents_anna': openDents, 'sensor.hopla_games': {state: '', attributes: {hopla_games: true, routines: anyOrder}}}};
 document.body.append(card2);
 const block = card2.shadowRoot.querySelector('.routine-block');
 assert.deepEqual([...block.querySelectorAll('.rb-step')].map(el => el.textContent).sort(), ['Dents', "S'habiller"]);
@@ -86,18 +90,15 @@ document.body.append(card4);
 assert.match(card4.shadowRoot.querySelector('.routine-block').textContent, /validation d’un parent|approval/);
 card4.remove();
 
-// A step due another day shows as usual.
-const endOfDay = new Date(Date.now() + 3600000);
+// The server decides, once, which steps wait their turn: the card only reads it.
 const later = {id: 5, due: new Date(Date.now() + 2 * 86400000), assignees: [2], assignedTo: 2};
-assert.equal(waitsInRoutine(routines, later, endOfDay), false);
-assert.equal(waitsInRoutine(routines, {...later, due: new Date()}, endOfDay), true);
+assert.equal(waitsInRoutine({...later, today: 'visible'}), false);
+assert.equal(waitsInRoutine({...later, today: 'held'}), true);
+assert.equal(waitsInRoutine({...later, today: 'in_routine'}), false, 'the step to do now');
+assert.equal(waitsInRoutine(later), false, 'without a decision, it shows');
 assert.equal(routineStep(routines, {id: 3, assignees: [2], assignedTo: 2}).progress.step, 2);
 assert.equal(routineStep(routines, {id: 7, assignees: [2], assignedTo: 2}), null);
-// A routine not open today for the child holds none of its steps back.
-const closedToday = [{...routines[0], members: []}];
-assert.equal(waitsInRoutine(closedToday, {...later, due: new Date()}, endOfDay), false);
 // Two routines share a task: it waits only while it waits in each routine open.
 const second = {id: 99, name: 'Hors école', task_ids: [5], members: [{user_id: 2, current: 5, available: [5], step: 1, total: 1, done: 0}]};
-assert.equal(waitsInRoutine([...routines, second], {...later, due: new Date()}, endOfDay), false);
 assert.equal(routineStep([...routines, second], {...later, due: new Date()}).routine.id, 99);
 console.log('routine dom ok');
