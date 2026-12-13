@@ -76,6 +76,11 @@ const eveningRoutine = [{task_ids: [3], step_slots: {3: 'soir'}, members: [{user
 assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), false, 'the morning moment is open');
 assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [{...morning, state: 'done'}, evening]}, new Date(Date.now() + 1440 * 60000)), true, 'only the evening moment is left');
 
+// The evening routine's moment is not open yet: the noon moment, coming, is the task's own.
+const noon = {...morning, slot_id: 'midi', name: 'Midi', state: 'upcoming', at: at(300), opens_at: at(240), closes_at: at(400)};
+assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [noon, evening]}, new Date(Date.now() + 1440 * 60000)), false, 'noon coming');
+assert.equal(waitsInRoutine(eveningRoutine, {...task, slots: [{...noon, state: 'done'}, evening]}, new Date(Date.now() + 1440 * 60000)), true, 'noon done');
+
 // A step the run left out (its moment comes after the routine's end) is an ordinary task.
 const leftOut = [{task_ids: [3], members: [{user_id: 2, current: null, steps: [{chore_id: 3, slot_id: 'matin', status: 'not_applicable'}]}]}];
 assert.equal(waitsInRoutine(leftOut, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), false);

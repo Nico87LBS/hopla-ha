@@ -336,7 +336,9 @@ export function waitsInRoutine(routines, task, endOfDay, now = new Date()) {
       const slot = slots.find(entry => entry.slot_id === slotId);
       if (slot && !['upcoming', 'open'].includes(slot.state)) return false;
       // A routine about one moment holds back that moment only: another one open now is to do.
-      if (slots.some(entry => entry.slot_id !== slotId && entry.state === 'open')) return false;
+      // While the routine's moment is not open yet, any other moment still to do (coming, open, missed) shows too.
+      const free = slot?.state === 'upcoming' ? ['open', 'upcoming', 'missed'] : ['open'];
+      if (slots.some(entry => entry.slot_id !== slotId && free.includes(entry.state))) return false;
     }
     return true;
   });
