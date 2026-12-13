@@ -177,7 +177,8 @@ def _next_step(item):
 
 def _steps(item):
     """The steps of the child's run of the routine: which moment of its task
-    each one is about, and whether it was missed."""
+    each one is about, whether it was missed, and its status (a step the run
+    left out is "not_applicable")."""
     run = item.get("occurrence") or {}
     return [{
         "chore_id": step.get("choreId"),
@@ -185,6 +186,7 @@ def _steps(item):
         "name": step.get("choreName") or "",
         "position": step.get("position", 0),
         "missed": bool(step.get("missed")),
+        "status": step.get("status") or "",
     } for step in sorted(run.get("items") or [], key=lambda step: step.get("position", 0))]
 
 

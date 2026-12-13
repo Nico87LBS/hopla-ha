@@ -192,6 +192,8 @@ console.log('Shared tasks show how they work');
   assert.equal(waitsInRoutine(routines, step(3, '2026-10-30T09:00:00'), now), true, 'the next one waits');
   assert.equal(waitsInRoutine(routines, step(3, '2026-11-02T09:00:00'), now), false, 'another day shows');
   assert.equal(waitsInRoutine(routines, step(9, '2026-10-30T09:00:00'), now), false, 'not in a routine');
+  const leftOut = [{id: 1, task_ids: [3], members: [{user_id: 2, current: 2, steps: [{chore_id: 3, status: 'not_applicable'}]}]}];
+  assert.equal(waitsInRoutine(leftOut, step(3, '2026-10-30T09:00:00'), now), false, 'a step the run left out is an ordinary task');
   assert.equal(routineStepOf(routines, step(2)).progress.step, 2);
   // A routine not open today for the child holds nothing back: its steps are ordinary tasks.
   const closed = [{id: 1, name: 'Matin', task_ids: [1, 2, 3], members: []}];

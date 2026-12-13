@@ -71,6 +71,12 @@ const task = {id: 3, due: new Date(Date.now() + 600 * 60000), slots: [missedMorn
 assert.equal(waitsInRoutine(routines, task, new Date(Date.now() + 1440 * 60000)), false);
 assert.equal(waitsInRoutine(routines, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), true);
 
+// A step the run left out (its moment comes after the routine's end) is an ordinary task.
+const leftOut = [{task_ids: [3], members: [{user_id: 2, current: null, steps: [{chore_id: 3, slot_id: 'matin', status: 'not_applicable'}]}]}];
+assert.equal(waitsInRoutine(leftOut, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), false);
+const waiting = [{task_ids: [3], members: [{user_id: 2, current: 5, steps: [{chore_id: 3, slot_id: 'matin', status: 'pending'}]}]}];
+assert.equal(waitsInRoutine(waiting, {...task, slots: [morning, evening]}, new Date(Date.now() + 1440 * 60000)), true);
+
 // Coming up: a dashed block with when it starts and the first step, nothing to tick.
 card = await mount([{id: 1, name: 'Matin', task_ids: [3, 5], chore_ids: [3, 5], window: 'upcoming', opens_at: at(30), closes_at: at(120),
   members: [{user_id: 2, current: null, available: [], step: 0, done: 0, total: 2, finished: false, missed: [], steps: []}]}]);

@@ -240,6 +240,11 @@ export function waitsInRoutine(routines, task, now = wallClock()) {
   const open = (routines || []).some(r => (r.task_ids || []).includes(task.task_id)
     && (r.members || []).some(p => holders.includes(p.user_id)));
   if (!open || !task.next_due_date) return false;
+  // A step the run left out (its moment comes after the routine's end) is an ordinary task today.
+  const left = (routines || []).filter(r => (r.task_ids || []).includes(task.task_id)
+    && (r.members || []).some(p => holders.includes(p.user_id)))
+    .every(r => (r.members || []).some(p => (p.steps || []).some(step => step.chore_id === task.task_id && step.status === 'not_applicable')));
+  if (left) return false;
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   if (!(wallClock(task.next_due_date) < tomorrow)) return false;
   return !routineStepOf(routines, task);

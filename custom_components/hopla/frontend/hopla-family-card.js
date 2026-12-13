@@ -327,6 +327,8 @@ export function waitsInRoutine(routines, task, endOfDay, now = new Date()) {
   // In several routines open together, the step shows once it shows in one of them.
   return open.every(routine => {
     const item = (routine.members || []).map(p => routineItem(p, task.id)).find(Boolean);
+    // A step the run left out (its moment comes after the routine's end) is an ordinary task today.
+    if (item?.status === 'not_applicable') return false;
     if (item?.slot_id) {
       const slot = todaySlots(task.slots, now).find(entry => entry.slot_id === item.slot_id);
       if (slot && !['upcoming', 'open'].includes(slot.state)) return false;
