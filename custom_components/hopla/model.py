@@ -175,6 +175,8 @@ class HoplaTask:
     points_pending: bool = False
     # Group of the copies of a task (one per child): they are one task.
     copy_group: str = ""
+    # The task has fewer available people than its minimum (away or kept by the agenda).
+    waiting: bool = False
 
     @property
     def copy_key(self) -> str:
@@ -258,6 +260,7 @@ class HoplaTask:
             icon=data.get("icon") or None,
             points_pending=data.get("pointsPending") is True,
             copy_group=data.get("copyGroup") if isinstance(data.get("copyGroup"), str) else "",
+            waiting=data.get("waiting") is True,
         )
     
     @classmethod

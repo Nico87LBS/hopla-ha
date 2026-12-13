@@ -158,7 +158,10 @@ Quand l'interrupteur `switch.hopla_<enfant>_a_la_maison` est éteint, les tâche
 de l'enfant sont en pause :
 
 - elles disparaissent des listes, des cartes, du calendrier et des rappels ; une
-  tâche « Premier arrivé » reste tant qu'un autre enfant est là ;
+  tâche « Premier arrivé » reste tant qu'un autre enfant est là, ou, si son
+  réglage « Elle est due quand… » (au moins N personnes disponibles) est fixé
+  dans Hopla, tant qu'il y a assez de personnes disponibles, en comptant ensemble
+  les « Pas là » et les activités de l'agenda (champ `waiting` de l'API) ;
 - elles ne passent pas en retard : à son retour, celles qui tombaient pendant
   l'absence sont à faire le jour même ;
 - un jour d'absence ne casse pas sa série (et ne la fait pas avancer) ;
