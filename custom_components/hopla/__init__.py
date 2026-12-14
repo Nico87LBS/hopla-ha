@@ -382,6 +382,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator.all_tasks = []
     coordinator.present_tasks = []
     coordinator.briefing = None
+
+    def refresh_interval(holds_steps: bool | None = None) -> None:
+        """Set how often the tasks are read: often while a routine holds steps back."""
+        if holds_steps is not None:
+            coordinator.holds_steps = holds_steps
+        seconds = LIVE_REFRESH_INTERVAL if getattr(coordinator, "live_connected", False) else OFFLINE_REFRESH_INTERVAL
+        if getattr(coordinator, "holds_steps", False):
+            seconds = min(seconds, HELD_REFRESH_INTERVAL)
+        coordinator.update_interval = timedelta(seconds=seconds)
+
     await coordinator.async_config_entry_first_refresh()
 
     # The morning briefing: one event a day, only when there is something to say.
@@ -395,15 +405,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if briefing["count"]:
                 hass.bus.async_fire(EVENT_DAILY_BRIEFING, {**briefing, "config_entry_id": entry.entry_id})
         entry.async_on_unload(async_track_time_change(hass, fire_briefing, hour=briefing_at[0], minute=briefing_at[1], second=0))
-
-    def refresh_interval(holds_steps: bool | None = None) -> None:
-        """Set how often the tasks are read: often while a routine holds steps back."""
-        if holds_steps is not None:
-            coordinator.holds_steps = holds_steps
-        seconds = LIVE_REFRESH_INTERVAL if getattr(coordinator, "live_connected", False) else OFFLINE_REFRESH_INTERVAL
-        if getattr(coordinator, "holds_steps", False):
-            seconds = min(seconds, HELD_REFRESH_INTERVAL)
-        coordinator.update_interval = timedelta(seconds=seconds)
 
     @callback
     def live_status_changed(connected: bool) -> None:
