@@ -57,6 +57,9 @@
     "binary_sensor": {
       "parent_mode": {
         "name": "Parent mode"
+      },
+      "live_stream": {
+        "name": "Live updates"
       }
     },
     "sensor": {

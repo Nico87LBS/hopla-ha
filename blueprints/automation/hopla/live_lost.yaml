@@ -1,0 +1,136 @@
+blueprint:
+  name: Hopla - flux direct perdu
+  description: >
+    Prévient quand Home Assistant ne reçoit plus les changements de Hopla en
+    direct depuis un certain temps (une minute par défaut), et, si vous le
+    souhaitez, quand le flux revient. Pendant la coupure, Home Assistant ne relit
+    Hopla que toutes les 5 minutes : la carte famille peut être en retard.
+  domain: automation
+  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/live_lost.yaml
+  input:
+    live_sensor:
+      name: Capteur du flux direct
+      description: Le capteur « Flux direct » de Hopla (binary_sensor.hopla_flux_direct).
+      selector:
+        entity:
+          domain: binary_sensor
+          integration: hopla
+    delay:
+      name: Durée de la coupure avant de prévenir
+      default:
+        hours: 0
+        minutes: 1
+        seconds: 0
+      selector:
+        duration:
+    notify_service:
+      name: Service de notification (facultatif)
+      description: >
+        Par exemple notify.mobile_app_telephone_de_nico pour le téléphone d'un
+        parent. Laissez vide pour n'utiliser que les autres actions.
+      default: ""
+      selector:
+        text:
+    lost_title:
+      name: Titre quand le flux est perdu
+      default: "⚠️ Hopla : flux direct perdu"
+      selector:
+        text:
+    lost_message:
+      name: Message quand le flux est perdu
+      default: "Home Assistant ne reçoit plus Hopla en direct depuis {{ minutes }} min. La carte peut être en retard."
+      selector:
+        text:
+          multiline: true
+    notify_back:
+      name: Prévenir aussi au retour
+      description: Une notification quand le flux revient, après une coupure qui avait déjà prévenu.
+      default: true
+      selector:
+        boolean:
+    back_title:
+      name: Titre au retour du flux
+      default: "✅ Hopla : flux direct revenu"
+      selector:
+        text:
+    back_message:
+      name: Message au retour du flux
+      default: "Le flux direct est revenu après {{ minutes }} min."
+      selector:
+        text:
+          multiline: true
+    extra_actions:
+      name: Autres actions (facultatif)
+      description: >
+        Par exemple une annonce sur une enceinte. La variable minutes (durée de la
+        coupure) est disponible, et trigger.id vaut « lost » ou « back ».
+      default: []
+      selector:
+        action:
+
+mode: queued
+max: 5
+
+variables:
+  notify_service: !input notify_service
+  notify_back: !input notify_back
+  delay: !input delay
+  delay_seconds: >-
+    {{ (delay.get('days', 0) | int(0)) * 86400 + (delay.get('hours', 0) | int(0)) * 3600
+       + (delay.get('minutes', 0) | int(0)) * 60 + (delay.get('seconds', 0) | int(0)) }}
+  # Durée de la coupure : celle qui vient de passer, ou celle qui finit au retour.
+  minutes: >-
+    {%- if trigger.id == 'back' -%}
+      {{ ((as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed)) / 60) | round(0) | int }}
+    {%- else -%}
+      {{ ((delay_seconds | int(0)) / 60) | round(0) | int }}
+    {%- endif -%}
+
+triggers:
+  - trigger: state
+    entity_id: !input live_sensor
+    to: "off"
+    for: !input delay
+    id: lost
+  - trigger: state
+    entity_id: !input live_sensor
+    from: "off"
+    to: "on"
+    id: back
+
+conditions:
+  - condition: or
+    conditions:
+      - condition: trigger
+        id: lost
+      # Au retour, seulement après une coupure assez longue pour avoir prévenu.
+      - condition: template
+        value_template: >-
+          {{ notify_back and trigger.id == 'back'
+             and (as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed)) >= (delay_seconds | int(0)) }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ notify_service | trim != '' }}"
+    then:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: lost
+            sequence:
+              - action: "{{ notify_service | trim }}"
+                data:
+                  title: !input lost_title
+                  message: !input lost_message
+                  data:
+                    tag: hopla_flux_direct
+        default:
+          - action: "{{ notify_service | trim }}"
+            data:
+              title: !input back_title
+              message: !input back_message
+              data:
+                tag: hopla_flux_direct
+  - choose: []
+    default: !input extra_actions

@@ -36,7 +36,7 @@ passent par Home Assistant (blueprints et automatisations).
 - **Sécurité de la tablette** : compte « Tablette », code parent, mode parent.
 - **Synchro en temps réel** : un changement dans Hopla arrive en quelques secondes.
 - **Blueprints** : rappel de tâche, notification avec boutons Valider et Refuser,
-  garde partagée selon un agenda.
+  garde partagée selon un agenda, alerte quand le flux direct est perdu.
 
 ## Démarrage rapide
 

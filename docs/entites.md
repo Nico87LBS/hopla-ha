@@ -24,6 +24,7 @@ Pour connaître l'identifiant exact de chacune : **Outils de développement** �
 | `sensor.hopla_bonus_et_penalites` | Nombre de préréglages | Les bonus et pénalités tout prêts, et les derniers mouvements de points |
 | `sensor.hopla_jeux_du_jour` | Nom de la tâche surprise du jour | La période bonus en cours et les défis |
 | `binary_sensor.hopla_mode_parent` | Allumé si le mode parent est ouvert | La sécurité de la tablette (voir plus bas) |
+| `binary_sensor.hopla_flux_direct` | Allumé si Home Assistant reçoit les changements de Hopla en direct | Éteint, Home Assistant ne relit Hopla que toutes les 5 minutes (voir « Flux direct » plus bas) |
 | `switch.hopla_elena_a_la_maison` | Allumé si l'enfant est à la maison | Un interrupteur par enfant. Éteint, ses tâches sont en pause (voir « Enfant pas là » plus bas) |
 
 ## Capteur de points d'un membre
@@ -186,3 +187,32 @@ mot (« filles » par défaut).
 ## Qui décide si une copie se montre
 
 Hopla (version 1.247 ou plus) décide une seule fois, pour chaque copie de tâche, si elle se montre aujourd'hui, si c'est l'étape à faire de sa routine, si elle attend son tour ou si elle attend le retour de ses personnes. L'intégration et les cartes lisent cette décision (`today_state`, `today_reason` sur chaque capteur de tâche) et ne recalculent rien : la tablette et l'application web montrent donc toujours la même chose. Tant qu'une routine retient une étape, l'intégration relit les tâches chaque minute pour qu'elle revienne dès que son moment s'ouvre.
+
+## Flux direct (`binary_sensor.hopla_flux_direct`)
+
+Hopla prévient Home Assistant dès que quelque chose change (tâche cochée, routine
+qui s'ouvre ou se termine…). Ce capteur dit si ce lien est établi :
+
+| État | Sens |
+| --- | --- |
+| Allumé | Le lien est établi : la carte se met à jour tout de suite |
+| Éteint | Le lien est coupé (Hopla redémarre, réseau ou proxy coupé, Hopla injoignable). Home Assistant relit Hopla toutes les 5 minutes en attendant, puis relit tout dès que le lien revient |
+
+Il n'est jamais « indisponible » : un Hopla injoignable est justement un lien
+éteint. Au démarrage de Home Assistant, il est éteint jusqu'à la connexion.
+
+Pour être prévenu d'une coupure, utilise le blueprint « Hopla - flux direct perdu »
+(voir [blueprints.md](blueprints.md)). Exemple d'automatisation écrite à la main :
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.hopla_flux_direct
+    to: "off"
+    for: "00:01:00"
+actions:
+  - action: notify.mobile_app_telephone_de_nico
+    data:
+      title: "⚠️ Hopla : flux direct perdu"
+      message: "La carte famille peut être en retard."
+```

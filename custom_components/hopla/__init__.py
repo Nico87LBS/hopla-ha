@@ -409,6 +409,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     def live_status_changed(connected: bool) -> None:
         coordinator.live_connected = connected
         refresh_interval()
+        # The live stream sensor writes its state again.
+        coordinator.async_update_listeners()
 
     @callback
     def task_completed(details: dict) -> None:

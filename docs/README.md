@@ -20,7 +20,7 @@ maintient le dépôt.
 | [entites.md](entites.md) | Les entités, tous leurs attributs, modèles d'exemple, « enfant pas là » |
 | [evenements.md](evenements.md) | Tous les événements avec tous leurs champs, et des exemples |
 | [services.md](services.md) | Tous les services avec leurs champs et des exemples |
-| [blueprints.md](blueprints.md) | Les trois blueprints et leurs champs |
+| [blueprints.md](blueprints.md) | Les quatre blueprints et leurs champs |
 | [automatisations.md](automatisations.md) | Recettes prêtes à copier |
 | [annonces-vocales-sonos.md](annonces-vocales-sonos.md) | Annonces à voix haute sur une enceinte (Sonos et Music Assistant) |
 

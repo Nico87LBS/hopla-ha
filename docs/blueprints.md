@@ -13,6 +13,7 @@ blueprint**, puis colle l'adresse GitHub du fichier :
 | Rappel de tâche | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/task_reminder.yaml` |
 | Demandes à valider | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/approval_notification.yaml` |
 | Enfants à la maison selon l'agenda | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/custody_calendar.yaml` |
+| Flux direct perdu | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/live_lost.yaml` |
 
 Puis **Créer une automatisation** à partir du blueprint, remplis les champs et
 enregistre.
@@ -86,3 +87,31 @@ Exemples de titres reconnus avec le mot `filles` : « Semaine des filles »,
 « Les Filles chez papa ». L'état est recalculé au démarrage de Home Assistant, à
 chaque début ou fin d'événement, quand l'agenda revient après une coupure, et
 toutes les heures par sécurité.
+
+## Flux direct perdu (`live_lost.yaml`)
+
+Prévient quand Home Assistant ne reçoit plus les changements de Hopla en direct
+depuis un certain temps (une minute par défaut), et, si tu le veux, quand le flux
+revient. Il surveille `binary_sensor.hopla_flux_direct` (voir « Flux direct » dans
+[entites.md](entites.md)). Une coupure plus courte que la durée choisie ne prévient
+pas, et le message de retour ne part qu'après une coupure qui avait prévenu.
+
+| Champ | Défaut | Explication |
+| --- | --- | --- |
+| Capteur du flux direct | | `binary_sensor.hopla_flux_direct` |
+| Durée de la coupure avant de prévenir | 1 minute | Au-delà, la notification part |
+| Service de notification | vide | Par exemple `notify.mobile_app_telephone_de_nico`. Vide : seules les autres actions s'exécutent |
+| Titre / Message quand le flux est perdu | « ⚠️ Hopla : flux direct perdu » | Le modèle `{{ minutes }}` donne la durée en minutes |
+| Prévenir aussi au retour | oui | Une notification quand le flux revient |
+| Titre / Message au retour du flux | « ✅ Hopla : flux direct revenu » | `{{ minutes }}` : durée de la coupure |
+| Autres actions | aucune | Par exemple une annonce sur une enceinte. `trigger.id` vaut `lost` ou `back` |
+
+Exemple :
+
+```yaml
+use_blueprint:
+  path: hopla/live_lost.yaml
+  input:
+    live_sensor: binary_sensor.hopla_flux_direct
+    notify_service: notify.mobile_app_telephone_de_nico
+```
