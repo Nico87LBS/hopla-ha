@@ -181,7 +181,9 @@ def _steps(item):
     left out is "not_applicable")."""
     run = item.get("occurrence") or {}
     return [{
+        "step_id": step.get("stepId"),
         "chore_id": step.get("choreId"),
+        "done_by": step.get("doneBy"),
         "slot_id": step.get("slotId") or "",
         "name": step.get("choreName") or "",
         "position": step.get("position", 0),

@@ -248,6 +248,35 @@ export function stepMoment(item, slots, now = new Date()) {
   return {slot, tone};
 }
 
+// The routine read step by step, in order, each step with the face of every
+// child it is for. A face is 'done', 'taken' (a « first come » task another
+// did), 'missed', 'open' (to do now), or 'later'. A step set aside for a child
+// without anyone having done it has no face. Null when the server sent no
+// detail of the steps (an older Hopla): the block then reads child by child.
+export function routineStepRows(block) {
+  if (!block.children.some(({progress}) => (progress.steps || []).length)) return null;
+  const rows = new Map();
+  for (const {member, progress} of block.children) {
+    const open = new Set(block.stepsFor(member.id).map(task => task.id));
+    for (const step of progress.steps || []) {
+      let state = null;
+      if (step.status === 'not_applicable') state = step.done_by ? 'taken' : null;
+      else if (step.status === 'completed' || step.status === 'skipped') state = 'done';
+      else if (step.missed) state = 'missed';
+      else state = open.has(step.chore_id) ? 'open' : 'later';
+      if (!state) continue;
+      const key = step.step_id ?? step.position;
+      const row = rows.get(key) || {key, position: step.position, name: step.name, faces: []};
+      row.faces.push({member, step, state, doneBy: step.done_by || null});
+      rows.set(key, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => a.position - b.position).map(row => ({...row,
+    doneBy: row.faces.find(face => face.doneBy)?.doneBy ?? null,
+    // Une tâche « Premier arrivé » garde sa ligne : elle dit qui l'a faite.
+    folded: !row.faces.some(face => face.doneBy) && row.faces.every(face => ['done', 'taken'].includes(face.state))}));
+}
+
 // The projects under way that have a task for the children shown, each with
 // its tasks to do now: not done and no longer waiting for another.
 export function projectBlocks(projects, members) {
@@ -1257,6 +1286,46 @@ class HoplaFamilyCard extends HTMLElement {
       return `<button class="slot tap missed" ${action} data-task="${task.id}" data-member="${member.id}" ${canApprove && !busy ? '' : 'disabled'}
         aria-label="${escape(label)}" title="${escape(label)}">${this.face(member, 48)}${this.badge('orange', 'replay')}</button>`;
     };
+    // The routine read step by step (the web's block): the steps everyone is
+    // done with in one line, then each step with the face of each child.
+    const stepRows = comingNow ? null : routineStepRows(block);
+    const stepBlock = rows => {
+      const folded = rows.some(row => !row.folded) ? rows.filter(row => row.folded) : [];
+      const shown = rows.filter(row => !folded.includes(row));
+      const faces = rows.flatMap(row => row.faces);
+      const done = faces.filter(face => ['done', 'taken'].includes(face.state)).length;
+      const missedCount = faces.filter(face => face.state === 'missed').length;
+      const taskOf = (member, id) => block.stepsFor(member.id).find(task => task.id === id);
+      const faceOf = ({member, step, state}) => {
+        if (state === 'open') {
+          const task = taskOf(member, step.chore_id);
+          return task ? stepFace(task, member, step) : '';
+        }
+        if (state === 'missed') {
+          const entry = block.missed.find(other => other.member.id === member.id && other.step.chore_id === step.chore_id);
+          return entry ? missedFace(entry.task, step, member) : '';
+        }
+        if (state === 'done') return `<span class="slot" title="${escape(member.name)}">${this.face(member, 48)}${this.badge('done', 'check')}</span>`;
+        if (state === 'taken') return `<span class="slot taken" title="${escape(member.name)}">${this.face(member, 48)}${this.badge('orange', 'bolt')}</span>`;
+        return `<span class="slot later" title="${escape(member.name)}">${this.face(member, 48)}</span>`;
+      };
+      const line = row => {
+        const lead = row.faces.find(face => ['open', 'missed'].includes(face.state));
+        const task = lead && (lead.state === 'open' ? taskOf(lead.member, lead.step.chore_id)
+          : block.missed.find(other => other.member.id === lead.member.id && other.step.chore_id === lead.step.chore_id)?.task);
+        const moment = lead && task ? pill(task, lead.step, lead.state === 'missed') : '';
+        const by = block.children.find(({member}) => member.id === row.doneBy)?.member;
+        const tags = `${moment}${by ? `<span class="rb-tag late">${svg('bolt', 11)}${escape(this.t('routine_done_by', {name: by.name}))}</span>` : ''}`
+          + `${row.faces.every(face => face.state === 'later') ? `<span class="rb-tag">${escape(this.t('routine_later'))}</span>` : ''}`;
+        return `<div class="rb-stepline${row.faces.every(face => face.state === 'later') ? ' later' : ''}${lead?.state === 'missed' ? ' missed' : ''}"><span class="rb-stepname"><span class="rb-step">${escape(row.name)}</span>${tags}</span>
+          <span class="faces">${row.faces.map(faceOf).join('')}</span></div>`;
+      };
+      const foldedLine = folded.length ? `<div class="rb-folded"><span class="rb-check">${svg('check', 14)}</span><b>${escape(this.t('routine_folded', {count: folded.length}))}</b>
+        <span class="rb-next">${escape(folded.map(row => row.name).join(' · '))}</span></div>` : '';
+      return `<div class="rb-overall"><div class="rb-bar"><i style="width:${faces.length ? Math.round(done * 100 / faces.length) : 0}%"></i></div>
+        <span class="rb-count${missedCount ? ' over' : ''}">${escape([this.t('routine_progress', {done, total: faces.length}),
+          missedCount && this.t('routine_missed_count', {count: missedCount})].filter(Boolean).join(' · '))}</span></div>${foldedLine}${shown.map(line).join('')}`;
+    };
     const child = ({member, progress, next}) => {
       if (comingNow) {
         if (!progress.total) return '';
@@ -1316,7 +1385,7 @@ class HoplaFamilyCard extends HTMLElement {
     const kind = comingNow ? ' coming' : settled ? ` ${settled.tone}` : over ? ' over' : '';
     return `<div class="routine-block${kind}" role="group" aria-label="${escape(this.t(comingNow ? 'routine_label_coming' : 'routine_label', {name: block.routine.name}))}">
       <div class="rb-head">${this.icon(block.routine.icon, 30) || svg('steps', 20)}<span class="rb-title">${name}</span>${until}${fold}</div>
-      ${block.children.map(child).join('')}</div>`;
+      ${stepRows ? stepBlock(stepRows) : block.children.map(child).join('')}</div>`;
   }
   // A project under way: how far it got, its deadline, and the tasks to do
   // now with the faces of who they are for, to touch to tick them.
@@ -1739,9 +1808,16 @@ class HoplaFamilyCard extends HTMLElement {
       .routine-block.over .rb-bar i { background: #e07a2e; }
       .rb-stepname { display: flex; align-items: center; gap: 6px; min-width: 0; }
       .rb-stepname .rb-step { flex: 0 1 auto; }
-      .rb-moment { flex: none; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: rgba(127,127,127,.12); color: var(--secondary-text-color); white-space: nowrap; }
-      .rb-moment.late { background: #fff1e6; color: #b4470f; }
+      .rb-moment, .rb-tag { flex: none; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: rgba(127,127,127,.12); color: var(--secondary-text-color); white-space: nowrap; }
+      .rb-moment.late, .rb-tag.late { display: inline-flex; align-items: center; gap: 3px; }
+      .rb-moment.late, .rb-tag.late { background: #fff1e6; color: #b4470f; }
       .rb-moment.missed { background: #fdecec; color: #b42318; }
+      .rb-overall { display: flex; align-items: center; gap: 10px; } .rb-overall .rb-bar { flex: 1; }
+      .rb-folded { display: flex; align-items: center; gap: 8px; min-width: 0; color: #1d6b3b; font-size: 14px; }
+      .rb-folded b { flex: none; font-weight: 800; } .rb-folded .rb-next { min-width: 0; }
+      .rb-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #23934f; color: #fff; }
+      .rb-stepline.later .rb-step { color: var(--secondary-text-color); }
+      .slot.taken .face { opacity: .45; box-shadow: none; } .slot.later .face { opacity: .45; box-shadow: none; }
       .rb-stepline.missed .rb-step { color: var(--secondary-text-color); }
       .rb-stepline .rb-stepname { flex: 1; }
       .slot.tap.missed .face { box-shadow: none; opacity: .5; filter: grayscale(.7); }

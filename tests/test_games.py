@@ -151,7 +151,7 @@ class GamesTodayTests(unittest.TestCase):
                          ("over", "2026-11-06T06:00:00Z", "2026-11-06T07:30:00Z"))
         member = routine["members"][0]
         self.assertEqual(member["missed"], [1])
-        self.assertEqual(member["steps"][0], {"chore_id": 1, "slot_id": "matin", "name": "Dents", "position": 0, "missed": True, "status": "pending"})
+        self.assertEqual(member["steps"][0], {"step_id": None, "chore_id": 1, "done_by": None, "slot_id": "matin", "name": "Dents", "position": 0, "missed": True, "status": "pending"})
         self.assertEqual(member["next"], "Cartable", "a missed step is not the next one")
 
     def test_routines_carry_the_steps_to_do_now_the_end_and_the_next_step(self):
