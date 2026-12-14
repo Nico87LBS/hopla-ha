@@ -87,7 +87,7 @@ card.remove();
 // what was left, for a parent to catch up.
 card = await mount([{id: 1, name: 'Matin', task_ids: [3, 5], chore_ids: [3, 5], window: 'over', closes_at: at(-10),
   members: [{user_id: 2, current: null, available: [], step: 0, done: 1, total: 2, finished: false, missed: [5],
-    steps: [step(), {chore_id: 5, slot_id: '', name: 'Cartable', position: 1, missed: true}]}]}]);
+    steps: [{...step(), status: 'completed'}, {chore_id: 5, slot_id: '', name: 'Cartable', position: 1, missed: true}]}]}]);
 block = card.shadowRoot.querySelector('.routine-block');
 assert.ok(block.classList.contains('settled') && block.classList.contains('red'));
 assert.equal(block.querySelector('.rb-until').textContent, '1 manquée');
@@ -97,7 +97,7 @@ await new Promise(resolve => setTimeout(resolve, 10));
 block = card.shadowRoot.querySelector('.routine-block');
 assert.ok(block.classList.contains('red') && !block.classList.contains('settled'));
 assert.match(block.querySelector('.rb-until').textContent, /^finie à /);
-assert.equal(block.querySelector('.rb-count').textContent, '1 manquée');
+assert.equal(block.querySelector('.rb-count').textContent, '1/2 · 1 manquée');
 const late = block.querySelector('.rb-stepline.missed button.slot.missed');
 assert.equal(late.dataset.action, 'complete', 'a step that is the whole task is caught up by doing it');
 assert.equal(late.dataset.task, '5');

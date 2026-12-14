@@ -16,6 +16,8 @@ tout le monde et gagne les points.
 
 Sur les deux cartes, le mode d'une tâche à plusieurs (chacun la sienne, premier arrivé, un seul à la fois) n'est montré que par son symbole : personnes, éclair, une personne. Le nom du mode s'affiche en info-bulle. Comme sur le web de Hopla, une ligne de symboles sous le nom réunit le mode, les hops, le bonus chrono (avec son bouton « + » pour un parent) et la surprise, sur téléphone comme sur tablette.
 
+Le bloc d'une routine en cours se lit **étape par étape**, comme dans Aujourd'hui sur le web : en haut le nom, « jusqu'à 8:30 » et une barre avec le nombre de têtes faites (« 7/10 », avec « · 1 manquée » le cas échéant) ; les étapes faites par tous sont repliées en une ligne (« 2 étapes faites par tous ») ; chaque autre étape montre son nom, son moment (orange une fois passé) et la tête de chaque enfant concerné : cerclée de violet à toucher, pâle avec un sablier si elle attend la validation d'un parent, verte avec une coche si faite, pâle (pastille « ensuite ») si elle viendra plus tard, flèche orange si manquée (un parent la rattrape), grisée avec un petit éclair quand une autre personne a fait la tâche (« Faite par Elena », pour « Premier arrivé »). Avant son ouverture, la routine reste en pointillé avec le nombre d'étapes et la première étape de chaque enfant. Avec un Hopla plus ancien qui n'envoie pas le détail des étapes, la carte garde l'ancienne lecture, une ligne par enfant.
+
 Dans le bloc d'une routine, une tâche « Premier arrivé » (une seule copie pour tous) apparaît dans le parcours de chaque personne concernée, pas seulement du premier enfant de la liste : la première qui la coche la fait pour tous.
 
 `custom:hopla-family-card` est faite pour une tablette murale. Un podium classe
