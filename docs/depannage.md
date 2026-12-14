@@ -26,6 +26,16 @@
 - La carte a `labels` ou `members` et ne la retient pas.
 - La carte est réglée sur `due: today` et la tâche n'est pas pour aujourd'hui.
 
+## La carte est en retard
+
+- Regarde `binary_sensor.hopla_flux_direct` : s'il est **éteint**, le lien direct avec
+  Hopla est coupé et Home Assistant ne relit Hopla que toutes les 5 minutes. Il revient
+  seul (nouvel essai après 5 s, puis de plus en plus espacé, 5 minutes au plus) et
+  relit alors tout. Le blueprint « flux direct perdu » (voir
+  [blueprints.md](blueprints.md)) prévient d'une coupure.
+- S'il est allumé, une routine à heures fixes passe à l'heure : Hopla l'annonce
+  lui-même (version 1.252.0 ou plus récente de Hopla).
+
 ## Un événement n'arrive pas
 
 - Regarde-le en direct : Outils de développement → Événements → « Écouter » avec

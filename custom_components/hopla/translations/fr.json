@@ -57,6 +57,9 @@
     "binary_sensor": {
       "parent_mode": {
         "name": "Mode parent"
+      },
+      "live_stream": {
+        "name": "Flux direct"
       }
     },
     "sensor": {
