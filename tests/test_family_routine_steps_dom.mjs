@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 // Une routine du matin lue étape par étape sur la tablette : étapes faites par
 // tous repliées, une tête par enfant sur chaque étape, éclair quand une autre
 // personne a fait la tâche (Premier arrivé).
+// L'heure est figée à midi : sans cela, « dans 60 minutes » passe minuit le soir et la tâche sort d'aujourd'hui.
+const RealDate = Date;
+const NOW = new RealDate('2026-10-21T12:00:00+02:00').getTime();
+globalThis.Date = class extends RealDate {
+  constructor(...args) { args.length ? super(...args) : super(NOW); }
+  static now() { return NOW; }
+};
 const {Window} = await import(process.env.DOM_TEST_MODULE || 'happy-dom');
 const window = new Window();
 Object.assign(globalThis, {window, document: window.document, HTMLElement: window.HTMLElement,
