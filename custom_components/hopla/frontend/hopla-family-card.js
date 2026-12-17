@@ -226,8 +226,10 @@ export function routineStep(routines, task) {
 const holdersOf = task => (!task.together && task.assignedTo != null ? [task.assignedTo] : task.assignees || []);
 
 // A routine is under way for a child while a step is there to do now, or a
-// step missed is still there for a parent to catch up, until midnight.
-const underWay = p => !p.finished && (p.current != null || (p.available || []).length > 0 || (p.missed || []).length > 0);
+// step missed is still there for a parent to catch up, until midnight. A
+// routine whose required steps are done (finished) stays while optional
+// steps are still there to do.
+const underWay = p => (p.current != null || (p.available || []).length > 0 || (p.missed || []).length > 0);
 // A routine with hours shows, in the hour before it opens, as coming.
 const coming = (routine, p) => routine.window === 'upcoming' && p.total > 0;
 
