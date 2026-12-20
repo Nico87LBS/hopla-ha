@@ -151,6 +151,8 @@ export default {
     period: '{Units} ×{multiplier}',
     period_left: 'encore {time}',
     surprise: 'Tâche surprise : +{n} {units} en plus',
+    hidden_by_labels_one: '{count} tâche du jour masquée par le filtre d’étiquettes : {names}',
+    hidden_by_labels_other: '{count} tâches du jour masquées par le filtre d’étiquettes : {names}',
     project_label: 'Projet « {name} » en cours',
     project_progress: '{done}/{total}',
     project_label_folded: 'Projet « {name} » réduit, toucher pour l’ouvrir',
