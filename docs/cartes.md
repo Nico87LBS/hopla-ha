@@ -216,7 +216,7 @@ Aucune option n'est obligatoire : `type: custom:hopla-family-card` suffit. Un
 | --- | --- | --- | --- |
 | `title` | texte | aucun | Titre affiché en haut de la carte |
 | `members` | liste d'ID de membres | tout le monde | Les membres qui ont un bouton photo. Les ID sont ceux de Hopla (`hopla_member_id` du capteur de points) |
-| `labels` | liste d'étiquettes | toutes | Seulement les tâches portant l'une de ces étiquettes |
+| `labels` | liste d'étiquettes | toutes | Seulement les tâches portant l'une de ces étiquettes. La tâche surprise du jour (et la copie de chaque enfant) passe toujours le filtre. Sous « À faire », une ligne grise nomme les tâches du jour que le filtre cache, par exemple « 2 tâches du jour masquées par le filtre d’étiquettes : Manger, Faire son lit » : ajoute l'étiquette à ces tâches dans Hopla pour les voir |
 | `due` | `today`, `all` | `today` | `today` : tâches du jour, en retard ou sans date ; `all` : toutes les tâches chargées |
 | `show_points` | oui/non | `true` | Le podium et les points |
 | `show_todo` | oui/non | `true` | Le bloc « À faire » |

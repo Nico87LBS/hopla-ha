@@ -151,6 +151,8 @@ export default {
     period: '{Units} ×{multiplier}',
     period_left: '{time} left',
     surprise: 'Surprise task: +{n} extra {units}',
+    hidden_by_labels_one: '{count} task of today hidden by the labels filter: {names}',
+    hidden_by_labels_other: '{count} tasks of today hidden by the labels filter: {names}',
     project_label: 'Project “{name}” under way',
     project_progress: '{done}/{total}',
     project_label_folded: 'Project “{name}” folded, tap to open',

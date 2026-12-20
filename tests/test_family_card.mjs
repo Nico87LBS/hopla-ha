@@ -35,6 +35,19 @@ assert.equal(data.tasks[0].pending, true);
 assert.deepEqual(data.tasks[1].members.map(m => m.name), ['Anna'], 'only assignees get a photo');
 assert.deepEqual(data.rewards.map(r => r.name), ['Lecture']);
 
+// The labels filter names the tasks of today it keeps off the card, and never
+// hides the surprise task of the day, nor any child's copy of it.
+assert.deepEqual(boardData(hass, {due: 'today', members: [1, 2, 3]}, now).hiddenByLabels, [], 'nothing hidden without a filter');
+data = boardData(hass, {due: 'today', labels: ['enfants'], members: [1, 2, 3]}, now);
+assert.deepEqual(data.hiddenByLabels, ['Poubelles'], 'the task the filter hides is named, not those of other days');
+const withSurprise = {...hass, states: {...hass.states,
+  'sensor.hopla_games': {state: '', attributes: {hopla_games: true, surprise: {task_id: 14, task_ids: [14, 17], task_name: 'Poubelles', points: 3, day: '2026-10-20'}}},
+  'sensor.poubelles_anna': task(17, 'Poubelles', {labels: [], assignee_ids: [3]})}};
+data = boardData(withSurprise, {due: 'today', labels: ['enfants'], members: [1, 2, 3]}, now);
+assert.ok(data.tasks.some(t => t.id === 14) && data.tasks.some(t => t.id === 17), 'the surprise task and its copies pass the filter');
+assert.deepEqual(data.hiddenByLabels, [], 'the surprise task is not reported as hidden');
+assert.equal(data.tasks.find(t => t.id === 14).surprise, 3);
+
 data = boardData(hass, {due: 'all'}, now);
 assert.deepEqual(data.tasks.map(t => t.name), ['Chambre', 'Table', 'Plantes', 'Dents', 'Poubelles']);
 assert.deepEqual(data.tasks.at(-1).members.map(m => m.name), ['Nico']);

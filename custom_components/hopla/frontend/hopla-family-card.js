@@ -435,6 +435,9 @@ export function boardData(hass, config, now = new Date()) {
   const onPodium = parentsOnPodium || !shown.some(isChild) ? shown : shown.filter(isChild);
   const wanted = (config.labels || []).map(label => label.trim().toLowerCase()).filter(Boolean);
   const labelled = labels => !wanted.length || labelNames(labels).some(label => wanted.includes(label));
+  // The surprise task of the day is never hidden by the labels filter: its bonus
+  // is for everyone, and so is each child's copy of it.
+  const isBonus = task => isSurpriseTask(surprise, task);
   const wall = wallClock(now);
   const endOfDay = fromWallClock(new Date(wall.getFullYear(), wall.getMonth(), wall.getDate(), 23, 59, 59, 999));
   // Once its last slot of the day is ticked, a task is due tomorrow, but it
@@ -446,10 +449,17 @@ export function boardData(hass, config, now = new Date()) {
   const slottedToday = task => todaySlots(task.slots, now).length > 0 && busy.has(taskKey(task));
   // A task started from outside (Home Assistant) waits, hidden, until it is
   // given a date; other tasks without a date can be done any day.
-  const visible = tasks.filter(task => labelled(task.labels)
-    && !(task.frequencyType === 'trigger' && !task.due)
+  const shownToday = task => !(task.frequencyType === 'trigger' && !task.due)
     && (config.due !== 'today' || !task.due || task.due <= endOfDay || slottedToday(task))
-    && !waitsInRoutine(task))
+    && !waitsInRoutine(task);
+  // The tasks of today the labels filter keeps off the card, one per task
+  // (the copies of a task count once), so that a missing task is explained.
+  const hiddenByLabels = [];
+  for (const task of tasks) {
+    if (labelled(task.labels) || isBonus(task) || !shownToday(task) || hiddenByLabels.some(other => taskKey(other) === taskKey(task))) continue;
+    hiddenByLabels.push(task);
+  }
+  const visible = tasks.filter(task => (labelled(task.labels) || isBonus(task)) && shownToday(task))
     .map(task => {
       // The heads of who has the task now: its assignee, or all of them for a
       // task for everyone together (or anyone's, with nobody chosen).
@@ -497,7 +507,7 @@ export function boardData(hass, config, now = new Date()) {
     .filter(item => item.completed_at && sameDay(new Date(item.completed_at), now) && labelled(item.labels))
     .map(item => ({...item, member})))
     .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
-  return {members: shown, podium: onPodium, tasks: visible, rows: withMode(taskRows(listed, done, shown)), routineBlocks, projectBlocks: projectList.map(block => ({...block, tasks: visible.filter(task => inProject(task)
+  return {members: shown, podium: onPodium, tasks: visible, hiddenByLabels: hiddenByLabels.map(task => task.name), rows: withMode(taskRows(listed, done, shown)), routineBlocks, projectBlocks: projectList.map(block => ({...block, tasks: visible.filter(task => inProject(task)
     && block.open.some(open => open.chore_id === task.id))})), done, doneRows: withMode(doneRows(done)), rewards: rewards || [], requests,
     presets, presetsEntry, surprise, period, ladder, adjustable,
     // The newest points changes of the members shown, newest first.
@@ -1655,6 +1665,14 @@ class HoplaFamilyCard extends HTMLElement {
       <button class="go ${sheet.tab}" data-action="adjust-go" ${amount && !busy ? '' : 'disabled'}>${svg(sign > 0 ? 'plus' : 'minus', 18)}${escape(go)}</button>
       ${sign < 0 ? `<p class="foot">${escape(this.t('floor_note'))}</p>` : ''}`;
   }
+  // The tasks the labels filter keeps off the card, named, so that a task seen
+  // on the web and missing here is explained.
+  renderHiddenByLabels(names) {
+    if (!names?.length) return '';
+    const list = [...new Set(names)];
+    return `<div class="hidden-labels" title="${escape(list.join(', '))}">${escape(this.t('hidden_by_labels', {count: list.length, names: list.join(', ')}))}</div>`;
+  }
+
   renderParentButton() {
     const access = this._access;
     if (!access.guarded || access.account) return '';
@@ -1944,6 +1962,7 @@ class HoplaFamilyCard extends HTMLElement {
       .icon-btn.ok { background: rgba(30,142,62,.14); color: var(--dt-green); } .icon-btn.no { background: rgba(217,48,37,.12); color: var(--error-color, #d93025); }
       .flash { font-weight: 700; color: var(--success-color, var(--dt-green)); }
       .empty-text { font-size: 17px; padding: 14px 2px 4px; }
+      .hidden-labels { font-size: 13px; padding: 10px 2px 2px; color: var(--secondary-text-color); }
       .error { color: var(--error-color); margin: 8px 0; }
       .zone-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px;
         background: rgba(59,111,216,.1); color: var(--primary-text-color); font-size: 14px; }
@@ -2083,7 +2102,8 @@ class HoplaFamilyCard extends HTMLElement {
         data.routineBlocks.map(block => this.renderRoutineBlock(block)).join('')
         + data.projectBlocks.map(block => this.renderProjectBlock(block)).join('')
         + (data.rows.length ? data.rows.map(row => this.renderTask(row)).join('')
-          : data.routineBlocks.length || data.projectBlocks.length ? '' : `<div class="empty-text">${escape(empty)}</div>`)) : ''}
+          : data.routineBlocks.length || data.projectBlocks.length ? '' : `<div class="empty-text">${escape(empty)}</div>`)
+        + this.renderHiddenByLabels(data.hiddenByLabels)) : ''}
       ${this._config.show_goals ? this.renderQuests(data.members) : ''}
       ${done.length ? this.section('done', this.header('check', 'done', this.t('done'), done.length, 'done'), done.map(item => this.renderDone(item)).join('')) : ''}
       ${this._config.show_history && data.adjustable && data.members.length ? this.section('history', this.header('history', 'hist', this.t('history_title'),
