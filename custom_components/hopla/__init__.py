@@ -55,6 +55,7 @@ SERVICE_SET_FAMILY_TIMEZONE = "set_family_timezone"
 SERVICE_START_CHRONO = "start_chrono"
 SERVICE_STOP_CHRONO = "stop_chrono"
 SERVICE_OPEN_GAMES = "open_games"
+SERVICE_START_ROUTINE = "start_routine"
 SERVICE_SUBMIT_CHALLENGE_RESULT = "submit_challenge_result"
 SERVICE_APPROVE_CHALLENGE_RESULT = "approve_challenge_result"
 SERVICE_REJECT_CHALLENGE_RESULT = "reject_challenge_result"
@@ -63,7 +64,7 @@ SERVICES = [SERVICE_COMPLETE_TASK, SERVICE_CREATE_TASK, SERVICE_UPDATE_TASK, SER
             SERVICE_REDEEM_REWARD, SERVICE_APPROVE_REWARD, SERVICE_REJECT_REWARD,
             SERVICE_UNLOCK_PARENT_MODE, SERVICE_LOCK_PARENT_MODE, SERVICE_ADJUST_POINTS, SERVICE_CATCH_UP_SLOT,
             SERVICE_GET_POINTS_HISTORY, SERVICE_SET_FAMILY_TIMEZONE, SERVICE_START_CHRONO, SERVICE_STOP_CHRONO,
-            SERVICE_OPEN_GAMES, SERVICE_SUBMIT_CHALLENGE_RESULT, SERVICE_APPROVE_CHALLENGE_RESULT,
+            SERVICE_OPEN_GAMES, SERVICE_START_ROUTINE, SERVICE_SUBMIT_CHALLENGE_RESULT, SERVICE_APPROVE_CHALLENGE_RESULT,
             SERVICE_REJECT_CHALLENGE_RESULT]
 
 COMPLETE_TASK_SCHEMA = vol.Schema({
@@ -120,6 +121,12 @@ CATCH_UP_SLOT_SCHEMA = vol.Schema({
     vol.Required("task_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
     vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=0)),
     vol.Optional("completed_by"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    vol.Optional("config_entry_id"): cv.string,
+})
+
+START_ROUTINE_SCHEMA = vol.Schema({
+    vol.Required("routine_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    vol.Optional("user_id"): vol.All(cv.ensure_list, [vol.All(vol.Coerce(int), vol.Range(min=1))]),
     vol.Optional("config_entry_id"): cv.string,
 })
 
@@ -570,6 +577,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                                  schema=ADJUST_POINTS_SCHEMA,
                                  supports_response=SupportsResponse.OPTIONAL)
 
+    async def start_routine_handler(call: ServiceCall) -> None:
+        await async_start_routine_service(hass, call)
+
+    hass.services.async_register(DOMAIN, SERVICE_START_ROUTINE,
+                                 start_routine_handler, schema=START_ROUTINE_SCHEMA)
+
     async def start_chrono_handler(call: ServiceCall) -> ServiceResponse:
         return await async_start_chrono_service(hass, call)
 
@@ -806,6 +819,20 @@ async def async_start_chrono_service(hass: HomeAssistant, call: ServiceCall) -> 
     finally:
         await config["coordinator"].async_refresh()
     return {"task_id": call.data["task_id"], "points": result.get("points"), "ends_at": result.get("endsAt")}
+
+
+async def async_start_routine_service(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Start a routine set to start on a signal, for each child asked (the caller without one)."""
+    config = await _get_config(hass, call)
+    require_parent(config, call)
+    members = call.data.get("user_id") or [None]
+    try:
+        for user_id in members:
+            await config["client"].async_start_routine(call.data["routine_id"], user_id)
+    except Exception as err:
+        raise HomeAssistantError(str(err)) from err
+    finally:
+        await config["coordinator"].async_refresh()
 
 
 async def async_stop_chrono_service(hass: HomeAssistant, call: ServiceCall) -> None:

@@ -340,6 +340,11 @@ class HoplaApiClient:
         data = await self._post_action("/eapi/v1/games/flashes", "start the speed bonus", payload)
         return data["res"]
 
+    async def async_start_routine(self, routine_id: int, user_id: int | None = None) -> None:
+        """Start a routine for a child: the signal of a routine set to start on a signal."""
+        await self._post_action(f"/eapi/v1/games/routines/{routine_id}/occurrences", "start the routine",
+                                {"userId": user_id} if user_id else None)
+
     async def async_stop_chrono(self, flash_id: int) -> None:
         """End a speed bonus a parent started, before its time."""
         await self._post_action(f"/eapi/v1/games/flashes/{flash_id}", "stop the speed bonus", method="DELETE")

@@ -558,6 +558,24 @@
           "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"
         }
       }
+    },
+    "start_routine": {
+      "name": "Lancer une routine",
+      "description": "Lance une routine réglée « Démarrer seulement sur un signal » pour un ou plusieurs enfants, dans ses heures. Hors de ses heures, ou un jour où elle ne passe pas, Hopla refuse. Réservé aux parents et aux automatisations.",
+      "fields": {
+        "routine_id": {
+          "name": "Routine",
+          "description": "L'ID Hopla de la routine (le champ id de l'attribut routines du capteur famille)"
+        },
+        "user_id": {
+          "name": "Enfants",
+          "description": "L'ID utilisateur de l'enfant, ou une liste d'ID (facultatif, le compte de l'intégration par défaut)"
+        },
+        "config_entry_id": {
+          "name": "Intégration Hopla",
+          "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"
+        }
+      }
     }
   }
 }

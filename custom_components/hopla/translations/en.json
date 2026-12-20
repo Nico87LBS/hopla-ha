@@ -558,6 +558,24 @@
           "description": "The Hopla integration to use (optional, the first one by default)"
         }
       }
+    },
+    "start_routine": {
+      "name": "Start a routine",
+      "description": "Start a routine set to start only on a signal, for one or more children, inside its hours. Outside its hours, or on a day it does not run, Hopla refuses. Parents and automations only.",
+      "fields": {
+        "routine_id": {
+          "name": "Routine",
+          "description": "The Hopla ID of the routine (the id field of the routines attribute of the family sensor)"
+        },
+        "user_id": {
+          "name": "Children",
+          "description": "The user ID of the child, or a list of IDs (optional, the account of the integration by default)"
+        },
+        "config_entry_id": {
+          "name": "Hopla integration",
+          "description": "The Hopla integration to use (optional, the first one by default)"
+        }
+      }
     }
   }
 }

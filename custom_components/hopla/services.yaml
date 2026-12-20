@@ -325,6 +325,24 @@ catch_up_slot:
       required: false
       selector:
         text:
+start_routine:
+  fields:
+    routine_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    user_id:
+      required: false
+      selector:
+        number:
+          min: 1
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        text:
 get_points_history:
   fields:
     user_id:
