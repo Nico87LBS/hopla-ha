@@ -20,6 +20,7 @@ de Hopla : tu les lis dans les attributs des capteurs (`task_id`,
 | `hopla.redeem_reward` | Échanger une récompense pour un membre (`user_id`). Venant d'un parent, c'est validé tout de suite ; sinon c'est une demande (`pending: true`) | |
 | `hopla.approve_task` / `hopla.reject_task` | Valider ou refuser une tâche en attente. Pour une tâche à créneaux, `slot` (0 pour le premier) vise un seul créneau du jour ; sans `slot`, la validation couvre tous ceux en attente | ✓ |
 | `hopla.catch_up_slot` | Cocher pour un enfant (`completed_by`) un créneau du jour (`slot`) : celui en cours, ou un créneau oublié jusqu'à minuit | ✓ |
+| `hopla.start_routine` | Lancer une routine réglée « Démarrer seulement sur un signal » (`routine_id`) pour un ou plusieurs enfants (`user_id`, un ID ou une liste). Hors de ses heures ou un jour où elle ne passe pas, Hopla refuse et l'automatisation reçoit l'erreur | ✓ |
 | `hopla.approve_reward` / `hopla.reject_reward` | Valider ou refuser une demande de récompense (`redemption_id`) | ✓ |
 | `hopla.submit_challenge_result` | Donner le résultat d'un membre (`user_id`) dans un défi noté en cours (`challenge_id`) : un niveau de l'échelle (`level_key`) ou un nombre (`value`). Un parent le valide ensuite. Une touche sur une tête sur la carte appelle ce service | |
 | `hopla.approve_challenge_result` / `hopla.reject_challenge_result` | Valider ou refuser un résultat de défi en attente (`result_id`) | ✓ |
@@ -72,6 +73,35 @@ actions:
 | `hopla.approve_task` | `task_id`, `slot` | `slot` (0 à 5) : un seul créneau du jour ; sans `slot`, tous ceux en attente |
 | `hopla.reject_task` | `task_id`, `slot`, `note` | `note` : le motif du refus |
 | `hopla.catch_up_slot` | `task_id`, `slot` (obligatoires), `completed_by` | Coche un créneau oublié jusqu'à minuit |
+
+### Routines
+
+| Service | Champs | Réponse |
+| --- | --- | --- |
+| `hopla.start_routine` | `routine_id` (obligatoire), `user_id` (un ID ou une liste ; sans lui, le compte de l'intégration) | |
+
+Dans Hopla, ouvre la routine et active « Démarrer seulement sur un signal » : elle ne
+s'ouvre plus d'elle-même, ses heures restent sa fenêtre. L'ID de la routine est le champ `id`
+de l'attribut `routines` du capteur de la famille. Exemple : le capteur de porte de la chambre
+lance la routine du matin pour Elena entre 7 h et 8 h 30 :
+
+```yaml
+automation:
+  - alias: Routine du matin d'Elena
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.porte_chambre_elena
+        to: "on"
+    actions:
+      - action: hopla.start_routine
+        data:
+          routine_id: 4
+          user_id: 2
+```
+
+Un bouton, la tablette ou un autre capteur s'utilisent de la même façon. Le service
+refuse hors des heures de la routine (erreur visible dans la trace de l'automatisation).
+Il demande Hopla 1.255.0 ou plus.
 
 ### Récompenses
 
