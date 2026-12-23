@@ -393,6 +393,7 @@ export function boardData(hass, config, now = new Date()) {
       members.push({id: a.hopla_member_id, name: a.display_name || a.friendly_name, role: a.role, away: a.away === true,
         picture: a.entity_picture || null, points: Number(state.state) || 0, recent: a.recent_completions || [],
         held: Number(a.hops_pending) || 0, streak: Number(a.streak) || 0, streakToday: a.streak_done_today === true, jokers: Number(a.streak_jokers) || 0,
+        routineStreaks: Array.isArray(a.routine_streaks) ? a.routine_streaks.filter(r => Number(r.current) > 0) : [],
         rank: a.rank ? {name: a.rank, image: rankImage(a.rank_image), level: Number(a.rank_level) || 1, from: Number(a.rank_points) || 0,
           perk: a.rank_perk || '',
           next: a.next_rank ? {name: a.next_rank, image: rankImage(a.next_rank_image), points: Number(a.next_rank_points) || 0, perk: a.next_rank_perk || ''} : null,
@@ -1009,6 +1010,7 @@ class HoplaFamilyCard extends HTMLElement {
         <div class="rank-sub">${escape([rank.stars ? `${this.rankStars(rank)} ${this.t('rank_stars', {count: rank.stars})}` : '', this.t('rank_earned', {count: member.earned})].filter(Boolean).join(' · '))}</div></div></div>
       <div class="rank-big"><span class="bar"><i style="width:${pct}%"></i></span>
         <div class="rank-nums"><span>${rank.from}</span><span>${target ? `<b>${rank.points}</b> / ${escape(this.t('common.pts', {count: target}))}` : `<b>${escape(this.t('common.pts', {count: rank.points}))}</b>`}</span></div></div>
+      ${member.routineStreaks.length ? `<ul class="routine-streaks">${member.routineStreaks.map(r => `<li class="${r.done_today ? 'today' : ''}">${svg('flame', 13)}<span>${escape(r.name || '')}</span><b>${escape(this.t('streak', {count: Number(r.current)}))}</b></li>`).join('')}</ul>` : ''}
       ${rank.perk ? `<div class="rank-perk">${escape(this.t('rank_perk', {perk: rank.perk}))}</div>` : ''}
       ${rank.next?.perk ? `<div class="rank-perk later">${escape(this.t('rank_next_perk', {perk: rank.next.perk}))}</div>` : ''}
       ${goal}
@@ -1830,6 +1832,10 @@ class HoplaFamilyCard extends HTMLElement {
       .hourglass { color: #8a6f57; line-height: 0; }
       .streak { display: inline-flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 800; color: var(--hp-carrot-text); }
       .streak .jokers { display: inline-flex; align-items: center; margin-left: 3px; font-size: 11px; color: #4b86c6; }
+      .routine-streaks { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+      .routine-streaks li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #b0a59a; }
+      .routine-streaks li.today { color: var(--hp-carrot-text); }
+      .routine-streaks li span { flex: 1; min-width: 0; }
       .rank-perk { margin: 6px 0; padding: 6px 10px; border-radius: 10px; background: #e8f6ee; color: #1f7a4a; font-size: 13px; font-weight: 700; }
       .rank-perk.later { background: #f3efea; color: #7a6f64; }
       .perk { display: block; font-size: 12px; color: #7a6f64; font-weight: 400; }

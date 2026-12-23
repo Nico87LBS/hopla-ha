@@ -89,6 +89,7 @@ dépenser.
 | `badges` | Les badges de la personne : `obtained`, `total`, `new_count` (pas encore vus dans Hopla), `codes` (tous ses badges) et `recent` (les trois derniers : `code`, `icon`, `color`, `metric` et `threshold` pour un badge de Hopla ou `name` pour un badge de parent, `awarded_at`, `is_new`) |
 | `rank_round_points`, `next_star_points` | Points gagnés dans le tour en cours, et points du tour qui donnent l'étoile suivante |
 | `streak`, `best_streak`, `streak_done_today`, `streak_jokers` | Série : jours d'affilée avec au moins une tâche faite, record, si aujourd'hui compte déjà, et jokers gardés (un jour manqué en consomme un au lieu de casser la série) |
+| `routine_streaks` | Série par routine : liste de `{routine_id, name, current, best, done_today, jokers}`, la plus longue d'abord (les jours où la routine ne passe pas ne comptent pas) ; la carte l'affiche dans le détail du rang |
 | `rank_perk`, `next_rank_perk` | Privilège écrit par les parents pour le rang atteint et pour le suivant (vides si aucun) ; c'est le parent qui l'accorde |
 | `quests` | Quêtes en cours : `name`, `progress`, `target`, `reward`, `done`, `period` (`week` ou `month`), `ends_at` |
 | `away` | `true` si l'enfant n'est pas là : ses tâches sont en pause |

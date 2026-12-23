@@ -304,6 +304,23 @@ def _tribe(goal: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
+def _routine_streaks(items: list[dict[str, Any]] | None) -> dict[Any, list[dict[str, Any]]]:
+    """The routine streaks of each member, the longest first."""
+    result: dict[Any, list[dict[str, Any]]] = {}
+    for item in items or []:
+        result.setdefault(item["userId"], []).append({
+            "routine_id": item.get("routineId"),
+            "name": item.get("name"),
+            "current": item.get("current", 0),
+            "best": item.get("best", 0),
+            "done_today": item.get("doneToday", False),
+            "jokers": item.get("jokers", 0),
+        })
+    for streaks in result.values():
+        streaks.sort(key=lambda streak: -streak["current"])
+    return result
+
+
 def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
     """Today's games from Hopla, in the shape the sensors and events use."""
     if not data:
@@ -334,6 +351,8 @@ def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
                 "jokers": item.get("jokers", 0),
             } for item in data.get("streaks") or []
         },
+        # The runs of finished passages, routine by routine, per member.
+        "routine_streaks": _routine_streaks(data.get("routineStreaks")),
         "streak_every": rules.get("streakEvery", 0),
         "streak_bonus": rules.get("streakBonus", 0),
         "ranks": {item["userId"]: _rank(item) for item in data.get("members") or []},

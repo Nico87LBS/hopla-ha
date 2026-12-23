@@ -420,3 +420,17 @@ class JokersAndPerksTests(unittest.TestCase):
         self.assertEqual(today["ranks"][1]["next_perk"], "Dessert")
         self.assertEqual(today["rank_ladder"][0]["perk"], "Film du samedi")
         self.assertIsNone(today["rank_ladder"][1]["perk"])
+
+
+class RoutineStreaksTests(unittest.TestCase):
+    def test_routine_streaks_are_grouped_and_sorted(self):
+        today = games.games_today({
+            "routineStreaks": [
+                {"userId": 1, "routineId": 1, "name": "Matin", "current": 2, "best": 4, "doneToday": True, "jokers": 1},
+                {"userId": 1, "routineId": 2, "name": "Soir", "current": 5, "best": 5},
+            ],
+        })
+        streaks = today["routine_streaks"][1]
+        self.assertEqual([s["name"] for s in streaks], ["Soir", "Matin"])
+        self.assertTrue(streaks[1]["done_today"])
+        self.assertEqual(streaks[0]["jokers"], 0)
