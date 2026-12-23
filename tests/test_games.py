@@ -97,7 +97,7 @@ class GamesTodayTests(unittest.TestCase):
         self.assertEqual(today["surprise"], {"task_id": 12, "task_ids": [12], "task_name": "Dents", "points": 5,
                                              "day": "2026-10-21"})
         self.assertEqual(today["bonus_period"]["multiplier"], 2)
-        self.assertEqual(today["streaks"][2], {"current": 4, "best": 9, "done_today": True})
+        self.assertEqual(today["streaks"][2], {"current": 4, "best": 9, "done_today": True, "jokers": 0})
         self.assertEqual(today["streak_every"], 7)
         self.assertIsNone(games.games_today(None))
         quiet = games.games_today({"surprise": None, "period": None, "streaks": None})
@@ -214,7 +214,7 @@ class ProgressionTests(unittest.TestCase):
         self.assertEqual(today["ranks"][2], {"level": 1, "name": "Petit Hop", "image": None, "earned": 40, "min_points": 0,
                                              "next_name": "Hop Hop", "next_image": None,
                                              "next_points": 100,
-                                             "stars": 0, "round_points": 40, "star_at": None})
+                                             "stars": 0, "round_points": 40, "star_at": None, "perk": None, "next_perk": None})
         quest = today["quests"][2][0]
         self.assertEqual((quest["task_id"], quest["progress"], quest["target"], quest["done"]), (11, 3, 5, False))
         goal, solo = today["challenges"]
@@ -226,7 +226,7 @@ class ProgressionTests(unittest.TestCase):
         self.assertEqual((goal["targets"], goal["days_away"]), ({}, {}))
         self.assertEqual([(rank["name"], rank["min_points"]) for rank in today["rank_ladder"]],
                          [("Petit Hop", 0), ("Hop Hop", 100), ("Super Hop", 300)])
-        self.assertEqual(today["rank_ladder"][0], {"name": "Petit Hop", "image": None, "min_points": 0})
+        self.assertEqual(today["rank_ladder"][0], {"name": "Petit Hop", "image": None, "min_points": 0, "perk": None})
         quiet = games.games_today({"rules": {}})
         self.assertEqual((quiet["ranks"], quiet["quests"], quiet["challenges"], quiet["rank_ladder"]), ({}, {}, [], []))
 
@@ -406,3 +406,17 @@ class NextChangeRefreshTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JokersAndPerksTests(unittest.TestCase):
+    def test_jokers_and_perks_are_kept(self):
+        today = games.games_today({
+            "members": [{"userId": 1, "rank": {"name": "Chef", "perk": "Film du samedi"}, "next": {"name": "Roi", "perk": "Dessert"}}],
+            "streaks": [{"userId": 1, "current": 3, "best": 3, "jokers": 2}],
+            "ranks": [{"name": "Chef", "minPoints": 0, "perk": "Film du samedi"}, {"name": "Roi", "minPoints": 10}],
+        })
+        self.assertEqual(today["streaks"][1]["jokers"], 2)
+        self.assertEqual(today["ranks"][1]["perk"], "Film du samedi")
+        self.assertEqual(today["ranks"][1]["next_perk"], "Dessert")
+        self.assertEqual(today["rank_ladder"][0]["perk"], "Film du samedi")
+        self.assertIsNone(today["rank_ladder"][1]["perk"])

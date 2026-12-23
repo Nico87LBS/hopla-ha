@@ -159,7 +159,8 @@ class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
         if not today:
             return {}
         streak = today["streaks"].get(user_id, {"current": 0, "best": 0, "done_today": False})
-        return {"streak": streak["current"], "best_streak": streak["best"], "streak_done_today": streak["done_today"]}
+        return {"streak": streak["current"], "best_streak": streak["best"], "streak_done_today": streak["done_today"],
+                "streak_jokers": streak.get("jokers", 0)}
 
     def _progress(self, user_id: int) -> dict[str, Any]:
         today = self.coordinator.games_today
@@ -174,6 +175,8 @@ class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
             "next_rank": rank["next_name"],
             "next_rank_image": rank.get("next_image"),
             "next_rank_points": rank["next_points"],
+            "rank_perk": rank.get("perk"),
+            "next_rank_perk": rank.get("next_perk"),
             "rank_stars": rank.get("stars", 0),
             "rank_round_points": rank.get("round_points", rank["earned"]),
             "next_star_points": rank.get("star_at"),
