@@ -20,6 +20,16 @@ assert.equal(root.querySelectorAll('.row').length,2);
 assert.equal(root.querySelectorAll('.history-row').length,1);
 assert.match(root.querySelector('.history-row .due').textContent,/Alex/);
 assert.equal(root.querySelector('.history-row button, .history-row input'),null);
+// Qui l'a fait : une tête (initiale, ou photo) avec la pastille verte, pas un simple texte.
+assert.ok(root.querySelector('.history-row .face-wrap .face.initial'), 'la tête de la personne');
+assert.ok(root.querySelector('.history-row .face-wrap .face-badge.done'), 'la pastille « fait »');
+assert.equal(root.querySelector('.history-row .face-wrap').title,'Alex');
+const photoCard = document.createElement('hopla-user-todo-card');
+photoCard.setConfig({entity:'todo.all',user_id:'all'});
+photoCard.hass={states:{'todo.all':{...state,attributes:{...state.attributes,family_members:[{user_id:1,display_name:'Alex',picture:'http://hopla/a.png'},{user_id:2,display_name:'Sam'}]}}},locale:{language:'en'}};
+assert.equal(photoCard.shadowRoot.querySelector('.history-row img.face').getAttribute('src'),'http://hopla/a.png','la photo quand il y en a une');
+// À qui est la tâche : la tête de la personne assignée.
+assert.ok(root.querySelector('.row:not(.history-row) .assignee .face.initial'),'la tête de la personne assignée');
 card.setConfig({entity:'todo.all',user_id:'all',task_view:'completed',display_filter:'overdue'});
 assert.equal(root.querySelectorAll('.row').length,1);
 card.setConfig({entity:'todo.all',user_id:'all',task_view:'pending'});

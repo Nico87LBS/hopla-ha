@@ -17,6 +17,7 @@ from .api import HoplaApiClient, TaskAlreadyDone
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
 from .entity import HoplaEntity, member_device_info
+from .family_sensor import member_picture
 from .games import chrono_attributes
 from .model import HoplaMember, HoplaTask
 
@@ -166,6 +167,7 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
                 "user_id": member.user_id,
                 "display_name": member.display_name,
                 "username": member.username,
+                "picture": member_picture(self._config_entry.data[CONF_URL], member.image),
             }
             for member in self.coordinator.family_members
         ]

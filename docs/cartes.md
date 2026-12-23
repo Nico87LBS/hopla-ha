@@ -181,6 +181,10 @@ une case pour terminer et des boutons pour passer une occurrence, changer
 l'échéance et réassigner. Son éditeur visuel regroupe les réglages en sections :
 Essentiel, Filtres des tâches, Tâches terminées, Détails des tâches, Actions
 disponibles et Apparence.
+Comme la carte famille et le web, elle montre les personnes par leur tête (la
+photo du profil Hopla, ou l'initiale) : la tête de la personne assignée sur une
+tâche à faire, et la tête de celle qui l'a faite, avec la pastille verte ✓, dans
+les tâches terminées. Le nom reste en info-bulle et pour les lecteurs d'écran.
 
 ```yaml
 type: custom:hopla-user-todo-card

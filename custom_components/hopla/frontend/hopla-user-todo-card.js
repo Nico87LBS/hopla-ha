@@ -390,6 +390,13 @@ class HoplaUserTodoCard extends HTMLElement {
       .task-recurrence ha-icon { --mdc-icon-size:14px; flex-shrink:0; }
       .due .recurring, .due .due-clock { --mdc-icon-size:14px; flex-shrink:0; }
       .due .assignee { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .face-wrap { position:relative; display:inline-flex; flex:none; vertical-align:middle; margin-inline:2px; }
+      .face { width:22px; height:22px; border-radius:50%; object-fit:cover; display:block; }
+      .face.initial { display:grid; place-items:center; background:var(--primary-color); color:var(--text-primary-color,#fff); font-size:11px; font-weight:700; }
+      .face-badge { position:absolute; right:-4px; bottom:-3px; width:12px; height:12px; border-radius:50%; display:grid; place-items:center; color:#fff; box-sizing:border-box; border:1.5px solid var(--card-background-color,#fff); }
+      .face-badge.done { background:var(--hp-green,#2e7d32); } .face-badge ha-icon { --mdc-icon-size:8px; }
+      .sr-name { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+      .due .performer { margin-inline-start:6px; }
       ha-card button.task, ha-card div.task { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; border:0; border-radius:0; padding:0; min-width:0; min-height:44px; text-align:left; background:transparent; color:var(--primary-text-color); font:inherit; }
       .task .name { display:flex; flex-wrap:wrap; align-items:center; gap:4px; line-height:20px; } .task .due { margin-top:0; line-height:16px; }
       .task-labels { display:flex; flex-wrap:wrap; gap:4px; max-width:100%; margin-top:2px; }
@@ -427,6 +434,16 @@ class HoplaUserTodoCard extends HTMLElement {
     const t = (key, values) => this.t(key, values);
     const onTask = (action, task) => t('common.on_task', {action, task: task.name});
     const addText = (parent, tag, text, cls) => { const el = document.createElement(tag); el.textContent = text; if(cls) el.className = cls; parent.append(el); return el; };
+    // La tête d'une personne, comme sur la carte famille et sur le web : sa photo, ou son initiale ;
+    // une pastille d'état (ex. coche verte pour « fait ») se pose dessus.
+    const addFace = (parent, member, name, badge) => {
+      const wrap = document.createElement('span'); wrap.className = 'face-wrap'; wrap.title = name; wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', name);
+      if (member?.picture) { const img = document.createElement('img'); img.className = 'face'; img.src = member.picture; img.alt = ''; wrap.append(img); }
+      else addText(wrap, 'span', (name || '?').charAt(0).toUpperCase(), 'face initial');
+      addText(wrap, 'span', name, 'sr-name');
+      if (badge) { const pin = document.createElement('span'); pin.className = `face-badge ${badge}`; const icon = document.createElement('ha-icon'); icon.setAttribute('icon', 'mdi:check'); icon.setAttribute('aria-hidden', 'true'); pin.append(icon); wrap.append(pin); }
+      parent.append(wrap); return wrap;
+    };
     addText(card, 'h2', this._config.title || (userId === 'all' ? t('todo.title_all') : t('todo.title_user', {name: member?.display_name || t('common.user', {id: userId})})));
     if (this._error && !this._panel) addText(card, 'p', this._error, 'error');
     if (!state || ['unavailable', 'unknown'].includes(state.state)) { addText(card, 'p', t('todo.unavailable'), 'empty'); return; }
@@ -509,7 +526,8 @@ class HoplaUserTodoCard extends HTMLElement {
       if (this._config.show_assignee && (userId !== 'all' && this._config.include_anyone || userId === 'all' && state.attributes.family_members?.length > 1)) {
         const assignee = state.attributes.family_members.find(member => member.user_id === task.assigned_to);
         const name = assignee?.display_name || assignee?.username || (task.assigned_to ? t('common.user', {id: task.assigned_to}) : t('common.anyone'));
-        const label = addText(dueLabel, 'span', `· ${name}`, 'assignee'); label.title = t('todo.assigned_to', {name});
+        if (assignee) { const label = addFace(dueLabel, assignee, name); label.classList.add('assignee'); label.title = t('todo.assigned_to', {name}); label.setAttribute('aria-label', label.title); }
+        else { const label = addText(dueLabel, 'span', `· ${name}`, 'assignee'); label.title = t('todo.assigned_to', {name}); }
       }
       const mode = taskMode(task, [...(state.attributes.tasks || []), ...(state.attributes.anyone_tasks || [])]);
       if (mode) {
@@ -611,7 +629,8 @@ class HoplaUserTodoCard extends HTMLElement {
         const time = Number(this._config.completed_days) > 1
           ? wallClock(task.completed_at).toLocaleString(this._hass.locale?.language, {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:this._hass.locale?.time_format === '12' ? true : this._hass.locale?.time_format === '24' ? false : undefined})
           : wallClock(task.completed_at).toLocaleTimeString(this._hass.locale?.language, {hour:'2-digit', minute:'2-digit', hour12:this._hass.locale?.time_format === '12' ? true : this._hass.locale?.time_format === '24' ? false : undefined});
-        addText(text, 'span', `${time} · ${name}`, 'due');
+        const doneLine = addText(text, 'span', time, 'due');
+        if (performer) { const face = addFace(doneLine, performer, name, 'done'); face.classList.add('performer'); } else doneLine.textContent = `${time} · ${name}`;
       }
     }
     if (focusedField) this.shadowRoot.querySelector(`[data-field="${focusedField}"]`)?.focus();
