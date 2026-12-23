@@ -1,26 +1,24 @@
 """Todo for Hopla integration."""
 import logging
+from typing import Any
 
 from datetime import datetime, timedelta, timezone
 
-from homeassistant.components.todo import (
-    TodoItem,
-    TodoItemStatus,
-    TodoListEntity,
-    TodoListEntityFeature,
-)
-from homeassistant.core import HomeAssistant
+from homeassistant.components.todo import TodoItem, TodoListEntity
+from homeassistant.components.todo.const import TodoItemStatus, TodoListEntityFeature
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .const import DOMAIN, CONF_URL, CONF_SHOW_DUE_IN, CONF_SHOW_NO_DUE_DATE, CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS
+from .api import HoplaApiClient
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
-from .entity import HoplaEntity
+from .entity import HoplaEntity, member_device_info
 from .games import chrono_attributes
-from .model import HoplaMember
+from .model import HoplaMember, HoplaTask
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,56 +29,39 @@ async def async_setup_entry(
     config_entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Hopla todo platform."""
-    config = config_entry.runtime_data
-    coordinator = config.coordinator
-    client = config.client
+    """Met en place les listes : une pour tous, et une par personne si c'est demandé (même pour les nouvelles)."""
+    coordinator = config_entry.runtime_data.coordinator
+    members = coordinator.family_members
 
-    entities = []
-    
-    # Create unified list if enabled (check options first, then data)
-    create_unified = config_entry.options.get(CONF_CREATE_UNIFIED_LIST, config_entry.data.get(CONF_CREATE_UNIFIED_LIST, True))
-    if create_unified:
-        entity = HoplaAllTasksList(coordinator, config_entry)
-        entity._family_members = []  # Will be set after we get members
-        entities.append(entity)
-    
-    # Get family members for all entities (useful for custom cards)
-    family_members = []
-    try:
-        family_members = await client.async_get_family_members()
-        _LOGGER.debug("Found %d family members", len(family_members))
-        
-        # Set family members on unified entity if it exists
-        if entities and hasattr(entities[0], '_family_members'):
-            entities[0]._family_members = family_members
-            
-    except Exception as e:
-        _LOGGER.error("Failed to get family members: %s", e)
-    
-    # Create per-assignee lists if enabled (check options first, then data)
-    create_assignee_lists = config_entry.options.get(CONF_CREATE_ASSIGNEE_LISTS, config_entry.data.get(CONF_CREATE_ASSIGNEE_LISTS, False))
-    if create_assignee_lists:
-        _LOGGER.debug("Assignee lists enabled in config")
-        for member in family_members:
-            if member.is_active:
-                _LOGGER.debug("Creating entity for member: %s (ID: %d)", member.display_name, member.user_id)
-                entity = HoplaAssigneeTasksList(coordinator, config_entry, member)
-                entity._family_members = family_members
-                entities.append(entity)
-    else:
-        _LOGGER.debug("Assignee lists not enabled in config")
+    # Les réglages sont dans `data` (voir le parcours d'options) ; `options` passe d'abord s'il existe.
+    def setting(key: str, default: Any) -> Any:
+        return config_entry.options.get(key, config_entry.data.get(key, default))
 
-    # Lists per project are gone with the projects: forget the ones made
-    # before, so they do not stay behind as unavailable entities.
+    if setting(CONF_CREATE_UNIFIED_LIST, True):
+        async_add_entities([HoplaAllTasksList(coordinator, config_entry)])
+
+    # Les anciennes listes par projet n'existent plus : les oublier, pour qu'elles ne restent pas indisponibles.
     registry = er.async_get(hass)
     prefix = f"dt_{config_entry.entry_id}_project_"
     for entry in er.async_entries_for_config_entry(registry, config_entry.entry_id):
         if entry.domain == "todo" and entry.unique_id.startswith(prefix):
             registry.async_remove(entry.entity_id)
 
-    _LOGGER.debug("Creating %d total entities", len(entities))
-    async_add_entities(entities)
+    if not setting(CONF_CREATE_ASSIGNEE_LISTS, False):
+        return
+    known: set[int] = set()
+
+    @callback
+    def _add_new_lists() -> None:
+        new = [HoplaAssigneeTasksList(coordinator, config_entry, member) for member in members
+               if member.is_active and member.user_id not in known]
+        known.update(entity.user_id for entity in new)
+        if new:
+            async_add_entities(new)
+
+    _add_new_lists()
+    config_entry.async_on_unload(coordinator.async_add_listener(_add_new_lists))
+
 
 # Remove old assignee detection function since we now use family members
 
@@ -108,11 +89,11 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         super().__init__(coordinator)
         self._config_entry = config_entry
 
-    def _filter_tasks(self, tasks):
+    def _filter_tasks(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Filter tasks based on entity type. Override in subclasses."""
         return tasks
 
-    def _apply_due_window(self, tasks):
+    def _apply_due_window(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Apply the configured upcoming task window to filtered tasks."""
         show_no_due_date = self._config_entry.data.get(CONF_SHOW_NO_DUE_DATE, True)
         show_due_in = self._config_entry.data.get(CONF_SHOW_DUE_IN, 7)
@@ -158,21 +139,21 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         ]
         return pending + completed
 
-    def _completed_tasks(self):
+    def _completed_tasks(self) -> list[dict[str, Any]]:
         """Filter history by the performer, not today's assignment."""
         tasks = self.coordinator.completed_tasks
         if hasattr(self, "_member"):
             tasks = [task for task in tasks if task["completed_by"] == self._member.user_id]
         return tasks
 
-    def get_status(self, due_date: datetime, is_active: bool) -> TodoItemStatus:
+    def get_status(self, due_date: datetime | None, is_active: bool) -> TodoItemStatus:
         """Return the status of the task."""
         if not is_active:
             return TodoItemStatus.COMPLETED
         return TodoItemStatus.NEEDS_ACTION
     
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return additional state attributes for custom cards."""
         attributes = {
             "config_entry_id": self._config_entry.entry_id,
@@ -180,15 +161,14 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         }
         
         # Add family members data for custom card user selection
-        if hasattr(self, '_family_members'):
-            attributes["family_members"] = [
-                {
-                    "user_id": member.user_id,
-                    "display_name": member.display_name,
-                    "username": member.username,
-                }
-                for member in self._family_members
-            ]
+        attributes["family_members"] = [
+            {
+                "user_id": member.user_id,
+                "display_name": member.display_name,
+                "username": member.username,
+            }
+            for member in self.coordinator.family_members
+        ]
         
         tasks = self._apply_due_window(self._filter_tasks(self.coordinator.data or []))
         task_groups = {"tasks": tasks}
@@ -247,7 +227,7 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
                 due_date = item.due.isoformat()
             
             result = await client.async_create_task(
-                name=item.summary,
+                name=item.summary or "",
                 description=item.description,
                 due_date=due_date,
                 created_by=created_by,
@@ -260,7 +240,7 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         
         await self.coordinator.async_refresh()
 
-    async def async_update_todo_item(self, item: TodoItem, context = None) -> None:
+    async def async_update_todo_item(self, item: TodoItem, context: Any = None) -> None:
         """Update a todo item."""
         if item.uid and item.uid.startswith("history--"):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_read_only")
@@ -269,7 +249,7 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
             return None
         
         client = self._config_entry.runtime_data.client
-        task_id = int(item.uid.split("--")[0])
+        task_id = int((item.uid or "").split("--")[0])
         
         try:
             if item.status == TodoItemStatus.COMPLETED:
@@ -328,16 +308,18 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         
         await self.coordinator.async_refresh()
     
-    async def _get_completion_user_id(self, client, item, context=None) -> int | None:
+    async def _get_completion_user_id(
+        self, client: HoplaApiClient, item: TodoItem, context: Any = None
+    ) -> int | None:
         """Determine who should complete this task using smart logic."""
-        
-        task_id = int(item.uid.split("--")[0])
+        task_id = int((item.uid or "").split("--")[0])
         tasks = await client.async_get_tasks()
         task = next((task for task in tasks if task.id == task_id and task.is_active), None)
         if task is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="task_gone")
         # For Anyone tasks, omit completedBy so Hopla uses the API token owner.
-        return task.assigned_to
+        assigned: int | None = task.assigned_to
+        return assigned
 
 
 class HoplaAllTasksList(HoplaTodoListBase):
@@ -349,7 +331,7 @@ class HoplaAllTasksList(HoplaTodoListBase):
         self._attr_unique_id = f"dt_{config_entry.entry_id}_all_tasks"
         self._attr_translation_key = "all_tasks"
 
-    def _filter_tasks(self, tasks):
+    def _filter_tasks(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Return all active tasks."""
         return [task for task in tasks if task.is_active]
 
@@ -359,20 +341,23 @@ class HoplaAssigneeTasksList(HoplaTodoListBase):
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, member: HoplaMember) -> None:
         """Initialize the Assignee Tasks List."""
         super().__init__(coordinator, config_entry)
+        self.user_id = member.user_id
         self._member = member
         self._attr_unique_id = f"dt_{config_entry.entry_id}_{member.user_id}_tasks"
         self._attr_translation_key = "member_tasks"
-        self._attr_translation_placeholders = {"name": member.display_name or member.username}
+        self._attr_device_info = member_device_info(config_entry.entry_id, member, coordinator.client.base_url)
 
-    def _filter_tasks(self, tasks):
+    def _filter_tasks(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Return tasks assigned to this member."""
         return [task for task in tasks if task.is_active and self._member.user_id in task.members_now]
 
-    async def _get_completion_user_id(self, client, item, context=None) -> int | None:
+    async def _get_completion_user_id(
+        self, client: HoplaApiClient, item: TodoItem, context: Any = None
+    ) -> int | None:
         """A task for everyone together is completed by this member."""
         user_id = await super()._get_completion_user_id(client, item, context)
         if user_id is None:
-            task_id = int(item.uid.split("--")[0])
+            task_id = int((item.uid or "").split("--")[0])
             tasks = await client.async_get_tasks()
             task = next((task for task in tasks if task.id == task_id), None)
             if task is not None and task.together and self._member.user_id in task.members_now:

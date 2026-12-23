@@ -12,7 +12,7 @@ spec.loader.exec_module(approval)
 
 tree = ast.parse((ROOT / "family_sensor.py").read_text(encoding="utf-8"))
 picture = next(node for node in tree.body if getattr(node, "name", None) == "member_picture")
-namespace = {}
+namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, }
 exec(compile(ast.Module(body=[picture], type_ignores=[]), "family_sensor", "exec"), namespace)
 member_picture = namespace["member_picture"]
 

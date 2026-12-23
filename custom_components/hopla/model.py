@@ -42,7 +42,7 @@ class HoplaMember:
     updated_at: Optional[str] = None
 
     @classmethod
-    def from_json(cls, data: dict) -> "HoplaMember":
+    def from_json(cls, data: dict[str, Any]) -> "HoplaMember":
         """Create a HoplaMember from JSON data."""
         return cls(
             id=data["id"],
@@ -61,7 +61,7 @@ class HoplaMember:
         )
     
     @classmethod
-    def from_json_list(cls, data: List[dict]) -> List["HoplaMember"]:
+    def from_json_list(cls, data: List[dict[str, Any]]) -> List["HoplaMember"]:
         """Create a list of HoplaMembers from JSON data."""
         return [cls.from_json(member) for member in data]
 
@@ -82,7 +82,7 @@ class HoplaReward:
     icon: Optional[str] = None
 
     @classmethod
-    def from_json(cls, data: dict) -> "HoplaReward":
+    def from_json(cls, data: dict[str, Any]) -> "HoplaReward":
         """Create a HoplaReward from JSON data."""
         return cls(
             id=data["id"],
@@ -110,12 +110,12 @@ class HoplaRedemption:
     requested_at: Optional[datetime] = None
 
     @classmethod
-    def from_json(cls, data: dict) -> "HoplaRedemption":
+    def from_json(cls, data: dict[str, Any]) -> "HoplaRedemption":
         """Create a HoplaRedemption from JSON data."""
         return cls(
             id=data["id"],
-            reward_id=data.get("rewardId"),
-            user_id=data.get("userId"),
+            reward_id=data.get("rewardId") or 0,
+            user_id=data.get("userId") or 0,
             reward_name=data.get("rewardName", ""),
             points_cost=data.get("pointsCost", 0),
             status=data.get("status", 0),
@@ -155,13 +155,13 @@ class HoplaTask:
     points: Optional[int] = None
     notification: bool = False
     # Reminder offsets from the due date: [{"value": -30, "unit": "m"}, ...]
-    reminder_templates: Optional[List[dict]] = None
+    reminder_templates: Optional[List[dict[str, Any]]] = None
     # For a task done several times a day: today's slots and their state.
-    slots_today: Optional[List[dict]] = None
+    slots_today: Optional[List[dict[str, Any]]] = None
     # "together": the task is for each of its assignees at once.
     assign_strategy: Optional[str] = None
     # The speed bonus open now: {"points", "endsAt", "liveId" when a parent launched it}.
-    flash: Optional[dict] = None
+    flash: Optional[dict[str, Any]] = None
     # Minutes after the due time the task is missed.
     deadline_minutes: Optional[int] = None
     # Id of the task's icon in the Hopla catalogue.
@@ -179,7 +179,7 @@ class HoplaTask:
     today_reason: str = ""
 
     @staticmethod
-    def today_from(today) -> tuple[str, str]:
+    def today_from(today: Any) -> tuple[str, str]:
         """Return the state and the reason of the server's decision for today."""
         if not isinstance(today, dict):
             return "", ""
@@ -221,13 +221,13 @@ class HoplaTask:
         return unit if isinstance(unit, str) and unit else None
     
     @staticmethod
-    def reminder_templates_from(metadata: Any) -> List[dict]:
+    def reminder_templates_from(metadata: Any) -> List[dict[str, Any]]:
         """Return a task's reminder offsets, ignoring malformed metadata."""
         templates = metadata.get("templates") if isinstance(metadata, dict) else None
         return [template for template in templates or [] if isinstance(template, dict)]
 
     @classmethod
-    def from_json(cls, data: dict) -> "HoplaTask":
+    def from_json(cls, data: dict[str, Any]) -> "HoplaTask":
         """Create a HoplaTask from JSON data."""
         # Handle assignedTo field - could be in different formats
         assigned_to = None
@@ -267,14 +267,14 @@ class HoplaTask:
             deadline_minutes=data.get("deadlineMinutes") if isinstance(data.get("deadlineMinutes"), int) else None,
             icon=data.get("icon") or None,
             points_pending=data.get("pointsPending") is True,
-            copy_group=data.get("copyGroup") if isinstance(data.get("copyGroup"), str) else "",
+            copy_group=str(data.get("copyGroup")) if isinstance(data.get("copyGroup"), str) else "",
             waiting=data.get("waiting") is True,
             today_state=cls.today_from(data.get("today"))[0],
             today_reason=cls.today_from(data.get("today"))[1],
         )
     
     @classmethod
-    def from_json_list(cls, data: List[dict]) -> List["HoplaTask"]:
+    def from_json_list(cls, data: List[dict[str, Any]]) -> List["HoplaTask"]:
         """Create a list of HoplaTasks from JSON data."""
         return [cls.from_json(task) for task in data]
 
@@ -299,7 +299,7 @@ class HoplaChoreHistory:
     points_held: bool = False
 
     @classmethod
-    def from_json(cls, data: dict) -> "HoplaChoreHistory":
+    def from_json(cls, data: dict[str, Any]) -> "HoplaChoreHistory":
         """Create a HoplaChoreHistory from JSON data."""
         return cls(
             id=data["id"],
@@ -320,6 +320,6 @@ class HoplaChoreHistory:
         )
 
     @classmethod
-    def from_json_list(cls, data: List[dict]) -> List["HoplaChoreHistory"]:
+    def from_json_list(cls, data: List[dict[str, Any]]) -> List["HoplaChoreHistory"]:
         """Create a list of HoplaChoreHistory objects from JSON data."""
         return [cls.from_json(history) for history in data]

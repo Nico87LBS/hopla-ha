@@ -1,5 +1,7 @@
 """Read the Hopla server's live event stream (Server-Sent Events)."""
+from __future__ import annotations
 import json
+from typing import Any
 
 EVENT_HEARTBEAT = "heartbeat"
 EVENT_CONNECTED = "connection.established"
@@ -13,10 +15,10 @@ HISTORY_PENDING_APPROVAL = 3
 class SSEParser:
     """Turn stream lines into decoded event payloads."""
 
-    def __init__(self):
-        self._data = []
+    def __init__(self) -> None:
+        self._data: list[str] = []
 
-    def feed_line(self, line: str):
+    def feed_line(self, line: str) -> dict[str, Any] | None:
         """Return the decoded event once a blank line ends it, otherwise None."""
         line = line.rstrip("\r\n")
         if not line:
@@ -44,12 +46,12 @@ def reconnect_delay(attempt: int, base: float = 5, cap: float = 300) -> float:
     return min(cap, base * 2 ** min(attempt, 10))
 
 
-def needs_refresh(event: dict) -> bool:
+def needs_refresh(event: dict[str, Any]) -> bool:
     """Whether an event means the family's data changed."""
     return event.get("type") not in (EVENT_HEARTBEAT, None)
 
 
-def completion_details(event: dict):
+def completion_details(event: dict[str, Any]) -> dict[str, Any] | None:
     """Describe a finished task from a chore.completed event, or None.
 
     A completion waiting for approval is not finished yet: the approval

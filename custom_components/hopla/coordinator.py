@@ -175,44 +175,47 @@ class HoplaCoordinator(DataUpdateCoordinator[list[HoplaTask]]):
         """Récompenses, points, jeux et défis : chaque lecture peut manquer sans gêner les autres."""
         members = self.family_members
         client = self.client
-        try:
+
+        async def rewards() -> None:
             self.rewards = await client.async_get_rewards()
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Failed to refresh rewards: %s", err)
-        if self.rewards is not None:
-            try:
+
+        async def reward_requests() -> None:
+            if self.rewards is not None:
                 self.pending_rewards = pending_rewards(await client.async_get_redemptions("pending"), members)
                 self.reward_requests.update(self.pending_rewards, entry_id)
-            except Exception as err:  # noqa: BLE001
-                _LOGGER.debug("Failed to refresh reward requests: %s", err)
-        try:
+
+        async def presets() -> None:
             self.points_presets = points_presets(await client.async_get_points_presets())
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Failed to refresh points presets: %s", err)
-        if self.points_presets is not None:
-            try:
+
+        async def points_ledger() -> None:
+            if self.points_presets is not None:
                 # Nommé comme la fenêtre d'historique des cartes : la raison, sinon la tâche ou la récompense.
                 rows = await client.async_get_points_history()
                 self.points_history = history_page(rows, members, len(rows or []), all_tasks, self.rewards)["entries"]
                 self.ledger.update(self.points_history, entry_id)
-            except Exception as err:  # noqa: BLE001
-                _LOGGER.debug("Failed to refresh the points history: %s", err)
-        try:
+
+        async def timezone() -> None:
             self.family_timezone = await client.async_get_family_timezone()
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Failed to refresh the family's time zone: %s", err)
-        try:
+
+        async def games() -> None:
             self.games_today = games_today(await client.async_get_games_today())
             with_icons(self.games_today, None)
-            self.games.update(self.games_today, entry_id, members)
+            if self.games_today is not None:
+                self.games.update(self.games_today, entry_id, members)
             self.next_change.update(self.games_today)
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Failed to refresh today's games: %s", err)
-        try:
+
+        async def challenges() -> None:
             board = await client.async_get_challenge_board()
             self.challenge_board = rated_challenges(board)
             with_icons(None, self.challenge_board)
             self.pending_challenge_results = pending_results(board, members)
             self.challenge_results.update(self.pending_challenge_results, entry_id)
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Failed to refresh the rated challenges: %s", err)
+
+        steps = {"rewards": rewards, "reward requests": reward_requests, "points presets": presets,
+                 "points history": points_ledger, "time zone": timezone, "today's games": games,
+                 "rated challenges": challenges}
+        for name, step in steps.items():
+            try:
+                await step()
+            except Exception as err:  # noqa: BLE001 - une lecture facultative ne doit rien arrêter
+                _LOGGER.debug("Failed to refresh %s: %s", name, err)

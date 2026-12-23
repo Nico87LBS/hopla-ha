@@ -32,7 +32,6 @@ class HoplaParentModeSensor(HoplaEntity, BinarySensorEntity):
     """On while parent mode is open. Cards read who the parents are from it."""
 
     _attr_translation_key = "parent_mode"
-    _attr_icon = "mdi:shield-account"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: HoplaCoordinator, config_entry: ConfigEntry, parental: ParentGuard) -> None:

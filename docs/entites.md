@@ -27,6 +27,28 @@ Pour connaître l'identifiant exact de chacune : **Outils de développement** �
 | `binary_sensor.hopla_flux_direct` | Allumé si Home Assistant reçoit les changements de Hopla en direct | Éteint, Home Assistant ne relit Hopla que toutes les 5 minutes (voir « Flux direct » plus bas) |
 | `switch.hopla_elena_a_la_maison` | Allumé si l'enfant est à la maison | Un interrupteur par enfant. Éteint, ses tâches sont en pause (voir « Enfant pas là » plus bas) |
 
+## Appareils
+
+L'intégration crée **un appareil par personne de la famille** (« Elena », « Anna »…,
+modèle « Enfant » ou « Parent ») et un appareil « Hopla » pour la famille entière.
+Chaque personne porte ses entités : son capteur de points, son interrupteur « À la
+maison » et sa liste de tâches (si l'option est cochée). On peut donc ranger la
+tablette d'Elena dans une pièce, ou cibler « tout ce qui concerne Anna » dans une
+automatisation.
+
+- Une personne ajoutée dans Hopla reçoit son appareil toute seule, à la lecture suivante.
+- Une personne retirée ou désactivée dans Hopla voit son appareil disparaître ; tu peux
+  aussi le supprimer à la main (**Supprimer l'appareil**), ce que Home Assistant refuse
+  tant que la personne est active.
+- Les capteurs de tâches sont sur l'appareil « Hopla Chores ».
+
+## Réparations
+
+Si le serveur compte des **enfants** mais qu'aucun **parent** n'est choisi dans les
+options, Home Assistant affiche dans **Paramètres › Réparations** : « N'importe qui
+peut valider et dépenser des points ». Choisis les parents (et un code pour la
+tablette) et l'avertissement disparaît. Une famille **sans enfant** n'en reçoit jamais.
+
 ## Capteur de points d'un membre
 
 `sensor.hopla_points_elena` : l'état est le nombre de points qu'Elena peut encore

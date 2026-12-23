@@ -1,4 +1,8 @@
 """Track tasks waiting for approval and announce changes as Home Assistant events."""
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from typing import Any
 
 STATUS_PENDING_APPROVAL = 3
 HISTORY_PENDING_APPROVAL = 3
@@ -7,15 +11,15 @@ EVENT_PENDING_APPROVAL = "hopla_task_pending_approval"
 EVENT_APPROVAL_RESOLVED = "hopla_task_approval_resolved"
 
 
-def member_name(members, user_id):
+def member_name(members: Iterable[Any], user_id: int | None) -> str | None:
     """Return a member's display name, or None when unknown."""
     for member in members:
         if member.user_id == user_id:
-            return member.display_name or member.username
+            return str(member.display_name or member.username)
     return None
 
 
-def slot_attributes(slots):
+def slot_attributes(slots: Iterable[dict[str, Any]] | None) -> list[dict[str, Any]]:
     """Today's slots of a task done several times a day, for its attributes."""
     return [{
         "index": slot.get("index"),
@@ -30,17 +34,17 @@ def slot_attributes(slots):
     } for slot in slots or []]
 
 
-def pending_approvals(tasks, history, members):
+def pending_approvals(tasks: Iterable[Any], history: Iterable[Any], members: Iterable[Any]) -> list[dict[str, Any]]:
     """Describe each active task waiting for approval and who completed it.
 
     The completer comes from the task's pending history entry; it is None when
     that entry is older than the history window.
     """
-    completers = {}
+    completers: dict[int, int | None] = {}
     for occurrence in history:
         if occurrence.status == HISTORY_PENDING_APPROVAL and occurrence.chore_id not in completers:
             completers[occurrence.chore_id] = occurrence.completed_by
-    pending = []
+    pending: list[dict[str, Any]] = []
     for task in tasks:
         if not task.is_active:
             continue
@@ -70,14 +74,14 @@ def pending_approvals(tasks, history, members):
     return pending
 
 
-def held_hops(tasks, history):
+def held_hops(tasks: Iterable[Any], history: Iterable[Any]) -> dict[int, int]:
     """Hops that wait for a parent, per member: {user_id: hops}.
 
     Each completion kept back (pointsHeld) is worth the points of its task,
     since nothing is credited until a parent validates the task.
     """
     points = {task.id: max(0, task.points or 0) for task in tasks}
-    held = {}
+    held: dict[int, int] = {}
     for occurrence in history:
         if not occurrence.points_held or occurrence.status != 1 or occurrence.completed_by is None:
             continue
@@ -94,11 +98,11 @@ class ApprovalTracker:
     restart does not repeat notifications for tasks that were already waiting.
     """
 
-    def __init__(self, fire):
+    def __init__(self, fire: Callable[[str, dict[str, Any]], Any]) -> None:
         self._fire = fire
-        self._known = None
+        self._known: dict[tuple[int, int | None], dict[str, Any]] | None = None
 
-    def update(self, pending, entry_id):
+    def update(self, pending: list[dict[str, Any]], entry_id: str) -> None:
         # A slot of a task done several times a day waits on its own.
         current = {(item["task_id"], item.get("slot")): item for item in pending}
         if self._known is not None:
@@ -107,7 +111,7 @@ class ApprovalTracker:
                     self._fire(EVENT_PENDING_APPROVAL, {**item, "config_entry_id": entry_id})
             for key, item in self._known.items():
                 if key not in current:
-                    resolved = {
+                    resolved: dict[str, Any] = {
                         "task_id": item["task_id"],
                         "task_name": item["task_name"],
                         "config_entry_id": entry_id,

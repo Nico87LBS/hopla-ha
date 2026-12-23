@@ -39,7 +39,7 @@ class FamilyTimezoneApiTests(unittest.IsolatedAsyncioTestCase):
                                          "async_get_family_timezone", "async_set_family_timezone")]
         future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
         module = ast.fix_missing_locations(ast.Module(body=[future, client], type_ignores=[]))
-        namespace = {"aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10, "Optional": object,
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, "aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10, "Optional": object,
                      "FAMILY_PATH": "/eapi/v1/family",
                      "_LOGGER": logging.getLogger(__name__)}
         exec(compile(module, str(source), "exec"), namespace)

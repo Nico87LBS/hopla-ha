@@ -1,5 +1,10 @@
 """Bonuses, penalties and the points ledger kept by Hopla."""
+from __future__ import annotations
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
+from typing import Any
+
+Fire = Callable[[str, dict[str, Any]], Any]
 
 EVENT_POINTS_CHANGED = "hopla_points_changed"
 EVENT_CHALLENGE_RESULT_PENDING = "hopla_challenge_result_pending"
@@ -9,15 +14,15 @@ EVENT_CHALLENGE_RESULT_RESOLVED = "hopla_challenge_result_resolved"
 RECENT_LIMIT = 10
 
 
-def member_name(members, user_id):
+def member_name(members: Iterable[Any], user_id: int | None) -> str | None:
     """Return a member's display name, or None when unknown."""
     for member in members:
         if member.user_id == user_id:
-            return member.display_name or member.username
+            return str(member.display_name or member.username)
     return None
 
 
-def ledger_entries(rows, members):
+def ledger_entries(rows: Iterable[dict[str, Any]] | None, members: Iterable[Any]) -> list[dict[str, Any]]:
     """Ledger rows from Hopla, with the member names automations want."""
     return [{
         "id": row["id"],
@@ -35,7 +40,7 @@ def ledger_entries(rows, members):
     } for row in rows or []]
 
 
-def history_page(rows, members, limit, tasks=(), rewards=()):
+def history_page(rows: list[dict[str, Any]] | None, members: Iterable[Any], limit: int, tasks: Iterable[Any] | None = (), rewards: Iterable[Any] | None = ()) -> dict[str, Any]:
     """One page of a member's ledger for the cards, newest first.
 
     `rows` holds up to one row more than `limit`, which only tells whether
@@ -51,15 +56,16 @@ def history_page(rows, members, limit, tasks=(), rewards=()):
     return {"entries": entries, "more": len(rows or []) > limit}
 
 
-def journal_page(page, members, tasks=(), rewards=()):
+def journal_page(page: dict[str, Any] | None, members: Iterable[Any], tasks: Iterable[Any] | None = (), rewards: Iterable[Any] | None = ()) -> dict[str, Any]:
     """One page of a member's journal for the cards, newest first: the ledger
     plus the tasks done for nothing and the tasks missed. `page` is what the
     server gave: its rows and the cursor `next` of the older ones, if any."""
+    page = page or {}
     names = history_page(page.get("rows"), members, len(page.get("rows") or []), tasks, rewards)["entries"]
     return {"entries": names, "more": bool(page.get("next")), "next": page.get("next")}
 
 
-def presets(rows):
+def presets(rows: Iterable[dict[str, Any]] | None) -> list[dict[str, Any]]:
     """Ready-made bonuses (points > 0) and penalties (points < 0)."""
     return [{"id": row["id"], "name": row["name"], "points": row["points"]} for row in rows or []]
 
@@ -70,11 +76,11 @@ class PointsLedgerTracker:
     Like approvals, the first refresh only records where the ledger stands.
     """
 
-    def __init__(self, fire):
+    def __init__(self, fire: Fire) -> None:
         self._fire = fire
-        self._last_id = None
+        self._last_id: int | None = None
 
-    def update(self, entries, entry_id):
+    def update(self, entries: list[dict[str, Any]], entry_id: str) -> None:
         newest = max((entry["id"] for entry in entries), default=0)
         if self._last_id is not None:
             for entry in sorted(entries, key=lambda item: item["id"]):
@@ -92,7 +98,7 @@ EVENT_CHALLENGE_WON = "hopla_challenge_won"
 EVENT_GOAL_REACHED = "hopla_goal_reached"
 
 
-def _rank(item):
+def _rank(item: dict[str, Any]) -> dict[str, Any]:
     rank = item.get("rank") or {}
     following = item.get("next")
     return {
@@ -110,7 +116,7 @@ def _rank(item):
     }
 
 
-def chrono_attributes(flash):
+def chrono_attributes(flash: Any) -> dict[str, Any] | None:
     """The speed bonus open on a task, for its sensor: extra points until ends_at.
 
     live_id is set when a parent started it on the spot, None for the task's own.
@@ -120,7 +126,7 @@ def chrono_attributes(flash):
     return {"points": flash.get("points", 0), "ends_at": flash["endsAt"], "live_id": flash.get("liveId") or None}
 
 
-def _quest(quest):
+def _quest(quest: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": quest["id"],
         "name": quest["name"],
@@ -135,7 +141,7 @@ def _quest(quest):
     }
 
 
-def _challenge(challenge):
+def _challenge(challenge: dict[str, Any]) -> dict[str, Any]:
     shared = challenge.get("shared", False)
     winners = challenge.get("winners") or []
     return {
@@ -162,7 +168,7 @@ def _challenge(challenge):
     }
 
 
-def _next_step(item):
+def _next_step(item: dict[str, Any]) -> dict[str, Any] | None:
     """The step after the ones to do now, by name, from the child's run of
     the routine; None without a run or after the last step."""
     run = item.get("occurrence") or {}
@@ -175,7 +181,7 @@ def _next_step(item):
     return None
 
 
-def _steps(item):
+def _steps(item: dict[str, Any]) -> list[dict[str, Any]]:
     """The steps of the child's run of the routine: which moment of its task
     each one is about, whether it was missed, and its status (a step the run
     left out is "not_applicable")."""
@@ -192,7 +198,7 @@ def _steps(item):
     } for step in sorted(run.get("items") or [], key=lambda step: step.get("position", 0))]
 
 
-def _routine(routine):
+def _routine(routine: dict[str, Any]) -> dict[str, Any]:
     """A routine, its tasks (each child's copy included) and where each
     member stands today: the steps to do now, until when, what comes next,
     and the steps missed. A routine with hours says where it stands today
@@ -226,7 +232,7 @@ def _routine(routine):
     }
 
 
-def _project(project):
+def _project(project: dict[str, Any]) -> dict[str, Any]:
     """A project under way: how far it got, its deadline, and each task with
     whether it is done or still waits for others."""
     return {
@@ -248,7 +254,7 @@ def _project(project):
     }
 
 
-def games_today(data):
+def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
     """Today's games from Hopla, in the shape the sensors and events use."""
     if not data:
         return None
@@ -309,14 +315,19 @@ class NextChangeRefresh:
     schedule(when, action) runs action at when and returns a cancel callback.
     """
 
-    def __init__(self, schedule, refresh, now=lambda: datetime.now(timezone.utc)):
+    def __init__(
+        self,
+        schedule: Callable[[datetime, Callable[..., Any]], Callable[[], None]],
+        refresh: Callable[[], Any],
+        now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    ) -> None:
         self._schedule = schedule
         self._refresh = refresh
         self._now = now
-        self._when = None
-        self._cancel = None
+        self._when: datetime | None = None
+        self._cancel: Callable[[], None] | None = None
 
-    def update(self, today):
+    def update(self, today: dict[str, Any] | None) -> None:
         today = today or {}
         # A routine with hours opens and closes on its own: its window (coming,
         # open, over) is only right after a refresh at those hours.
@@ -334,19 +345,19 @@ class NextChangeRefresh:
             # A second late, so Hopla's clock is past the change too.
             self._cancel = self._schedule(when + timedelta(seconds=1), self._fire)
 
-    def _fire(self, *_args):
+    def _fire(self, *_args: Any) -> None:
         self._cancel = None
         self._when = None
         self._refresh()
 
-    def cancel(self):
+    def cancel(self) -> None:
         if self._cancel:
             self._cancel()
         self._cancel = None
         self._when = None
 
 
-def _parse_time(value):
+def _parse_time(value: Any) -> datetime | None:
     if not value:
         return None
     try:
@@ -365,17 +376,17 @@ class GamesTracker:
     Like the other trackers, the first refresh only records the current state.
     """
 
-    def __init__(self, fire):
+    def __init__(self, fire: Fire) -> None:
         self._fire = fire
         self._seen = False
-        self._surprise = None
-        self._period = None
-        self._levels = {}
-        self._quests = set()
-        self._wins = set()
-        self._goals = set()
+        self._surprise: Any = None
+        self._period: Any = None
+        self._levels: dict[Any, Any] = {}
+        self._quests: set[Any] = set()
+        self._wins: set[Any] = set()
+        self._goals: set[Any] = set()
 
-    def update(self, today, entry_id, members=()):
+    def update(self, today: dict[str, Any], entry_id: str, members: Iterable[Any] = ()) -> None:
         today = today or {}
         surprise = today.get("surprise")
         period = today.get("bonus_period")
@@ -389,13 +400,13 @@ class GamesTracker:
         wins = {(c["id"], user_id) for c in challenges if not c["shared"] for user_id in c["winners"]}
         goals = {c["id"] for c in challenges if c["shared"] and c["done"]}
 
-        def fire(event, data, user_id=None):
+        def fire(event: str, data: dict[str, Any], user_id: int | None = None) -> None:
             extra = {"user_id": user_id, "user_name": member_name(members, user_id)} if user_id is not None else {}
             self._fire(event, {**data, **extra, "config_entry_id": entry_id})
 
         if self._seen:
             if surprise_key and surprise_key != self._surprise:
-                fire(EVENT_SURPRISE_TASK, surprise)
+                fire(EVENT_SURPRISE_TASK, surprise or {})
             if self._period and (not period or period["id"] != self._period["id"]):
                 fire(EVENT_BONUS_PERIOD_ENDED, self._period)
             if period and (not self._period or period["id"] != self._period["id"]):
@@ -424,14 +435,14 @@ class GamesTracker:
         self._goals |= goals
 
 
-def _result_text(challenge, result):
+def _result_text(challenge: dict[str, Any], result: dict[str, Any]) -> str:
     """What a result says: the name of its level, or its number with the unit."""
     goal = challenge.get("goal") or {}
     if goal.get("type") == "levels":
         for level in challenge.get("levels") or []:
             if level.get("key") == result.get("levelKey"):
-                return level.get("name") or result.get("levelKey")
-        return result.get("levelKey") or ""
+                return str(level.get("name") or result.get("levelKey") or "")
+        return str(result.get("levelKey") or "")
     value = result.get("value")
     if value is None:
         return ""
@@ -439,7 +450,7 @@ def _result_text(challenge, result):
     return " ".join(str(part) for part in (number, goal.get("unit")) if part)
 
 
-def _rated_member(challenge, member):
+def _rated_member(challenge: dict[str, Any], member: dict[str, Any]) -> dict[str, Any]:
     """Where a member stands in a rated challenge: the level or number reached,
     and whether they wait for a parent (pending) or reached the goal (done)."""
     results = member.get("results") or []
@@ -470,7 +481,7 @@ def _rated_member(challenge, member):
     }
 
 
-def rated_challenges(board):
+def rated_challenges(board: dict[str, Any] | None) -> list[dict[str, Any]]:
     """The rated challenges running now, as the sensors and the card use them."""
     challenges = []
     for challenge in (board or {}).get("challenges") or []:
@@ -494,7 +505,7 @@ def rated_challenges(board):
     return challenges
 
 
-def pending_results(board, members):
+def pending_results(board: dict[str, Any] | None, members: Iterable[Any]) -> list[dict[str, Any]]:
     """The results a parent has to look at, with the child's name and what they said."""
     by_id = {c["id"]: c for c in (board or {}).get("challenges") or []}
     pending = []
@@ -518,11 +529,11 @@ class ChallengeResultTracker:
     notify again.
     """
 
-    def __init__(self, fire):
+    def __init__(self, fire: Fire) -> None:
         self._fire = fire
-        self._known = None
+        self._known: dict[Any, dict[str, Any]] | None = None
 
-    def update(self, pending, entry_id):
+    def update(self, pending: list[dict[str, Any]], entry_id: str) -> None:
         current = {item["result_id"]: item for item in pending}
         if self._known is not None:
             for key, item in current.items():

@@ -6,12 +6,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .const import PARENT_ROLES
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
-from .entity import HoplaEntity
+from .entity import HoplaMemberEntity
 from .model import HoplaMember
 
-PARENT_ROLES = ("admin", "manager")
 PARALLEL_UPDATES = 1
 
 
@@ -37,22 +37,15 @@ async def async_setup_entry(
     config_entry.async_on_unload(coordinator.async_add_listener(_add_new_switches))
 
 
-class HoplaHomeSwitch(HoplaEntity, SwitchEntity):
+class HoplaHomeSwitch(HoplaMemberEntity, SwitchEntity):
     """On while the child is home. Turned off, her tasks, streak and quests wait for her."""
 
     _attr_translation_key = "member_home"
 
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, member: HoplaMember) -> None:
-        super().__init__(coordinator)
+        super().__init__(coordinator, member)
         self._config_entry = config_entry
-        self.user_id = member.user_id
         self._attr_unique_id = f"hopla_home_{config_entry.entry_id}_{member.user_id}"
-        self._attr_translation_placeholders = {"name": member.display_name or member.username}
-
-    @property
-    def _member(self) -> HoplaMember | None:
-        members = self.coordinator.family_members
-        return next((m for m in members if m.user_id == self.user_id), None)
 
     @property
     def available(self) -> bool:
@@ -62,10 +55,6 @@ class HoplaHomeSwitch(HoplaEntity, SwitchEntity):
     def is_on(self) -> bool | None:
         member = self._member
         return None if member is None else not member.away
-
-    @property
-    def icon(self) -> str:
-        return "mdi:home-account" if self.is_on is not False else "mdi:bag-suitcase"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
