@@ -25,6 +25,7 @@ STORE_KEY = "hopla_blueprints"
 INSTALLED = "installed"
 UPDATED = "updated"
 KEPT = "kept"
+REMOVED = "removed"
 UNCHANGED = "unchanged"
 
 
@@ -37,7 +38,8 @@ def sync_blueprints(config_dir: Path, known: dict[str, str], overwrite: bool = F
 
     `known` dit, par fichier, l'empreinte de la dernière version posée par Hopla.
     Rend le résultat par fichier (installed, updated, kept, unchanged) et les
-    nouvelles empreintes. Un fichier modifié à la main reste (« kept »), sauf `overwrite`.
+    nouvelles empreintes. Un fichier modifié à la main reste (« kept »), sauf `overwrite` ; un fichier
+    que l'utilisateur a supprimé n'est pas reposé (« removed »), sauf `overwrite`.
     """
     target = config_dir / "blueprints" / "automation" / "hopla"
     target.mkdir(parents=True, exist_ok=True)
@@ -47,6 +49,10 @@ def sync_blueprints(config_dir: Path, known: dict[str, str], overwrite: bool = F
         destination = target / source.name
         shipped = _digest(source)
         if not destination.exists():
+            if source.name in known and not overwrite:
+                # Posé autrefois puis supprimé par l'utilisateur : il ne revient pas à chaque démarrage.
+                result[source.name] = REMOVED
+                continue
             outcome = INSTALLED
         elif _digest(destination) == shipped:
             digests[source.name] = shipped

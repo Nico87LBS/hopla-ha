@@ -37,6 +37,17 @@ def test_sync_installs_updates_keeps_and_overwrites(tmp_path: Path) -> None:
     assert result[NAMES[0]] == blueprints.UPDATED and "blueprint:" in mine.read_text()
 
 
+def test_a_blueprint_the_user_deleted_does_not_come_back(tmp_path: Path) -> None:
+    _, digests = blueprints.sync_blueprints(tmp_path, {})
+    target = tmp_path / "blueprints/automation/hopla"
+    (target / NAMES[0]).unlink()
+    result, digests = blueprints.sync_blueprints(tmp_path, digests)
+    assert result[NAMES[0]] == blueprints.REMOVED and not (target / NAMES[0]).exists()
+    assert NAMES[0] in digests  # on se souvient qu'il a été posé
+    result, _ = blueprints.sync_blueprints(tmp_path, digests, overwrite=True)
+    assert result[NAMES[0]] == blueprints.INSTALLED and (target / NAMES[0]).exists()
+
+
 def test_an_untouched_old_version_is_updated(tmp_path: Path) -> None:
     target = tmp_path / "blueprints/automation/hopla"
     target.mkdir(parents=True)
