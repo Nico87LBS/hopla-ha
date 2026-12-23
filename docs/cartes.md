@@ -167,7 +167,7 @@ rewards_open: true
 show_approval: false   # boutons Valider et Refuser, pour les parents
 allow_redeem: false    # échanger des récompenses depuis la carte (deux touches)
 show_bonus: true       # les bonus et pénalités, pour les parents
-show_goals: true       # les quêtes et les défis
+show_goals: true       # les quêtes, les défis, l'objectif de la tribu et les badges
 ```
 
 Chaque partie peut être masquée : la même carte peut n'afficher que les
@@ -235,7 +235,7 @@ Aucune option n'est obligatoire : `type: custom:hopla-family-card` suffit. Un
 | `show_approval` | oui/non | `false` | Boutons Valider et Refuser (et la grille des créneaux) pour les parents |
 | `allow_redeem` | oui/non | `false` | Échanger une récompense depuis la carte (deux touches) |
 | `show_bonus` | oui/non | `true` | Les boutons Bonus et Pénalité, pour les parents |
-| `show_goals` | oui/non | `true` | Les quêtes et les défis |
+| `show_goals` | oui/non | `true` | Les quêtes, les défis, l'objectif de la tribu (la jauge commune) et les badges |
 
 Une valeur inconnue pour `due` ou une liste qui n'est pas une liste (`members`,
 `labels`) affiche une erreur claire à la place de la carte.
@@ -406,3 +406,22 @@ que la version de l'intégration qui embarque la copie est installée.
 La carte des tâches d'un membre définit les mêmes variables que la carte famille.
 
 Les cartes reprennent la palette de l'interface web de Hopla : violet `#5B4FE0` pour les actions, vert `#23934F` pour ce qui est fait ou gagné, rouge `#B42318` pour les retraits et les retards graves, carotte `#E8590C` pour les jeux et les moments dépassés, or `#F5B400` pour les hops. Elles sont définies une seule fois, au début de la feuille de style de la carte famille (`--hp-violet`, `--hp-green`, `--hp-red`, `--hp-carrot`, `--hp-gold`, avec une variante `-text` plus foncée pour le texte). Pour ajouter une couleur à la carte, réutilise ces variables plutôt qu'une nouvelle valeur.
+
+## L'objectif de la tribu et les badges
+
+Avec `show_goals`, la carte famille montre sous la période bonus la **jauge
+commune** réglée dans Hopla (Gérer › Missions › Objectif commun) : la valeur de
+la semaine ou du mois, ce qu'il reste avant la prochaine récompense et les
+paliers déjà gagnés. Dans une famille réglée « adultes seulement » (Gérer ›
+Famille › Réglages › Type de foyer), le titre devient « Le foyer ». Sans objectif
+actif, rien ne s'affiche.
+
+Plus bas, après les quêtes, une ligne par personne montre ses trois derniers
+badges (en couleur), combien elle en a (« 7 / 15 ») et une pastille verte quand
+il y en a de nouveaux. Les badges viennent de Hopla (série, tâches faites,
+chapitres d'Apprendre) ou ont été donnés par un parent.
+
+Les mêmes informations sont dans les attributs du capteur des jeux
+(`tribe`, `household`) et de chaque capteur de points (`badges`), et deux
+événements permettent de réagir : [`hopla_badge_earned` et
+`hopla_tribe_tier_reached`](evenements.md#événements-pour-les-automatisations).

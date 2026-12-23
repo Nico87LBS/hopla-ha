@@ -35,6 +35,8 @@ toute seule, en attendant un peu plus après chaque échec (jusqu'à 5 minutes).
 | `hopla_challenge_won` | Un membre gagne un défi chacun pour soi | `user_id`, `user_name`, `name`, `reward`, `reward_text` |
 | `hopla_challenge_result_pending` / `hopla_challenge_result_resolved` | Un enfant donne le résultat d'un défi noté et il attend un parent ; puis un parent le valide ou le refuse (dans Hopla, sur la carte ou depuis la notification) | `result_id`, `challenge_name`, `user_id`, `user_name`, `text` (le niveau ou le nombre) |
 | `hopla_goal_reached` | La famille atteint un défi commun | `name`, `total`, `target`, `reward_text`, `member_names` |
+| `hopla_badge_earned` | Un membre gagne un badge (série, tâches faites, chapitres d'Apprendre, ou badge donné par un parent) | `user_id`, `user_name`, `code` (`auto.streak_7`, `custom.3`…), `icon`, `color`, `metric` et `threshold` (badge de Hopla) ou `name` (badge de parent) |
+| `hopla_tribe_tier_reached` | La jauge commune de la semaine ou du mois atteint un palier | `target`, `reward` (ce que tous gagnent), `value`, `kind` (`points` ou `tasks`), `period` (`week` ou `month`), `household` (`family` ou `adults`) |
 | `hopla_task_reminder` | À chaque rappel réglé sur une tâche dans Hopla | voir ci-dessous |
 | `hopla_routine_reminder` | À chaque rappel réglé sur une routine dans Hopla (avant, pile ou après son ouverture ou sa fin, ou à une heure fixe) | `routine_id`, `routine_name`, `member_names`, `ref`, `kind`, `offset_minutes`, `reminder_at` : voir [`hopla_routine_reminder`](#hopla_routine_reminder-les-rappels-dune-routine) |
 | `hopla_chrono_started` | Un bonus chrono commence : un parent le lance, ou l'heure prévue d'une tâche qui a le sien arrive | `task_id`, `task_name`, `points` (en plus), `task_points`, `ends_at`, `minutes_left`, `launched` (lancé par un parent), `assigned_to_name`, `assignee_ids`, `assignee_names` |
@@ -184,6 +186,34 @@ actions:
       message: >-
         Nouveau rang : {{ trigger.event.data.name }}
         {% if trigger.event.data.new_star %}(et une étoile de plus !){% endif %}
+```
+
+Annoncer un palier de l'objectif de la tribu et ce que tous ont gagné :
+
+```yaml
+alias: Hopla - palier de la tribu
+triggers:
+  - trigger: event
+    event_type: hopla_tribe_tier_reached
+actions:
+  - action: notify.mobile_app_ton_telephone
+    data:
+      title: "Palier atteint : {{ trigger.event.data.target }}"
+      message: "{{ trigger.event.data.reward or 'Bravo à tous !' }}"
+```
+
+Féliciter un enfant qui gagne un badge :
+
+```yaml
+alias: Hopla - nouveau badge
+triggers:
+  - trigger: event
+    event_type: hopla_badge_earned
+actions:
+  - action: notify.mobile_app_ton_telephone
+    data:
+      title: "Bravo {{ trigger.event.data.user_name }} !"
+      message: "Nouveau badge : {{ trigger.event.data.name or trigger.event.data.code }}"
 ```
 
 Allumer une lumière quand la famille atteint un défi commun :

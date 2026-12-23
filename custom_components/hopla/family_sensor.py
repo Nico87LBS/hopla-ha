@@ -178,6 +178,7 @@ class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
             "rank_round_points": rank.get("round_points", rank["earned"]),
             "next_star_points": rank.get("star_at"),
             "quests": (today or {}).get("quests", {}).get(user_id, []),
+            "badges": (today or {}).get("badges", {}).get(user_id),
         }
 
 
@@ -316,5 +317,7 @@ class HoplaGamesSensor(_FamilySensor):
             "family_currency": today.get("currency", "hops"),
             "routines": today.get("routines", []),
             "projects": today.get("projects", []),
+            "tribe": today.get("tribe"),
+            "household": today.get("household", "family"),
             "config_entry_id": self._config_entry.entry_id,
         }
