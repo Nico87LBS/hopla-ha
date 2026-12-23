@@ -361,6 +361,7 @@ class HoplaUserTodoCard extends HTMLElement {
     const focusedField = this.shadowRoot.activeElement?.dataset.field;
     this.shadowRoot.activeElement?.blur();
     this.shadowRoot.innerHTML = `<style>
+      :host { --hp-violet: #5B4FE0; --hp-green: #23934F; --hp-green-text: #1D6B3B; --hp-carrot: #E8590C; --hp-carrot-text: #B4470F; }
       ha-card { padding: 12px; } h2 { margin: 0 0 8px; font-size: 20px; font-weight: 500; }
       .row { position:relative; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
       .row.has-labels { padding:8px 0; }
@@ -369,7 +370,7 @@ class HoplaUserTodoCard extends HTMLElement {
       ha-card[data-labels="true"] { margin-block:4px; }
       .completed .name { text-decoration:line-through; color:var(--secondary-text-color); }
       .history-heading { font-size:14px; font-weight:500; color:var(--secondary-text-color); margin:16px 0 6px; border-top:1px solid var(--divider-color); padding-top:12px; }
-      .history-check { color:var(--success-color, #43a047); width:44px; flex-shrink:0; }
+      .history-check { color:var(--success-color, var(--hp-green)); width:44px; flex-shrink:0; }
       .history-row { padding:6px 0; }
       .actions { display:flex; align-items:center; gap:4px; flex-shrink:0; }
       .task { flex: 1; min-width: 0; } .name { overflow-wrap: anywhere; } .due { color: var(--secondary-text-color); font-size: 12px; margin-top: 2px; }
@@ -377,14 +378,14 @@ class HoplaUserTodoCard extends HTMLElement {
       .due { display:flex; align-items:center; gap:4px; }
       .task-points { display:inline-flex; align-items:center; gap:3px; flex-shrink:0; padding:0 5px; border-radius:10px; background:var(--secondary-background-color); color:var(--secondary-text-color); font-size:11px; line-height:18px; }
       .task-points ha-icon { --mdc-icon-size:12px; }
-      .task-chrono { display:inline-flex; align-items:center; gap:3px; flex-shrink:0; padding:0 6px; border-radius:10px; background:rgba(91,79,224,.13); color:#5b4fe0; font-size:11px; font-weight:700; line-height:18px; white-space:nowrap; }
+      .task-chrono { display:inline-flex; align-items:center; gap:3px; flex-shrink:0; padding:0 6px; border-radius:10px; background:rgba(91,79,224,.13); color:var(--hp-violet); font-size:11px; font-weight:700; line-height:18px; white-space:nowrap; }
       .task-chrono ha-icon { --mdc-icon-size:12px; }
       .task-deadline { display:inline-flex; align-items:center; gap:3px; flex-shrink:0; padding:0 6px; border-radius:10px; background:rgba(127,127,127,.12); color:var(--secondary-text-color); font-size:11px; font-weight:700; line-height:18px; white-space:nowrap; }
-      .task-deadline.late { background:rgba(255,122,47,.16); color:#b4470f; }
+      .task-deadline.late { background:rgba(255,122,47,.16); color:var(--hp-carrot-text); }
       .task-deadline ha-icon { --mdc-icon-size:12px; }
       .task-mode { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:600; line-height:16px; } .task-mode ha-icon { --mdc-icon-size:14px; }
-      .task-routine { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:700; line-height:16px; color:#1f8a4c; } .task-routine ha-icon { --mdc-icon-size:14px; }
-      .task-mode.each { color:#3b6fd8; } .task-mode.first { color:#e8590c; } .task-mode.one { color:var(--secondary-text-color); }
+      .task-routine { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:700; line-height:16px; color:var(--hp-green-text); } .task-routine ha-icon { --mdc-icon-size:14px; }
+      .task-mode.each { color:#3b6fd8; } .task-mode.first { color:var(--hp-carrot); } .task-mode.one { color:var(--secondary-text-color); }
       .task-recurrence { display:flex; align-items:center; gap:4px; color:var(--secondary-text-color); font-size:12px; line-height:16px; }
       .task-recurrence ha-icon { --mdc-icon-size:14px; flex-shrink:0; }
       .due .recurring, .due .due-clock { --mdc-icon-size:14px; flex-shrink:0; }
