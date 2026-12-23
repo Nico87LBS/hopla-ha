@@ -1,4 +1,5 @@
-"""Hopla binary sensors: parent mode, and whether the live update stream is connected."""
+"""Hopla binary sensors: parent mode, live stream, school day and day off."""
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
@@ -7,6 +8,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .agenda import day_on
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
 from .entity import HoplaEntity
@@ -25,6 +27,8 @@ async def async_setup_entry(
     async_add_entities([
         HoplaParentModeSensor(config.coordinator, config_entry, config.parental),
         HoplaLiveStreamSensor(config.coordinator, config_entry),
+        HoplaSchoolDaySensor(config.coordinator, config_entry),
+        HoplaDayOffSensor(config.coordinator, config_entry),
     ])
 
 
@@ -82,3 +86,59 @@ class HoplaLiveStreamSensor(HoplaEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         return self.coordinator.live_connected
+
+
+class _HoplaAgendaSensor(HoplaEntity, BinarySensorEntity):
+    """Un état du jour dans l'agenda de la famille ; indisponible si le serveur n'a pas d'agenda."""
+
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: ConfigEntry, key: str) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"hopla_{key}_{config_entry.entry_id}"
+
+    def _day(self, offset: int = 0) -> dict[str, Any] | None:
+        today = datetime.now(self.coordinator.family_tz()).date()
+        return day_on(self.coordinator.agenda_days, today + timedelta(days=offset))
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.agenda_available and self._day() is not None
+
+
+class HoplaSchoolDaySensor(_HoplaAgendaSensor):
+    """On when today is a school day of the family (not a holiday, nor a public holiday)."""
+
+    _attr_translation_key = "school_day"
+
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: ConfigEntry) -> None:
+        super().__init__(coordinator, config_entry, "school_day")
+
+    @property
+    def is_on(self) -> bool | None:
+        day = self._day()
+        return None if day is None else bool(day.get("school"))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        tomorrow = self._day(1)
+        return {"tomorrow_school_day": None if tomorrow is None else bool(tomorrow.get("school"))}
+
+
+class HoplaDayOffSensor(_HoplaAgendaSensor):
+    """On during a school holiday or on a public holiday; its attributes name which."""
+
+    _attr_translation_key = "day_off"
+
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: ConfigEntry) -> None:
+        super().__init__(coordinator, config_entry, "day_off")
+
+    @property
+    def is_on(self) -> bool | None:
+        day = self._day()
+        return None if day is None else bool(day.get("holiday") or day.get("public"))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        day = self._day() or {}
+        tomorrow = self._day(1) or {}
+        return {"holiday": day.get("holiday") or None, "public_holiday": day.get("public") or None,
+                "tomorrow_day_off": bool(tomorrow.get("holiday") or tomorrow.get("public"))}

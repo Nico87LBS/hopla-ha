@@ -77,6 +77,8 @@ class HoplaCoordinator(DataUpdateCoordinator[list[HoplaTask]]):
         self.points_history: list[dict[str, Any]] = []
         self.games_today: dict[str, Any] | None = None
         self.challenge_board: list[dict[str, Any]] = []
+        self.agenda_days: list[dict[str, Any]] = []
+        self.agenda_available = False
         self.pending_challenge_results: list[dict[str, Any]] = []
         self.family_timezone: dict[str, Any] | None = None
         self.all_tasks: list[HoplaTask] = []
@@ -211,7 +213,13 @@ class HoplaCoordinator(DataUpdateCoordinator[list[HoplaTask]]):
             self.pending_challenge_results = pending_results(board, members)
             self.challenge_results.update(self.pending_challenge_results, entry_id)
 
-        steps = {"rewards": rewards, "reward requests": reward_requests, "points presets": presets,
+        async def agenda() -> None:
+            today = datetime.now(self.family_tz()).date()
+            days = await client.async_get_agenda_week(today.isoformat())
+            self.agenda_available = days is not None
+            self.agenda_days = days or []
+
+        steps = {"rewards": rewards, "agenda": agenda, "reward requests": reward_requests, "points presets": presets,
                  "points history": points_ledger, "time zone": timezone, "today's games": games,
                  "rated challenges": challenges}
         for name, step in steps.items():

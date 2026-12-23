@@ -161,10 +161,10 @@ async def test_calendar_entities(hass: HomeAssistant, mock_config_entry: Any, mo
         HoplaChoreHistory.from_json({"id": 9, "choreId": 1, "status": 1, "performedAt": now.isoformat()})]
     await setup_entry(hass, mock_config_entry)
     states = {s.name: s for s in hass.states.async_all("calendar")}
-    assert len(states) == 2
+    assert len(states) == 3
     start = (now - timedelta(days=1)).isoformat()
     end = (now + timedelta(days=2)).isoformat()
-    for entity_id in [s.entity_id for s in states.values()]:
+    for entity_id in [s.entity_id for s in states.values() if "agenda" not in s.entity_id]:
         response = await hass.services.async_call(
             "calendar", "get_events", {"entity_id": entity_id, "start_date_time": start, "end_date_time": end},
             blocking=True, return_response=True)

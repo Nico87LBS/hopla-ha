@@ -9,6 +9,7 @@ maintient le dépôt.
 | Page | Contenu |
 | --- | --- |
 | [installation.md](installation.md) | Prérequis, création du jeton, HACS, premier réglage, mise à jour |
+| [fonctions.md](fonctions.md) | Les fonctions de Hopla face à ce que Home Assistant en montre |
 | [reglages.md](reglages.md) | Tous les réglages de l'intégration (parents, code, minutes d'annonce, briefing…) |
 | [cartes.md](cartes.md) | La carte famille et la carte des tâches : toutes les options YAML, avec exemples |
 | [tablette.md](tablette.md) | Compte « Tablette », mode parent, code, fuseau |
@@ -20,7 +21,7 @@ maintient le dépôt.
 | [entites.md](entites.md) | Les entités, tous leurs attributs, modèles d'exemple, « enfant pas là » |
 | [evenements.md](evenements.md) | Tous les événements avec tous leurs champs, et des exemples |
 | [services.md](services.md) | Tous les services avec leurs champs et des exemples |
-| [blueprints.md](blueprints.md) | Les quatre blueprints et leurs champs |
+| [blueprints.md](blueprints.md) | Les blueprints et leurs champs |
 | [automatisations.md](automatisations.md) | Recettes prêtes à copier |
 | [annonces-vocales-sonos.md](annonces-vocales-sonos.md) | Annonces à voix haute sur une enceinte (Sonos et Music Assistant) |
 

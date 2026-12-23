@@ -71,6 +71,10 @@
           "briefing_time": "Heure à laquelle Hopla envoie l'événement hopla_daily_briefing avec les tâches du jour sans heure (ex. 07:30). Laisse vide pour ne pas l'envoyer.",
           "briefing_members": "Coche une ou plusieurs personnes, et/ou « Tâches sans personne ». Laisse tout décoché pour lister tout le monde."
         }
+      },
+      "people": {
+        "title": "Comptes de la famille",
+        "description": "Relie chaque personne à un compte Home Assistant (facultatif). Sur son téléphone, ses actions sont alors faites pour elle, et un compte relié à un parent de Hopla compte comme parent. Laisse une personne vide pour ne relier personne."
       }
     },
     "error": {
@@ -84,6 +88,12 @@
       },
       "live_stream": {
         "name": "Flux direct"
+      },
+      "school_day": {
+        "name": "Jour d'école"
+      },
+      "day_off": {
+        "name": "Jour de congé"
       }
     },
     "sensor": {
@@ -120,6 +130,9 @@
       },
       "activity": {
         "name": "Historique"
+      },
+      "agenda": {
+        "name": "Agenda de la famille"
       }
     },
     "switch": {
@@ -657,6 +670,42 @@
         "overwrite": {
           "name": "Remplacer mes modifications",
           "description": "Remplace aussi les blueprints modifiés à la main"
+        },
+        "config_entry_id": {
+          "name": "Intégration Hopla",
+          "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"
+        }
+      }
+    },
+    "validate_points": {
+      "name": "Valider les hops",
+      "description": "Confirme ou corrige les hops qu'un enfant a choisis pour une tâche qu'il a créée, ce qui lève l'attente. Réservé aux parents.",
+      "fields": {
+        "task_id": {
+          "name": "Task",
+          "description": "Identifiant Hopla de la tâche"
+        },
+        "points": {
+          "name": "Hops",
+          "description": "Les hops à donner (le choix de l'enfant si vide)"
+        },
+        "flash_points": {
+          "name": "Hops du bonus chrono",
+          "description": "Les hops en plus du bonus chrono (le choix de l'enfant si vide)"
+        },
+        "config_entry_id": {
+          "name": "Intégration Hopla",
+          "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"
+        }
+      }
+    },
+    "undo_task": {
+      "name": "Annuler une réalisation",
+      "description": "Annule la dernière réalisation d'une tâche : ses hops sont repris. Réservé aux parents.",
+      "fields": {
+        "task_id": {
+          "name": "Tâche",
+          "description": "Identifiant Hopla de la tâche"
         },
         "config_entry_id": {
           "name": "Intégration Hopla",

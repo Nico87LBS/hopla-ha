@@ -19,6 +19,7 @@ from .blueprints import async_install_blueprints
 from .const import DOMAIN
 from .data import HoplaConfigEntry, HoplaData
 from .games import journal_page
+from .people import member_for_user
 from .parental import PARENT_MODE_DURATION, ParentModeError
 
 _LOGGER = logging.getLogger(__name__)
@@ -51,6 +52,8 @@ SERVICE_SUBMIT_CHALLENGE_RESULT = "submit_challenge_result"
 SERVICE_APPROVE_CHALLENGE_RESULT = "approve_challenge_result"
 SERVICE_REJECT_CHALLENGE_RESULT = "reject_challenge_result"
 SERVICE_INSTALL_BLUEPRINTS = "install_blueprints"
+SERVICE_VALIDATE_POINTS = "validate_points"
+SERVICE_UNDO_TASK = "undo_task"
 SERVICES = [SERVICE_COMPLETE_TASK, SERVICE_CREATE_TASK, SERVICE_UPDATE_TASK, SERVICE_DELETE_TASK, SERVICE_SKIP_TASK,
             SERVICE_COMPLETE_ASSIGNED_TASK, SERVICE_POSTPONE_TASK, SERVICE_APPROVE_TASK, SERVICE_REJECT_TASK,
             SERVICE_REDEEM_REWARD, SERVICE_APPROVE_REWARD, SERVICE_REJECT_REWARD,
@@ -161,6 +164,20 @@ LOCK_PARENT_MODE_SCHEMA = vol.Schema({
     vol.Optional("config_entry_id"): cv.string,
 })
 
+MAX_ADJUSTMENT = 1000
+
+UNDO_TASK_SCHEMA = vol.Schema({
+    vol.Required("task_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    vol.Optional("config_entry_id"): cv.string,
+})
+
+VALIDATE_POINTS_SCHEMA = vol.Schema({
+    vol.Required("task_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    vol.Optional("points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_ADJUSTMENT)),
+    vol.Optional("flash_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_ADJUSTMENT)),
+    vol.Optional("config_entry_id"): cv.string,
+})
+
 INSTALL_BLUEPRINTS_SCHEMA = vol.Schema({
     vol.Optional("overwrite", default=False): cv.boolean,
     vol.Optional("config_entry_id"): cv.string,
@@ -171,7 +188,6 @@ SET_FAMILY_TIMEZONE_SCHEMA = vol.Schema({
     vol.Optional("config_entry_id"): cv.string,
 })
 
-MAX_ADJUSTMENT = 1000
 
 # Either an amount (positive for a bonus, negative for a penalty) or a preset.
 ADJUST_POINTS_SCHEMA = vol.All(vol.Schema({
@@ -267,6 +283,12 @@ def _get_entry(hass: HomeAssistant, selector: str | None = None) -> HoplaConfigE
     return entry
 
 
+def _caller_member_id(entry: HoplaConfigEntry, call: ServiceCall) -> int | None:
+    """La personne de Hopla reliée au compte qui appelle l'action, s'il y en a une."""
+    member = member_for_user(entry.data, entry.runtime_data.family_members, call.context.user_id)
+    return None if member is None else int(member.user_id)
+
+
 def _get_config(hass: HomeAssistant, call: ServiceCall) -> HoplaData:
     return _get_entry(hass, call.data.get("config_entry_id")).runtime_data
 
@@ -291,10 +313,11 @@ async def async_complete_task_service(hass: HomeAssistant, call: ServiceCall) ->
     the response says so with pending_approval.
     """
     task_id = call.data["task_id"]
-    completed_by = call.data.get("completed_by")
     config_entry_id = call.data.get("config_entry_id")
-    
+
     entry = _get_entry(hass, config_entry_id)
+    # Sur son téléphone, une personne reliée à son compte n'a pas à se nommer.
+    completed_by = call.data.get("completed_by") or _caller_member_id(entry, call)
 
     # Get API client and coordinator
     config = entry.runtime_data
@@ -367,11 +390,12 @@ async def async_redeem_reward_service(hass: HomeAssistant, call: ServiceCall) ->
     From a parent it is approved at once. From anyone else, such as the family
     tablet, it becomes a request that a parent approves.
     """
-    config = _get_config(hass, call)
+    entry = _get_entry(hass, call.data.get("config_entry_id"))
+    config = entry.runtime_data
     request = not config.parental.is_parent(call.context.user_id)
     async with _acting(config):
         redemption = await config.client.async_redeem_reward(
-            call.data["reward_id"], call.data.get("user_id"), request=request)
+            call.data["reward_id"], call.data.get("user_id") or _caller_member_id(entry, call), request=request)
     return {"redemption_id": redemption.id, "approved": redemption.status == 1,
             "pending": redemption.status == 0, "points_cost": redemption.points_cost}
 
@@ -611,8 +635,9 @@ async def async_task_row_action(hass: HomeAssistant, call: ServiceCall, *, compl
         if complete:
             # None leaves attribution to Hopla's authenticated API token owner.
             completed_by = task.assigned_to
-            if task.together and call.data.get("completed_by") in task.members_now:
-                completed_by = call.data["completed_by"]
+            who = call.data.get("completed_by") or _caller_member_id(entry, call)
+            if task.together and who in task.members_now:
+                completed_by = who
             try:
                 await client.async_complete_task(task.id, completed_by=completed_by)
             except TaskAlreadyDone:
@@ -634,6 +659,23 @@ async def async_task_row_action(hass: HomeAssistant, call: ServiceCall, *, compl
 async def async_lock_parent_mode_service(hass: HomeAssistant, call: ServiceCall) -> None:
     """Referme tout de suite le mode parent."""
     _get_config(hass, call).parental.lock()
+
+
+async def async_undo_task_service(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Annule la dernière réalisation d'une tâche (ses hops sont repris) ; seulement pour un parent."""
+    config = _get_config(hass, call)
+    require_parent(config, call)
+    async with _acting(config):
+        await config.client.async_undo_task(call.data["task_id"])
+
+
+async def async_validate_points_service(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Confirme ou corrige les hops qu'un enfant a choisis pour sa tâche ; seulement pour un parent."""
+    config = _get_config(hass, call)
+    require_parent(config, call)
+    async with _acting(config):
+        await config.client.async_validate_points(
+            call.data["task_id"], call.data.get("points"), call.data.get("flash_points"))
 
 
 async def async_install_blueprints_service(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
@@ -686,6 +728,8 @@ _ACTIONS: dict[str, tuple[Any, Any, SupportsResponse, dict[str, Any]]] = {
     SERVICE_GET_POINTS_HISTORY: (async_get_points_history_service, GET_POINTS_HISTORY_SCHEMA,
                                  SupportsResponse.ONLY, {}),
     SERVICE_OPEN_GAMES: (async_open_games_service, OPEN_GAMES_SCHEMA, SupportsResponse.ONLY, {}),
+    SERVICE_UNDO_TASK: (async_undo_task_service, UNDO_TASK_SCHEMA, SupportsResponse.NONE, {}),
+    SERVICE_VALIDATE_POINTS: (async_validate_points_service, VALIDATE_POINTS_SCHEMA, SupportsResponse.NONE, {}),
     SERVICE_INSTALL_BLUEPRINTS: (async_install_blueprints_service, INSTALL_BLUEPRINTS_SCHEMA,
                                  SupportsResponse.OPTIONAL, {}),
     SERVICE_SET_FAMILY_TIMEZONE: (async_set_family_timezone_service, SET_FAMILY_TIMEZONE_SCHEMA,

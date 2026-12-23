@@ -15,6 +15,7 @@ CONF_BRIEFING_TIME = "briefing_time"
 CONF_BRIEFING_MEMBERS = "briefing_members"
 # Home Assistant users who may approve, edit and spend points, and the hashed
 # four-digit code that opens parent mode on a shared tablet.
+CONF_MEMBER_USERS = "member_users"
 CONF_PARENT_USERS = "parent_users"
 CONF_PARENT_PIN = "parent_pin"
 CONF_PARENT_PIN_HASH = "parent_pin_hash"

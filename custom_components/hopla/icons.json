@@ -1,20 +1,53 @@
 {
   "entity": {
     "binary_sensor": {
-      "parent_mode": {"default": "mdi:shield-account"}
+      "parent_mode": {
+        "default": "mdi:shield-account"
+      },
+      "school_day": {
+        "default": "mdi:school",
+        "state": {
+          "off": "mdi:school-outline"
+        }
+      },
+      "day_off": {
+        "default": "mdi:beach",
+        "state": {
+          "off": "mdi:calendar-blank"
+        }
+      }
     },
     "sensor": {
-      "points": {"default": "mdi:star-circle"},
-      "pending_approvals": {"default": "mdi:account-clock"},
-      "briefing": {"default": "mdi:clipboard-text-clock"},
-      "rewards": {"default": "mdi:gift"},
-      "bonus_penalties": {"default": "mdi:plus-minus-variant"},
-      "games_today": {"default": "mdi:party-popper"}
+      "points": {
+        "default": "mdi:star-circle"
+      },
+      "pending_approvals": {
+        "default": "mdi:account-clock"
+      },
+      "briefing": {
+        "default": "mdi:clipboard-text-clock"
+      },
+      "rewards": {
+        "default": "mdi:gift"
+      },
+      "bonus_penalties": {
+        "default": "mdi:plus-minus-variant"
+      },
+      "games_today": {
+        "default": "mdi:party-popper"
+      }
     },
     "switch": {
       "member_home": {
         "default": "mdi:home-account",
-        "state": {"off": "mdi:bag-suitcase"}
+        "state": {
+          "off": "mdi:bag-suitcase"
+        }
+      }
+    },
+    "calendar": {
+      "agenda": {
+        "default": "mdi:calendar-month"
       }
     }
   }

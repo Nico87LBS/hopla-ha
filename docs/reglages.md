@@ -28,6 +28,30 @@ Voir [tablette.md](tablette.md) pour le détail. En bref :
 - **Code parent** : exactement quatre chiffres. Laisse le champ vide pour garder
   le code actuel. Seul un condensé du code est enregistré, jamais le code.
 
+## Comptes de la famille
+
+Après avoir validé la première page des réglages, une deuxième page te laisse
+**relier chaque personne de Hopla à un compte Home Assistant** (facultatif). Une
+personne laissée vide n'est reliée à personne ; un compte ne peut servir qu'à une
+personne.
+
+Ce que ça change, sur le téléphone de la personne (donc hors tablette partagée) :
+
+- Terminer une tâche (`hopla.complete_task`, ou le bouton de la carte) la compte
+  **pour elle**, sans qu'elle se nomme, même si la tâche est « pour n'importe qui ».
+  Un `completed_by` donné dans l'action reste prioritaire.
+- Demander une récompense (`hopla.redeem_reward`) la demande **pour elle**, et un
+  parent la valide.
+- Un compte relié à un **administrateur ou un gérant de Hopla** compte comme
+  **parent**, sans avoir à être coché dans « Parents ».
+
+Les comptes non reliés (la tablette, les automatisations) se comportent comme
+avant.
+
+Exemple : Elena a son téléphone, relié à son compte Home Assistant. Elle touche
+« Ranger sa chambre » sur la carte : Hopla l'attribue à Elena et lui donne ses
+points, sans passer par le choix d'une tête.
+
 ## Combien de tâches charger
 
 - **Nombre de jours de tâches à venir** : avec `7`, une tâche prévue dans dix jours
