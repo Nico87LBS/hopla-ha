@@ -7,7 +7,7 @@ blueprint:
     Valider et Refuser. La notification disparaît dès que la demande est traitée,
     depuis le téléphone, le tableau de bord ou Hopla.
   domain: automation
-  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/approval_notification.yaml
+  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/approval_notification.yaml
   input:
     notify_device:
       name: Téléphone

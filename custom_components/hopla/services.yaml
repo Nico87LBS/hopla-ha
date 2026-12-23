@@ -426,3 +426,14 @@ reject_challenge_result:
     config_entry_id:
       required: false
       selector: *id002
+install_blueprints:
+  fields:
+    overwrite:
+      required: false
+      default: false
+      selector:
+        boolean:
+    config_entry_id:
+      required: false
+      selector:
+        text:

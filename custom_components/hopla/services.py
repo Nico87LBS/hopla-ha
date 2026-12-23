@@ -14,6 +14,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
 from .approval import STATUS_PENDING_APPROVAL
+from .blueprints import async_install_blueprints
 from .const import DOMAIN
 from .data import HoplaConfigEntry, HoplaData
 from .games import journal_page
@@ -48,6 +49,7 @@ SERVICE_START_ROUTINE = "start_routine"
 SERVICE_SUBMIT_CHALLENGE_RESULT = "submit_challenge_result"
 SERVICE_APPROVE_CHALLENGE_RESULT = "approve_challenge_result"
 SERVICE_REJECT_CHALLENGE_RESULT = "reject_challenge_result"
+SERVICE_INSTALL_BLUEPRINTS = "install_blueprints"
 SERVICES = [SERVICE_COMPLETE_TASK, SERVICE_CREATE_TASK, SERVICE_UPDATE_TASK, SERVICE_DELETE_TASK, SERVICE_SKIP_TASK,
             SERVICE_COMPLETE_ASSIGNED_TASK, SERVICE_POSTPONE_TASK, SERVICE_APPROVE_TASK, SERVICE_REJECT_TASK,
             SERVICE_REDEEM_REWARD, SERVICE_APPROVE_REWARD, SERVICE_REJECT_REWARD,
@@ -154,6 +156,11 @@ UNLOCK_PARENT_MODE_SCHEMA = vol.Schema({
 })
 
 LOCK_PARENT_MODE_SCHEMA = vol.Schema({
+    vol.Optional("config_entry_id"): cv.string,
+})
+
+INSTALL_BLUEPRINTS_SCHEMA = vol.Schema({
+    vol.Optional("overwrite", default=False): cv.boolean,
     vol.Optional("config_entry_id"): cv.string,
 })
 
@@ -620,6 +627,13 @@ async def async_lock_parent_mode_service(hass: HomeAssistant, call: ServiceCall)
     _get_config(hass, call).parental.lock()
 
 
+async def async_install_blueprints_service(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Pose (ou remet à jour) les blueprints de Hopla ; seulement pour un parent."""
+    config = _get_config(hass, call)
+    require_parent(config, call)
+    return dict(await async_install_blueprints(hass, call.data["overwrite"]))
+
+
 def _handler(function: Any, **kwargs: Any) -> Any:
     async def handle(call: ServiceCall) -> ServiceResponse:
         response: ServiceResponse = await function(call.hass, call, **kwargs)
@@ -663,6 +677,8 @@ _ACTIONS: dict[str, tuple[Any, Any, SupportsResponse, dict[str, Any]]] = {
     SERVICE_GET_POINTS_HISTORY: (async_get_points_history_service, GET_POINTS_HISTORY_SCHEMA,
                                  SupportsResponse.ONLY, {}),
     SERVICE_OPEN_GAMES: (async_open_games_service, OPEN_GAMES_SCHEMA, SupportsResponse.ONLY, {}),
+    SERVICE_INSTALL_BLUEPRINTS: (async_install_blueprints_service, INSTALL_BLUEPRINTS_SCHEMA,
+                                 SupportsResponse.OPTIONAL, {}),
     SERVICE_SET_FAMILY_TIMEZONE: (async_set_family_timezone_service, SET_FAMILY_TIMEZONE_SCHEMA,
                                   SupportsResponse.NONE, {}),
 }

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
-BLUEPRINT = (RACINE / "blueprints/automation/hopla/live_lost.yaml").read_text(encoding="utf-8")
+BLUEPRINT = (RACINE / "custom_components/hopla/blueprints/automation/hopla/live_lost.yaml").read_text(encoding="utf-8")
 COMPOSANT = RACINE / "custom_components/hopla"
 
 

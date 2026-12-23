@@ -1,22 +1,47 @@
 # Blueprints
 
 Les blueprints sont des automatisations prêtes à l'emploi. Ils sont dans
-[`blueprints/automation/hopla`](../blueprints/automation/hopla).
+[`custom_components/hopla/blueprints/automation/hopla`](../custom_components/hopla/blueprints/automation/hopla).
 
-## Importer un blueprint
+## Installation automatique
+
+Tu n'as rien à importer : à chaque démarrage, l'intégration copie ses blueprints
+dans `config/blueprints/automation/hopla/`. Ils apparaissent tout de suite dans
+**Paramètres** → **Automatisations et scènes** → **Blueprints**.
+
+- Un blueprint manquant est posé.
+- Un blueprint que tu n'as pas modifié est mis à jour avec la nouvelle version de
+  l'intégration.
+- Un blueprint que tu as modifié à la main **n'est jamais écrasé**.
+
+Pour forcer la mise à jour de tous, y compris ceux que tu as modifiés (tes
+modifications sont alors perdues), appelle l'action :
+
+```yaml
+action: hopla.install_blueprints
+data:
+  overwrite: true
+response_variable: resultat
+```
+
+La réponse dit, pour chaque fichier : `installed` (posé), `updated` (mis à jour),
+`kept` (gardé car modifié) ou `unchanged` (déjà à jour). L'action est réservée aux
+parents (voir [tablette.md](tablette.md)).
+
+Ensuite, **Créer une automatisation** à partir du blueprint, remplis les champs et
+enregistre.
+
+## Importer à la main (si tu préfères)
 
 **Paramètres** → **Automatisations et scènes** → **Blueprints** → **Importer un
 blueprint**, puis colle l'adresse GitHub du fichier :
 
 | Blueprint | Adresse |
 | --- | --- |
-| Rappel de tâche | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/task_reminder.yaml` |
-| Demandes à valider | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/approval_notification.yaml` |
-| Enfants à la maison selon l'agenda | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/custody_calendar.yaml` |
-| Flux direct perdu | `https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/live_lost.yaml` |
-
-Puis **Créer une automatisation** à partir du blueprint, remplis les champs et
-enregistre.
+| Rappel de tâche | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/task_reminder.yaml` |
+| Demandes à valider | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/approval_notification.yaml` |
+| Enfants à la maison selon l'agenda | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/custody_calendar.yaml` |
+| Flux direct perdu | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/live_lost.yaml` |
 
 ## Rappel de tâche (`task_reminder.yaml`)
 
