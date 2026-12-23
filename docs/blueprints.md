@@ -13,6 +13,8 @@ dans `config/blueprints/automation/hopla/`. Ils apparaissent tout de suite dans
 - Un blueprint que tu n'as pas modifié est mis à jour avec la nouvelle version de
   l'intégration.
 - Un blueprint que tu as modifié à la main **n'est jamais écrasé**.
+- Un blueprint que tu as **supprimé** ne revient pas au démarrage suivant (seule
+  l'action ci-dessous avec `overwrite: true` le repose).
 
 Pour forcer la mise à jour de tous, y compris ceux que tu as modifiés (tes
 modifications sont alors perdues), appelle l'action :
@@ -25,7 +27,7 @@ response_variable: resultat
 ```
 
 La réponse dit, pour chaque fichier : `installed` (posé), `updated` (mis à jour),
-`kept` (gardé car modifié) ou `unchanged` (déjà à jour). L'action est réservée aux
+`kept` (gardé car modifié), `removed` (supprimé par toi, donc pas reposé) ou `unchanged` (déjà à jour). L'action est réservée aux
 parents (voir [tablette.md](tablette.md)).
 
 Ensuite, **Créer une automatisation** à partir du blueprint, remplis les champs et
