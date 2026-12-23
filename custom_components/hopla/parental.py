@@ -63,6 +63,8 @@ class ParentGuard:
         attempts: dict[str, Any] | None = None,
     ) -> None:
         self.parent_users = list(parent_users or [])
+        # Les comptes reliés à un parent de Hopla : ils comptent comme parents sans être dans la liste.
+        self.linked_parents: set[str] = set()
         self._pin_hash = pin_hash
         self._pin_salt = pin_salt
         self._now = now
@@ -112,7 +114,7 @@ class ParentGuard:
     def is_parent(self, user_id: str | None) -> bool:
         """Automations run without a user and count as parents: parents wrote them."""
         return (not self.enabled or user_id is None or user_id in self.parent_users
-                or self.unlocked)
+                or user_id in self.linked_parents or self.unlocked)
 
     def require_parent(self, user_id: str | None) -> None:
         if not self.is_parent(user_id):

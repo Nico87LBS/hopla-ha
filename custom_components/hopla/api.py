@@ -144,6 +144,13 @@ class HoplaApiClient:
             result: dict[str, Any] = await response.json()
             return result
 
+    async def async_validate_points(self, task_id: int, points: int | None = None,
+                                    flash_points: int | None = None) -> None:
+        """Lift the wait on the hops (and speed bonus) a child chose on a task, as confirmed or corrected."""
+        payload = {key: value for key, value in (("points", points), ("flashPoints", flash_points))
+                   if value is not None}
+        await self._post_action(f"/eapi/v1/chore/{task_id}/points/validate", "validate the hops", payload)
+
     async def async_set_member_away(self, user_id: int, away: bool) -> None:
         """Mark a child away (her tasks wait) or back home."""
         await self._post_action(f"{FAMILY_PATH}/members/{user_id}/away", "change who is home",

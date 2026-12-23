@@ -26,6 +26,7 @@ from .issues import async_remove_issues, async_update_issues
 from .frontend import async_setup_frontend
 from .icons import async_load_catalogue
 from .parental import ParentGuard
+from .people import linked_parent_users
 from .realtime import RealtimeListener
 from .services import EVENT_TASK_COMPLETED, async_register_services
 
@@ -128,6 +129,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> boo
     @callback
     def sync_family() -> None:
         """À chaque lecture : les signalements et les appareils suivent la famille."""
+        parental.linked_parents = linked_parent_users(entry.data, family_members)
         async_update_issues(hass, coordinator, parental)
         async_prune_member_devices(hass, entry.entry_id, family_members)
 

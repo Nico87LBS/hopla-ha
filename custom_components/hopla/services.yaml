@@ -442,3 +442,29 @@ install_blueprints:
       required: false
       selector:
         text:
+validate_points:
+  fields:
+    task_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    points:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+    flash_points:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        text:

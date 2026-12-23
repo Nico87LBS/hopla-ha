@@ -71,6 +71,10 @@
           "briefing_time": "Time at which Hopla fires the hopla_daily_briefing event with today's tasks that have no hour (e.g. 07:30). Leave empty to turn it off.",
           "briefing_members": "Tick one or more people, and/or \"Tasks for nobody\". Leave everything unticked to list everybody."
         }
+      },
+      "people": {
+        "title": "Accounts of the family",
+        "description": "Link each person to a Home Assistant account (optional). On their own phone, their actions are then done for them, and an account linked to a Hopla parent counts as a parent. Leave a person empty to link nobody."
       }
     },
     "error": {
@@ -657,6 +661,28 @@
         "overwrite": {
           "name": "Replace my changes",
           "description": "Also replace the blueprints you edited by hand"
+        },
+        "config_entry_id": {
+          "name": "Hopla integration",
+          "description": "The Hopla integration to use (optional, the first one by default)"
+        }
+      }
+    },
+    "validate_points": {
+      "name": "Validate hops",
+      "description": "Confirm or correct the hops a child chose for a task they created, which lifts the wait. Only for parents.",
+      "fields": {
+        "task_id": {
+          "name": "Task",
+          "description": "Hopla task id"
+        },
+        "points": {
+          "name": "Hops",
+          "description": "The hops to give (the child's choice if empty)"
+        },
+        "flash_points": {
+          "name": "Speed bonus hops",
+          "description": "The extra hops of the speed bonus (the child's choice if empty)"
         },
         "config_entry_id": {
           "name": "Hopla integration",

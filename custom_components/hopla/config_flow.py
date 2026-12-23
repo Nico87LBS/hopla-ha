@@ -23,6 +23,8 @@ from homeassistant.helpers.selector import (
 
 from .api import HoplaApiClient
 from .briefing import NOBODY
+from .people import linked_users
+from .const import CONF_MEMBER_USERS
 from .const import (
     CONF_BRIEFING_MEMBERS,
     CONF_BRIEFING_TIME,
@@ -182,7 +184,39 @@ class HoplaConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class HoplaOptionsFlowHandler(OptionsFlow):
-    """Parents, code parent, listes de tâches et point du matin."""
+    """Parents, code parent, listes de tâches, point du matin et comptes des personnes."""
+
+    _data: dict[str, Any]
+
+    async def async_step_people(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Relie chaque personne de Hopla à un compte Home Assistant (facultatif)."""
+        entry = self.config_entry
+        members = [m for m in entry.runtime_data.family_members if m.is_active]
+        current = linked_users(entry.data)
+        # Les champs sont nommés d'après la personne (un nom en double reçoit son identifiant).
+        names = [m.display_name or m.username for m in members]
+        labels = {m.user_id: name if names.count(name) == 1 else f"{name} ({m.user_id})"
+                  for m, name in zip(members, names)}
+        if user_input is not None:
+            # Un compte ne sert qu'à une personne : le premier trouvé garde la place.
+            links: dict[str, str] = {}
+            for member in members:
+                user = user_input.get(labels[member.user_id])
+                if user and user not in links.values():
+                    links[str(member.user_id)] = user
+            self.hass.config_entries.async_update_entry(entry, data={**self._data, CONF_MEMBER_USERS: links})
+            return self.async_create_entry(title="", data={})
+        users = [user for user in await self.hass.auth.async_get_users()
+                 if user.is_active and not user.system_generated]
+        options = [SelectOptionDict(value=user.id, label=user.name or user.id) for user in users]
+        schema: dict[Any, Any] = {}
+        for member in members:
+            key = vol.Optional(labels[member.user_id],
+                               description={"suggested_value": current.get(member.user_id)})
+            schema[key] = SelectSelector(SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN))
+        return self.async_show_form(
+            step_id="people", data_schema=vol.Schema(schema),
+            description_placeholders={"people": ", ".join(labels.values())})
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Les réglages de l'intégration."""
@@ -208,8 +242,12 @@ class HoplaOptionsFlowHandler(OptionsFlow):
                 CONF_BRIEFING_TIME: (user_input.get(CONF_BRIEFING_TIME) or "").strip(),
                 CONF_BRIEFING_MEMBERS: user_input.get(CONF_BRIEFING_MEMBERS, []),
             }
+            data[CONF_MEMBER_USERS] = entry.data.get(CONF_MEMBER_USERS, {})
             # Les réglages restent dans `data` pour que le parcours d'installation et celui-ci partagent
-            # les mêmes clés ; l'écouteur de mise à jour recharge l'intégration.
+            # les mêmes clés ; l'écouteur de mise à jour recharge l'intégration (une seule fois, à la fin).
+            self._data = data
+            if getattr(entry, "runtime_data", None) and entry.runtime_data.family_members:
+                return await self.async_step_people()
             self.hass.config_entries.async_update_entry(entry, data=data)
             return self.async_create_entry(title="", data={})
 
