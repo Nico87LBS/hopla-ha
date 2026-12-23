@@ -200,6 +200,10 @@
           "name": "Faite par",
           "description": "L'ID Hopla du membre qui a fait la tâche (facultatif)"
         },
+        "early": {
+          "name": "En avance",
+          "description": "Fait la tâche avant son échéance, exprès. Sans cela, Hopla refuse une tâche déjà faite pour son échéance."
+        },
         "config_entry_id": {
           "name": "Intégration Hopla",
           "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"

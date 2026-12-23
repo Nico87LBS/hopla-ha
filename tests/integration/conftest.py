@@ -20,6 +20,12 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Autorise le chargement de custom_components/hopla dans tous les tests."""
 
 
+@pytest.fixture(autouse=True)
+def own_config_dir(hass: Any, tmp_path: Any) -> None:
+    """Chaque test écrit dans son propre dossier de configuration, jamais dans celui des tests partagés."""
+    hass.config.config_dir = str(tmp_path)
+
+
 @pytest.fixture
 def mock_config_entry() -> MockConfigEntry:
     """Une entrée de configuration Hopla."""

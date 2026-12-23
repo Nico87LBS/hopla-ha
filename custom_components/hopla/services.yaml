@@ -13,6 +13,11 @@ complete_task:
         number:
           min: 1
           mode: box
+    early:
+      required: false
+      default: false
+      selector:
+        boolean:
     config_entry_id:
       required: false
       selector:

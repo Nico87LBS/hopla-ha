@@ -200,6 +200,10 @@
           "name": "Done by",
           "description": "The Hopla user ID of the member who did the task (optional)"
         },
+        "early": {
+          "name": "Do it early",
+          "description": "Do the task before it is due, on purpose. Without it, Hopla refuses a task already done for its due date."
+        },
         "config_entry_id": {
           "name": "Hopla integration",
           "description": "The Hopla integration to use (optional, the first one by default)"

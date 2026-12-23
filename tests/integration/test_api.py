@@ -65,6 +65,17 @@ async def test_complete_task(client: HoplaApiClient, aioclient_mock: Any) -> Non
     await client.async_complete_task(7)
 
 
+async def test_complete_task_early_and_already_done(client: HoplaApiClient, aioclient_mock: Any) -> None:
+    from custom_components.hopla.api import TaskAlreadyDone
+    aioclient_mock.post(f"{URL}/eapi/v1/chore/7/complete", json=TASK)
+    await client.async_complete_task(7, early=True)
+    assert aioclient_mock.mock_calls[0][1].query["early"] == "true"
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{URL}/eapi/v1/chore/7/complete", status=409, json={"error": "déjà faite"})
+    with pytest.raises(TaskAlreadyDone):
+        await client.async_complete_task(7)
+
+
 async def test_complete_task_errors(client: HoplaApiClient, aioclient_mock: Any) -> None:
     aioclient_mock.post(f"{URL}/eapi/v1/chore/7/complete", status=400, json={"error": "déjà faite"})
     aioclient_mock.post(f"{URL}/eapi/v1/chore/8/complete", status=400, text="pas du json")

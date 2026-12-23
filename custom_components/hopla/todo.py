@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .const import DOMAIN, CONF_URL, CONF_SHOW_DUE_IN, CONF_SHOW_NO_DUE_DATE, CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS
-from .api import HoplaApiClient
+from .api import HoplaApiClient, TaskAlreadyDone
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
 from .entity import HoplaEntity, member_device_info
@@ -259,7 +259,12 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
                 completed_by = await self._get_completion_user_id(client, item, context)
                 _LOGGER.debug("Completing task %s as user %s", item.uid, completed_by)
                 
-                res = await client.async_complete_task(task_id, completed_by)
+                try:
+                    res = await client.async_complete_task(task_id, completed_by)
+                except TaskAlreadyDone:
+                    # Déjà faite : l'état de la liste est relu plus bas, sans erreur ni points en double.
+                    await self.coordinator.async_refresh()
+                    return None
                 if res.frequency_type != "once":
                     _LOGGER.debug("Task %s is recurring, updating next due date", res.name)
                     item.status = TodoItemStatus.NEEDS_ACTION
