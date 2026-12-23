@@ -1,0 +1,76 @@
+# Suivi des règles de l'« Integration Quality Scale » de Home Assistant.
+# Le libellé Platinum est réservé aux intégrations du cœur : ce fichier suit
+# seulement les règles pour qu'on puisse vérifier chacune d'elles.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling: done
+  brands: done
+  common-modules: done
+  config-flow-test-coverage: done
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: Aucune bibliothèque externe, le client de l'API Hopla est dans l'intégration (aiohttp de Home Assistant).
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: L'intégration n'ajoute aucune condition d'automatisation.
+  docs-triggers:
+    status: exempt
+    comment: L'intégration n'ajoute aucun déclencheur, elle émet des événements documentés dans docs/evenements.md.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: todo
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery-update-info:
+    status: exempt
+    comment: Le serveur Hopla n'est pas découvrable, l'adresse est saisie à la main (et modifiable par la reconfiguration).
+  discovery:
+    status: exempt
+    comment: Le serveur Hopla n'annonce rien sur le réseau local.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices: done
+  entity-category: done
+  entity-device-class:
+    status: exempt
+    comment: Les entités (points, récompenses, tâches) n'ont pas de classe d'appareil qui leur correspond ; la connectivité en a une.
+  entity-disabled-by-default:
+    status: exempt
+    comment: Toutes les entités alimentent les cartes du tableau de bord ; aucune n'est bruyante.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices: done
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing: done

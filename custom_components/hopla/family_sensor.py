@@ -99,7 +99,6 @@ class _FamilySensor(HoplaEntity, SensorEntity):
 class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
     """Points a member can still spend, with their photo."""
 
-    _attr_icon = "mdi:star-circle"
     _attr_native_unit_of_measurement = "points"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
@@ -185,7 +184,6 @@ class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
 class HoplaPendingApprovalSensor(_FamilySensor):
     """Number of task completions waiting for an admin, with the details."""
 
-    _attr_icon = "mdi:account-clock"
     _attr_translation_key = "pending_approvals"
 
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
@@ -204,7 +202,6 @@ class HoplaPendingApprovalSensor(_FamilySensor):
 class HoplaBriefingSensor(_FamilySensor):
     """Today's open tasks that no reminder announces, for the briefing's people."""
 
-    _attr_icon = "mdi:clipboard-text-clock"
     _attr_translation_key = "briefing"
 
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
@@ -228,7 +225,6 @@ class HoplaBriefingSensor(_FamilySensor):
 class HoplaRewardsSensor(_FamilySensor):
     """Active rewards members can spend their points on."""
 
-    _attr_icon = "mdi:gift"
     _attr_translation_key = "rewards"
 
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
@@ -265,7 +261,6 @@ class HoplaRewardsSensor(_FamilySensor):
 class HoplaBonusSensor(_FamilySensor):
     """Bonus and penalty presets, and the newest points changes."""
 
-    _attr_icon = "mdi:plus-minus-variant"
     _attr_translation_key = "bonus_penalties"
 
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
@@ -289,7 +284,6 @@ class HoplaGamesSensor(_FamilySensor):
     """Today's surprise task, as the state, the bonus period running now and
     the challenges."""
 
-    _attr_icon = "mdi:party-popper"
     _attr_translation_key = "games_today"
 
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:

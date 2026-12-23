@@ -1,0 +1,21 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "parent_mode": {"default": "mdi:shield-account"}
+    },
+    "sensor": {
+      "points": {"default": "mdi:star-circle"},
+      "pending_approvals": {"default": "mdi:account-clock"},
+      "briefing": {"default": "mdi:clipboard-text-clock"},
+      "rewards": {"default": "mdi:gift"},
+      "bonus_penalties": {"default": "mdi:plus-minus-variant"},
+      "games_today": {"default": "mdi:party-popper"}
+    },
+    "switch": {
+      "member_home": {
+        "default": "mdi:home-account",
+        "state": {"off": "mdi:bag-suitcase"}
+      }
+    }
+  }
+}

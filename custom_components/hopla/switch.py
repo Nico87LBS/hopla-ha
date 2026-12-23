@@ -57,10 +57,6 @@ class HoplaHomeSwitch(HoplaMemberEntity, SwitchEntity):
         return None if member is None else not member.away
 
     @property
-    def icon(self) -> str:
-        return "mdi:home-account" if self.is_on is not False else "mdi:bag-suitcase"
-
-    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"hopla_member_id": self.user_id}
 
