@@ -395,3 +395,7 @@ python3 scripts/sync-icons.py /chemin/vers/hopla-web
 Exemple : après l'ajout des icônes « balai », « chien » ou « valise » dans
 Hopla, une tâche qui les utilise s'affiche sur la carte avec le bon dessin dès
 que la version de l'intégration qui embarque la copie est installée.
+
+## Couleurs des cartes
+
+Les cartes reprennent la palette de l'interface web de Hopla : violet `#5B4FE0` pour les actions, vert `#23934F` pour ce qui est fait ou gagné, rouge `#B42318` pour les retraits et les retards graves, carotte `#E8590C` pour les jeux et les moments dépassés, or `#F5B400` pour les hops. Elles sont définies une seule fois, au début de la feuille de style de la carte famille (`--hp-violet`, `--hp-green`, `--hp-red`, `--hp-carrot`, `--hp-gold`, avec une variante `-text` plus foncée pour le texte). Pour ajouter une couleur à la carte, réutilise ces variables plutôt qu'une nouvelle valeur.
