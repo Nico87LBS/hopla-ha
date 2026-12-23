@@ -6,11 +6,13 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT, CONF_PARENT_USERS, CONF_TOKEN, CONF_URL
+from .const import CONF_MEMBER_USERS, CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT, CONF_PARENT_USERS, CONF_TOKEN, CONF_URL
 from .data import HoplaConfigEntry
 
-# L'adresse, le jeton, les empreintes du code parent et les comptes des parents ne sortent jamais.
-TO_REDACT = {CONF_TOKEN, CONF_URL, CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT, CONF_PARENT_USERS, "unique_id", "title"}
+# L'adresse, le jeton, les empreintes du code parent, les comptes des parents et les comptes reliés aux personnes
+# ne sortent jamais.
+TO_REDACT = {CONF_TOKEN, CONF_URL, CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT, CONF_PARENT_USERS, CONF_MEMBER_USERS,
+             "unique_id", "title"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: HoplaConfigEntry) -> dict[str, Any]:
