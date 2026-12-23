@@ -88,8 +88,13 @@ async def test_removing_the_entry_removes_its_issue(hass, mock_config_entry, moc
 async def test_the_diagnostics_hide_secrets_and_names(hass, hass_client, mock_config_entry, mock_client) -> None:
     mock_client.async_get_family_members.return_value = FAMILY
     mock_client.async_get_tasks.return_value = [make_task()]
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(mock_config_entry, data={
+        **mock_config_entry.data, "member_users": {"1": "ha-user-id-secret"}})
     await setup_entry(hass, mock_config_entry)
     report = await get_diagnostics_for_config_entry(hass, hass_client, mock_config_entry)
+    assert report["entry"]["data"]["member_users"] == REDACTED
+    assert "ha-user-id-secret" not in str(report)
     assert report["entry"]["data"]["token"] == REDACTED
     assert report["entry"]["data"]["url"] == REDACTED
     assert report["counts"]["tasks"] == 1

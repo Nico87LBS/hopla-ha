@@ -892,7 +892,9 @@ class HoplaFamilyCard extends HTMLElement {
     return row.tasks.some(task => task.pointsPending) ? `<span class="pts-wait" title="${escape(this.t('points_pending_title'))}">${svg('hourglass', 12)}${escape(this.t('points_pending'))}</span>` : '';
   }
   points(value, muted = false, cost = false) {
-    return value ? `<span class="pts${muted ? ' muted' : ''}${cost ? ' cost' : ''}">${svg('star', 14)}${cost ? '' : '+'}${value}</span>` : '';
+    // Un nombre, jamais du texte : la valeur vient d'un attribut d'entité.
+    const amount = Number(value) || 0;
+    return amount ? `<span class="pts${muted ? ' muted' : ''}${cost ? ' cost' : ''}">${svg('star', 14)}${cost ? '' : '+'}${amount}</span>` : '';
   }
   // A section title; a section that folds gets a chevron and opens on a touch.
   header(iconName, kind, title, count, section) {
