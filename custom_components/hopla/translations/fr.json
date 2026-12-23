@@ -101,6 +101,9 @@
       },
       "briefing": {
         "name": "Tâches du jour sans heure"
+      },
+      "points": {
+        "name": "Points"
       }
     },
     "todo": {
@@ -108,7 +111,7 @@
         "name": "Toutes les tâches"
       },
       "member_tasks": {
-        "name": "Tâches de {name}"
+        "name": "Tâches"
       }
     },
     "calendar": {
@@ -121,7 +124,7 @@
     },
     "switch": {
       "member_home": {
-        "name": "{name} à la maison"
+        "name": "À la maison"
       }
     }
   },
@@ -642,6 +645,12 @@
           "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"
         }
       }
+    }
+  },
+  "issues": {
+    "no_parents": {
+      "title": "N'importe qui peut valider et dépenser des points",
+      "description": "Hopla compte {children} compte(s) d'enfant, mais aucun parent n'est choisi dans l'intégration. Tout utilisateur de Home Assistant, comme la tablette de la famille, peut alors valider des tâches, donner des bonus et dépenser des points. Choisissez les parents (et un code parent à quatre chiffres pour la tablette) dans les options de l'intégration Hopla."
     }
   }
 }

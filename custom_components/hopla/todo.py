@@ -1,5 +1,6 @@
 """Todo for Hopla integration."""
 import logging
+from typing import Any
 
 from datetime import datetime, timedelta, timezone
 
@@ -9,7 +10,7 @@ from homeassistant.components.todo import (
     TodoListEntity,
     TodoListEntityFeature,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -18,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from .const import DOMAIN, CONF_URL, CONF_SHOW_DUE_IN, CONF_SHOW_NO_DUE_DATE, CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
-from .entity import HoplaEntity
+from .entity import HoplaEntity, member_device_info
 from .games import chrono_attributes
 from .model import HoplaMember
 
@@ -31,56 +32,39 @@ async def async_setup_entry(
     config_entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Hopla todo platform."""
-    config = config_entry.runtime_data
-    coordinator = config.coordinator
-    client = config.client
+    """Met en place les listes : une pour tous, et une par personne si c'est demandé (même pour les nouvelles)."""
+    coordinator = config_entry.runtime_data.coordinator
+    members = coordinator.family_members
 
-    entities = []
-    
-    # Create unified list if enabled (check options first, then data)
-    create_unified = config_entry.options.get(CONF_CREATE_UNIFIED_LIST, config_entry.data.get(CONF_CREATE_UNIFIED_LIST, True))
-    if create_unified:
-        entity = HoplaAllTasksList(coordinator, config_entry)
-        entity._family_members = []  # Will be set after we get members
-        entities.append(entity)
-    
-    # Get family members for all entities (useful for custom cards)
-    family_members = []
-    try:
-        family_members = await client.async_get_family_members()
-        _LOGGER.debug("Found %d family members", len(family_members))
-        
-        # Set family members on unified entity if it exists
-        if entities and hasattr(entities[0], '_family_members'):
-            entities[0]._family_members = family_members
-            
-    except Exception as e:
-        _LOGGER.error("Failed to get family members: %s", e)
-    
-    # Create per-assignee lists if enabled (check options first, then data)
-    create_assignee_lists = config_entry.options.get(CONF_CREATE_ASSIGNEE_LISTS, config_entry.data.get(CONF_CREATE_ASSIGNEE_LISTS, False))
-    if create_assignee_lists:
-        _LOGGER.debug("Assignee lists enabled in config")
-        for member in family_members:
-            if member.is_active:
-                _LOGGER.debug("Creating entity for member: %s (ID: %d)", member.display_name, member.user_id)
-                entity = HoplaAssigneeTasksList(coordinator, config_entry, member)
-                entity._family_members = family_members
-                entities.append(entity)
-    else:
-        _LOGGER.debug("Assignee lists not enabled in config")
+    # Les réglages sont dans `data` (voir le parcours d'options) ; `options` passe d'abord s'il existe.
+    def setting(key: str, default: Any) -> Any:
+        return config_entry.options.get(key, config_entry.data.get(key, default))
 
-    # Lists per project are gone with the projects: forget the ones made
-    # before, so they do not stay behind as unavailable entities.
+    if setting(CONF_CREATE_UNIFIED_LIST, True):
+        async_add_entities([HoplaAllTasksList(coordinator, config_entry)])
+
+    # Les anciennes listes par projet n'existent plus : les oublier, pour qu'elles ne restent pas indisponibles.
     registry = er.async_get(hass)
     prefix = f"dt_{config_entry.entry_id}_project_"
     for entry in er.async_entries_for_config_entry(registry, config_entry.entry_id):
         if entry.domain == "todo" and entry.unique_id.startswith(prefix):
             registry.async_remove(entry.entity_id)
 
-    _LOGGER.debug("Creating %d total entities", len(entities))
-    async_add_entities(entities)
+    if not setting(CONF_CREATE_ASSIGNEE_LISTS, False):
+        return
+    known: set[int] = set()
+
+    @callback
+    def _add_new_lists() -> None:
+        new = [HoplaAssigneeTasksList(coordinator, config_entry, member) for member in members
+               if member.is_active and member.user_id not in known]
+        known.update(entity.user_id for entity in new)
+        if new:
+            async_add_entities(new)
+
+    _add_new_lists()
+    config_entry.async_on_unload(coordinator.async_add_listener(_add_new_lists))
+
 
 # Remove old assignee detection function since we now use family members
 
@@ -180,15 +164,14 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         }
         
         # Add family members data for custom card user selection
-        if hasattr(self, '_family_members'):
-            attributes["family_members"] = [
-                {
-                    "user_id": member.user_id,
-                    "display_name": member.display_name,
-                    "username": member.username,
-                }
-                for member in self._family_members
-            ]
+        attributes["family_members"] = [
+            {
+                "user_id": member.user_id,
+                "display_name": member.display_name,
+                "username": member.username,
+            }
+            for member in self.coordinator.family_members
+        ]
         
         tasks = self._apply_due_window(self._filter_tasks(self.coordinator.data or []))
         task_groups = {"tasks": tasks}
@@ -359,10 +342,11 @@ class HoplaAssigneeTasksList(HoplaTodoListBase):
     def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, member: HoplaMember) -> None:
         """Initialize the Assignee Tasks List."""
         super().__init__(coordinator, config_entry)
+        self.user_id = member.user_id
         self._member = member
         self._attr_unique_id = f"dt_{config_entry.entry_id}_{member.user_id}_tasks"
         self._attr_translation_key = "member_tasks"
-        self._attr_translation_placeholders = {"name": member.display_name or member.username}
+        self._attr_device_info = member_device_info(config_entry.entry_id, member, coordinator.client.base_url)
 
     def _filter_tasks(self, tasks):
         """Return tasks assigned to this member."""

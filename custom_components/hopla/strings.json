@@ -101,6 +101,9 @@
       },
       "briefing": {
         "name": "Today's tasks without an hour"
+      },
+      "points": {
+        "name": "Points"
       }
     },
     "todo": {
@@ -108,7 +111,7 @@
         "name": "All tasks"
       },
       "member_tasks": {
-        "name": "{name}'s tasks"
+        "name": "Tasks"
       }
     },
     "calendar": {
@@ -121,7 +124,7 @@
     },
     "switch": {
       "member_home": {
-        "name": "{name} home"
+        "name": "At home"
       }
     }
   },
@@ -642,6 +645,12 @@
           "description": "The Hopla integration to use (optional, the first one by default)"
         }
       }
+    }
+  },
+  "issues": {
+    "no_parents": {
+      "title": "Anyone can approve and spend points",
+      "description": "Hopla has {children} child account(s), but no parent is chosen in the integration. Any Home Assistant user, such as the family tablet, can then approve tasks, give bonuses and spend points. Choose the parents (and a four-digit parent code for the tablet) in the options of the Hopla integration."
     }
   }
 }

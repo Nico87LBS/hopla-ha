@@ -107,7 +107,12 @@ l'avertissement n'apparaît plus dans les journaux après le redémarrage.
 
 ## Aider à diagnostiquer
 
-Active les journaux détaillés dans `configuration.yaml`, redémarre, puis joins les
+**Paramètres › Appareils et services › Hopla › ⋮ › Télécharger les diagnostics** produit un
+fichier à joindre à ta demande. Il contient des décomptes (tâches, validations,
+récompenses), les réglages et l'état du flux direct, mais **ni l'adresse, ni le jeton,
+ni le code parent, ni les noms ou les photos**.
+
+Pour aller plus loin, active les journaux détaillés dans `configuration.yaml`, redémarre, puis joins les
 lignes `custom_components.hopla` à ta demande :
 
 ```yaml

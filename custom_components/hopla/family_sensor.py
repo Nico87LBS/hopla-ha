@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_URL
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
-from .entity import HoplaEntity
+from .entity import HoplaEntity, HoplaMemberEntity
 from .games import RECENT_LIMIT
 from .icons import REWARD_DEFAULT, resolve_icon
 from .model import HoplaMember
@@ -68,7 +68,7 @@ async def async_setup_family_sensors(
 
     @callback
     def _add_new_sensors() -> None:
-        new: list[SensorEntity] = [HoplaPointsSensor(coordinator, config_entry, member.user_id)
+        new: list[SensorEntity] = [HoplaPointsSensor(coordinator, config_entry, member)
                                    for member in coordinator.family_members if member.is_active and member.user_id not in known]
         known.update(sensor.user_id for sensor in new)
         for attribute, sensor_class in list(optional.items()):
@@ -94,31 +94,23 @@ class _FamilySensor(HoplaEntity, SensorEntity):
         return self.coordinator.family_members
 
 
-class HoplaPointsSensor(_FamilySensor):
+class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
     """Points a member can still spend, with their photo."""
 
     _attr_icon = "mdi:star-circle"
     _attr_native_unit_of_measurement = "points"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, user_id: int) -> None:
-        super().__init__(coordinator, config_entry)
-        self.user_id = user_id
-        self._attr_unique_id = f"dt_points_{config_entry.entry_id}_{user_id}"
+    _attr_translation_key = "points"
 
-    @property
-    def _member(self) -> HoplaMember | None:
-        return next((m for m in self._members if m.user_id == self.user_id), None)
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, member: HoplaMember) -> None:
+        super().__init__(coordinator, member)
+        self._config_entry = config_entry
+        self._attr_unique_id = f"dt_points_{config_entry.entry_id}_{member.user_id}"
 
     @property
     def available(self) -> bool:
         return self._member is not None and super().available
-
-    @property
-    def name(self) -> str:
-        member = self._member
-        label = (member.display_name or member.username) if member else str(self.user_id)
-        return f"Points {label}"
 
     @property
     def native_value(self) -> int | None:

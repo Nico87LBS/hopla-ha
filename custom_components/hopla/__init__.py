@@ -1,16 +1,15 @@
 """L'intégration Hopla : tâches, points et récompenses d'une famille dans Home Assistant."""
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
 from typing import Any
 
-import voluptuous as vol
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.event import async_call_later, async_track_time_change
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.typing import ConfigType
 
 from .api import HoplaApiClient
@@ -20,6 +19,8 @@ from .const import CONF_BRIEFING_TIME, CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SAL
 from .config_flow import server_id
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry, HoplaData
+from .devices import async_device_is_stale, async_prune_member_devices
+from .issues import async_remove_issues, async_update_issues
 from .frontend import async_setup_frontend
 from .icons import async_load_catalogue
 from .parental import ParentGuard
@@ -109,6 +110,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> boo
 
     entry.runtime_data = HoplaData(client=client, coordinator=coordinator, family_members=family_members,
                                    listener=listener, parental=parental)
+    @callback
+    def sync_family() -> None:
+        """À chaque lecture : les signalements et les appareils suivent la famille."""
+        async_update_issues(hass, coordinator, parental)
+        async_prune_member_devices(hass, entry.entry_id, family_members)
+
+    sync_family()
+    entry.async_on_unload(coordinator.async_add_listener(sync_family))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     return True
@@ -122,3 +131,16 @@ async def async_unload_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> bo
 async def _async_reload_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> None:
     """Recharge l'entrée quand ses réglages changent."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: HoplaConfigEntry, device_entry: DeviceEntry
+) -> bool:
+    """Laisse supprimer l'appareil d'une personne qui n'est plus dans la famille ; jamais les appareils de la famille."""
+    data = getattr(entry, "runtime_data", None)
+    return data is not None and async_device_is_stale(entry.entry_id, data.family_members, device_entry)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> None:
+    """Retire les signalements d'une entrée supprimée."""
+    async_remove_issues(hass, entry.entry_id)
