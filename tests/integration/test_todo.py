@@ -154,3 +154,11 @@ async def test_todays_completions_are_listed_as_done(hass, loaded) -> None:
     items = (await todo(hass, "get_items", {"status": "completed"}, ELENA, response=True))[ELENA]["items"]
     assert [item["summary"] for item in items] == ["Ranger"]
     assert hass.states.get(ALL).attributes["completed_tasks"]
+
+
+async def test_ticking_a_task_already_done_changes_nothing(hass, loaded) -> None:
+    from custom_components.hopla.api import TaskAlreadyDone
+    loaded.async_complete_task.side_effect = TaskAlreadyDone("déjà faite")
+    uid = await uid_of(hass, "Ranger")
+    await todo(hass, "update_item", {"item": uid, "status": "completed"}, user="tablette")
+    loaded.async_complete_task.assert_awaited_once()

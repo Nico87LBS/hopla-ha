@@ -15,7 +15,7 @@ de Hopla : tu les lis dans les attributs des capteurs (`task_id`,
 
 | Service | Rôle | Réservé aux parents |
 | --- | --- | --- |
-| `hopla.complete_task` | Terminer une tâche, éventuellement pour un membre (`completed_by`). Une tâche à valider attend un parent, et la réponse contient `pending_approval: true` | |
+| `hopla.complete_task` | Terminer une tâche, éventuellement pour un membre (`completed_by`). Une tâche à valider attend un parent, et la réponse contient `pending_approval: true`. Une tâche déjà faite pour son échéance n'est pas refaite (pas de points en double) : la réponse contient `already_done: true`, sans erreur. `early: true` la fait exprès en avance | |
 | `hopla.complete_assigned_task` | Terminer une tâche pour son membre assigné | |
 | `hopla.redeem_reward` | Échanger une récompense pour un membre (`user_id`). Venant d'un parent, c'est validé tout de suite ; sinon c'est une demande (`pending: true`) | |
 | `hopla.approve_task` / `hopla.reject_task` | Valider ou refuser une tâche en attente. Pour une tâche à créneaux, `slot` (0 pour le premier) vise un seul créneau du jour ; sans `slot`, la validation couvre tous ceux en attente | ✓ |
@@ -64,7 +64,7 @@ actions:
 
 | Service | Champs | Notes |
 | --- | --- | --- |
-| `hopla.complete_task` | `task_id` (obligatoire), `completed_by` | `completed_by` : le membre qui l'a faite. Sans lui, c'est le membre assigné, ou le propriétaire du jeton pour une tâche « pour n'importe qui » |
+| `hopla.complete_task` | `task_id` (obligatoire), `completed_by`, `early` (non par défaut) | `completed_by` : le membre qui l'a faite. Sans lui, c'est le membre assigné, ou le propriétaire du jeton pour une tâche « pour n'importe qui ». `early` : la faire avant son échéance malgré le refus de Hopla pour une tâche déjà faite |
 | `hopla.complete_assigned_task` | `task_id`, `completed_by` | Termine la tâche pour son membre assigné |
 | `hopla.create_task` | `name` (obligatoire), `description`, `due_date`, `created_by` | `due_date` au format ISO, par exemple `2026-12-24T18:00:00+01:00` |
 | `hopla.update_task` | `task_id`, `name`, `description`, `due_date`, `assigned_to`, `force_unarchive` | `assigned_to` : ID d'un membre, ou `null` pour n'importe qui. `force_unarchive: true` réactive une tâche archivée |

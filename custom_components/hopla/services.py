@@ -14,6 +14,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
 from .approval import STATUS_PENDING_APPROVAL
+from .api import TaskAlreadyDone
 from .blueprints import async_install_blueprints
 from .const import DOMAIN
 from .data import HoplaConfigEntry, HoplaData
@@ -61,6 +62,7 @@ SERVICES = [SERVICE_COMPLETE_TASK, SERVICE_CREATE_TASK, SERVICE_UPDATE_TASK, SER
 COMPLETE_TASK_SCHEMA = vol.Schema({
     vol.Required("task_id"): vol.Coerce(int),
     vol.Optional("completed_by"): vol.Coerce(int),
+    vol.Optional("early", default=False): cv.boolean,
     vol.Optional("config_entry_id"): cv.string,
 })
 
@@ -300,7 +302,11 @@ async def async_complete_task_service(hass: HomeAssistant, call: ServiceCall) ->
     coordinator = config.coordinator
 
     try:
-        result = await client.async_complete_task(task_id, completed_by)
+        result = await client.async_complete_task(task_id, completed_by, call.data["early"])
+    except TaskAlreadyDone:
+        # Rien à faire : un deuxième tap ne doit ni échouer ni recréditer des points.
+        await coordinator.async_refresh()
+        return {"task_id": task_id, "pending_approval": False, "already_done": True}
     except Exception as e:
         _LOGGER.error("Failed to complete task %d: %s", task_id, e)
         raise _failed(e) from e
@@ -313,7 +319,7 @@ async def async_complete_task_service(hass: HomeAssistant, call: ServiceCall) ->
                  "submitted for approval" if pending else "completed", completed_by or "default")
     # Refresh now rather than debounced, so a dashboard tap shows its result at once.
     await coordinator.async_refresh()
-    return {"task_id": task_id, "pending_approval": pending}
+    return {"task_id": task_id, "pending_approval": pending, "already_done": False}
 
 
 def _slot_open(slot: dict[str, Any]) -> bool:
@@ -607,7 +613,10 @@ async def async_task_row_action(hass: HomeAssistant, call: ServiceCall, *, compl
             completed_by = task.assigned_to
             if task.together and call.data.get("completed_by") in task.members_now:
                 completed_by = call.data["completed_by"]
-            await client.async_complete_task(task.id, completed_by=completed_by)
+            try:
+                await client.async_complete_task(task.id, completed_by=completed_by)
+            except TaskAlreadyDone:
+                _LOGGER.debug("Task %d was already done", task.id)
         else:
             if task.frequency_type in ("once", "no_repeat", "trigger", "always"):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_next_occurrence")

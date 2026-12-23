@@ -81,12 +81,15 @@ class HoplaApiClient:
             _LOGGER.debug("Error parsing Hopla family members response: %s", err)
             return []
 
-    async def async_complete_task(self, choreId: int, completed_by: int | None = None) -> HoplaTask:
-        """Complete a task"""
+    async def async_complete_task(self, choreId: int, completed_by: int | None = None,
+                                  early: bool = False) -> HoplaTask:
+        """Complete a task. `early` does it on purpose before it is due, which Hopla otherwise refuses."""
         headers = self._headers()
 
         # Add completed_by parameter if provided
-        params = {}
+        params: dict[str, Any] = {}
+        if early:
+            params["early"] = "true"
         if completed_by:
             params["completedBy"] = completed_by
             _LOGGER.debug("Adding completedBy parameter: %d", completed_by)
@@ -100,6 +103,8 @@ class HoplaApiClient:
                 params=params,
                 timeout=CLIENT_TIMEOUT
             ) as response:
+                if response.status == 409:
+                    raise TaskAlreadyDone("the task is already done")
                 if response.status == 400:
                     try:
                         reason = (await response.json()).get("error")
@@ -624,3 +629,7 @@ class HoplaApiClient:
         except (KeyError, ValueError, json.JSONDecodeError) as err:
             _LOGGER.debug("Unable to parse Hopla task history: %s", err)
             return []
+
+
+class TaskAlreadyDone(ValueError):
+    """Hopla refuses a second completion: the task is done for this due date (HTTP 409)."""

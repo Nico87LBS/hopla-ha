@@ -59,8 +59,20 @@ async def test_complete_task_answers_with_the_approval_state(hass, loaded) -> No
     loaded.async_complete_task.return_value = make_task(status=3)
     response = await hass.services.async_call(
         DOMAIN, "complete_task", {"task_id": 1, "completed_by": 2}, blocking=True, return_response=True)
-    assert response == {"task_id": 1, "pending_approval": True}
-    loaded.async_complete_task.assert_awaited_once_with(1, 2)
+    assert response == {"task_id": 1, "pending_approval": True, "already_done": False}
+    loaded.async_complete_task.assert_awaited_once_with(1, 2, False)
+
+
+async def test_a_task_already_done_is_not_an_error(hass, loaded) -> None:
+    from custom_components.hopla.api import TaskAlreadyDone
+    loaded.async_complete_task.side_effect = TaskAlreadyDone("déjà faite")
+    response = await hass.services.async_call(
+        DOMAIN, "complete_task", {"task_id": 1}, blocking=True, return_response=True)
+    assert response == {"task_id": 1, "pending_approval": False, "already_done": True}
+    loaded.async_complete_task.side_effect = None
+    loaded.async_complete_task.return_value = make_task()
+    await hass.services.async_call(DOMAIN, "complete_task", {"task_id": 1, "early": True}, blocking=True)
+    loaded.async_complete_task.assert_awaited_with(1, None, True)
 
 
 async def test_a_failure_reaches_the_automation(hass, loaded) -> None:
