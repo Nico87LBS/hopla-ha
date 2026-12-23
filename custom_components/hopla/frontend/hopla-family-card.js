@@ -1714,7 +1714,8 @@ class HoplaFamilyCard extends HTMLElement {
     const active = this.shadowRoot.activeElement;
     const typing = active?.dataset?.field ? {field: active.dataset.field, start: active.selectionStart, end: active.selectionEnd} : null;
     this.shadowRoot.innerHTML = `<style>
-      :host { --dt-ring: #6366f1; --dt-gold: #f5b400; --dt-blue: #3b6fd8; --dt-green: #1e8e3e; --dt-line: var(--divider-color, rgba(127,127,127,.2)); }
+      :host { --hp-violet: #5B4FE0; --hp-green: #23934F; --hp-green-text: #1D6B3B; --hp-red: #B42318; --hp-carrot: #E8590C; --hp-carrot-text: #B4470F; --hp-gold: #F5B400; --hp-gold-text: #7A5200;
+        --dt-ring: var(--hp-violet); --dt-gold: var(--hp-gold); --dt-blue: #3b6fd8; --dt-green: var(--hp-green); --dt-line: var(--divider-color, rgba(127,127,127,.2)); }
       ha-card { padding: 20px 20px 12px; }
       .face { border-radius: 50%; object-fit: cover; display: block; flex: none; }
       .initial { display: grid; place-items: center; background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: 700; }
@@ -1734,7 +1735,7 @@ class HoplaFamilyCard extends HTMLElement {
       .crown { line-height: 0; margin-bottom: 2px; }
       .podium-face { position: relative; line-height: 0; }
       .coin { position: absolute; right: -10px; bottom: -4px; display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px 2px 5px; border-radius: 999px;
-        background: #fff4cc; color: #8a5d00; font-size: 13px; font-weight: 800; line-height: 1.2; border: 2px solid var(--card-background-color, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+        background: #fff4cc; color: var(--hp-gold-text); font-size: 13px; font-weight: 800; line-height: 1.2; border: 2px solid var(--card-background-color, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
       .coin svg { color: var(--dt-gold); }
       .hold { position: absolute; right: -6px; top: -4px; display: inline-flex; align-items: center; gap: 2px; height: 22px; min-width: 22px; box-sizing: border-box; padding: 0 6px 0 4px;
         border-radius: 11px; background: #F59E0B; color: #fff; font-size: 12px; font-weight: 700; line-height: 1; border: 2px solid var(--card-background-color, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
@@ -1742,23 +1743,23 @@ class HoplaFamilyCard extends HTMLElement {
       .step { width: 100%; margin-top: 10px; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; }
       .step .score { font-size: 24px; line-height: 1; }
       .step .unit { font-size: 11px; font-weight: 700; opacity: .75; }
-      .rank1 .step { height: 92px; background: rgba(245,180,0,.16); color: #a87300; } .rank1 .step .score { font-size: 26px; }
+      .rank1 .step { height: 92px; background: rgba(245,180,0,.16); color: var(--hp-gold-text); } .rank1 .step .score { font-size: 26px; }
       .rank2 .step { height: 64px; background: rgba(59,111,216,.12); color: var(--dt-blue); }
       .rank3 .step { height: 48px; background: rgba(160,110,70,.14); color: #8a6f57; } .rank3 .step .score { font-size: 18px; }
       section { margin-bottom: 20px; }
       .head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--dt-line); }
-      .head.todo { border-color: var(--dt-blue); } .head.done { border-color: var(--dt-green); } .head.gift { border-color: #a87300; }
+      .head.todo { border-color: var(--dt-blue); } .head.done { border-color: var(--dt-green); } .head.gift { border-color: var(--hp-gold-text); }
       .head h2 { margin: 0; font-size: 17px; font-weight: 700; }
       .head-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; }
       .head-icon.todo { background: rgba(59,111,216,.12); color: var(--dt-blue); }
       .head-icon.done { background: rgba(30,142,62,.12); color: var(--dt-green); }
-      .head-icon.gift { background: rgba(245,180,0,.16); color: #a87300; }
+      .head-icon.gift { background: rgba(245,180,0,.16); color: var(--hp-gold-text); }
       .count { margin-left: auto; font-size: 13px; font-weight: 700; }
-      .count.todo { color: var(--dt-blue); } .count.done { color: var(--dt-green); } .count.gift { color: #a87300; }
+      .count.todo { color: var(--dt-blue); } .count.done { color: var(--dt-green); } .count.gift { color: var(--hp-gold-text); }
       .row { display: flex; align-items: center; gap: 10px; min-height: 64px; box-sizing: border-box; margin-top: 8px; padding: 0 10px 0 16px;
         border: 1px solid var(--dt-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
       .row.small { min-height: 56px; }
-      .ico { --c: #5B4FE0; flex: none; width: var(--s); height: var(--s); box-sizing: border-box; display: grid; place-items: center;
+      .ico { --c: var(--hp-violet); flex: none; width: var(--s); height: var(--s); box-sizing: border-box; display: grid; place-items: center;
         border-radius: calc(var(--s) * .3); border: 2px solid color-mix(in srgb, var(--c) 40%, #fff); background: color-mix(in srgb, var(--c) 10%, #fff); }
       .ico img { width: 68%; height: 68%; display: block; }
       .routine-block .ico, .goal-head .ico { margin-right: 2px; }
@@ -1766,35 +1767,35 @@ class HoplaFamilyCard extends HTMLElement {
       .name.muted { font-size: 16px; font-weight: 400; color: var(--secondary-text-color); }
       .mode { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.3; }
       .mode svg { flex: none; }
-      .mode.each { color: var(--dt-blue); } .mode.first { color: #e8590c; } .mode.one { color: var(--secondary-text-color); }
+      .mode.each { color: var(--dt-blue); } .mode.first { color: var(--hp-carrot-text); } .mode.one { color: var(--secondary-text-color); }
       .sub { font-size: 12px; font-weight: 400; color: var(--secondary-text-color); margin-top: 2px; }
       .armed-text { color: var(--dt-green); font-weight: 600; }
       .pts { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px 4px 8px; border-radius: 999px; font-size: 14px; font-weight: 800;
-        background: rgba(79,70,229,.12); color: #4f46e5; white-space: nowrap; }
+        background: rgba(79,70,229,.12); color: var(--hp-violet); white-space: nowrap; }
       .pts svg { color: var(--dt-gold); }
       .pts-wait { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #F59E0B; color: #fff; white-space: nowrap; }
       .pts.muted { background: rgba(127,127,127,.12); color: var(--secondary-text-color); font-weight: 700; } .pts.muted svg { color: rgba(127,127,127,.5); }
-      .pts.cost { background: rgba(245,180,0,.16); color: #8a5a00; }
+      .pts.cost { background: rgba(245,180,0,.16); color: var(--hp-gold-text); }
       .pts.bonus { background: rgba(30,142,62,.14); color: var(--dt-green); }
-      .pts.penalty { background: rgba(217,48,37,.12); color: var(--error-color, #d93025); }
+      .pts.penalty { background: rgba(217,48,37,.12); color: var(--error-color, var(--hp-red)); }
       .head.bonus { border-color: #7c4dff; } .head-icon.bonus { background: rgba(124,77,255,.12); color: #7c4dff; } .count.bonus { color: #7c4dff; }
       .hourglass { color: #8a6f57; line-height: 0; }
-      .streak { display: inline-flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 800; color: #e8590c; }
+      .streak { display: inline-flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 800; color: var(--hp-carrot-text); }
       .streak.at-risk { color: #b0a59a; }
       .surprise { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px 4px 7px; border-radius: 999px; font-size: 13px; font-weight: 800;
         background: linear-gradient(90deg, rgba(236,72,153,.16), rgba(124,77,255,.16)); color: #a21caf; white-space: nowrap; }
       .chrono { display: inline-flex; align-self: flex-start; align-items: center; gap: 3px; margin-top: 4px; padding: 3px 9px 3px 7px; border-radius: 999px; font-size: 13px; font-weight: 800;
-        background: rgba(91,79,224,.13); color: #5b4fe0; white-space: nowrap; }
+        background: rgba(91,79,224,.13); color: var(--hp-violet); white-space: nowrap; }
       button.chrono { touch-action: manipulation; }
       .deadline { display: inline-flex; align-self: flex-start; align-items: center; gap: 3px; margin-top: 4px; padding: 3px 9px 3px 7px; border-radius: 999px; font-size: 13px; font-weight: 800;
         background: rgba(127,127,127,.12); color: var(--secondary-text-color); white-space: nowrap; }
-      .deadline.late { background: rgba(255,122,47,.16); color: #b4470f; }
+      .deadline.late { background: rgba(255,122,47,.16); color: var(--hp-carrot-text); }
       .routine { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; max-width: 100%; margin-top: 4px; padding: 3px 9px 3px 7px; border-radius: 999px;
-        font-size: 13px; font-weight: 800; line-height: 1.2; color: #1f8a4c; background: rgba(35,147,79,.14); white-space: nowrap; }
+        font-size: 13px; font-weight: 800; line-height: 1.2; color: var(--hp-green-text); background: rgba(35,147,79,.14); white-space: nowrap; }
       .routine-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-      .routine-block { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; padding: 12px 12px 4px; border: 2px solid #23934f; border-radius: 18px;
+      .routine-block { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; padding: 12px 12px 4px; border: 2px solid var(--hp-green); border-radius: 18px;
         background: linear-gradient(rgba(35,147,79,.14), transparent 140px); }
-      .rb-head { display: flex; align-items: center; gap: 6px; color: #1f8a4c; }
+      .rb-head { display: flex; align-items: center; gap: 6px; color: var(--hp-green-text); }
       .rb-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 800; }
       .rb-until { font-size: 13px; font-weight: 700; white-space: nowrap; }
       .rb-child { display: flex; align-items: center; gap: 10px; }
@@ -1807,9 +1808,9 @@ class HoplaFamilyCard extends HTMLElement {
       .rb-line { display: flex; align-items: baseline; gap: 8px; }
       .rb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
       .rb-count { font-size: 13px; font-weight: 700; color: var(--secondary-text-color); }
-      .rb-finished { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 800; color: #1f8a4c; }
+      .rb-finished { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 800; color: var(--hp-green-text); }
       .rb-bar { height: 8px; border-radius: 8px; background: rgba(127,127,127,.15); overflow: hidden; }
-      .rb-bar i { display: block; height: 100%; border-radius: 8px; background: #23934f; }
+      .rb-bar i { display: block; height: 100%; border-radius: 8px; background: var(--hp-green); }
       .rb-next { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .rb-steps { margin-top: 2px; } .rb-steps .row { background: transparent; }
       .routine-block.coming { border-style: dashed; border-color: rgba(127,127,127,.45); background: rgba(127,127,127,.05); }
@@ -1819,23 +1820,23 @@ class HoplaFamilyCard extends HTMLElement {
       .routine-block.settled svg:last-child { transform: rotate(90deg); }
       .rb-fold { background: none; border: 0; color: inherit; cursor: pointer; padding: 0; display: flex; }
       .rb-fold svg { transform: rotate(-90deg); }
-      .routine-block.green { border-color: #23934f; color: #1d6b3b; background: #e3f6ea; }
-      .routine-block.orange { border-color: #e07a2e; color: #b4470f; background: #fff1e6; }
-      .routine-block.red { border-color: #b42318; color: #b42318; background: #fdecec; }
+      .routine-block.green { border-color: var(--hp-green); color: var(--hp-green-text); background: #e3f6ea; }
+      .routine-block.orange { border-color: var(--hp-carrot); color: var(--hp-carrot-text); background: #fff1e6; }
+      .routine-block.red { border-color: var(--hp-red); color: var(--hp-red); background: #fdecec; }
       .routine-block.settled.green .rb-until, .routine-block.settled.orange .rb-until, .routine-block.settled.red .rb-until { color: inherit; }
-      .routine-block.over { border-color: #e07a2e; background: linear-gradient(rgba(224,122,46,.12), transparent 140px); }
-      .routine-block.over .rb-head, .rb-count.over { color: #b4470f; }
-      .routine-block.over .rb-bar i { background: #e07a2e; }
+      .routine-block.over { border-color: var(--hp-carrot); background: linear-gradient(rgba(224,122,46,.12), transparent 140px); }
+      .routine-block.over .rb-head, .rb-count.over { color: var(--hp-carrot-text); }
+      .routine-block.over .rb-bar i { background: var(--hp-carrot); }
       .rb-stepname { display: flex; align-items: center; gap: 6px; min-width: 0; }
       .rb-stepname .rb-step { flex: 0 1 auto; }
       .rb-moment, .rb-tag { flex: none; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: rgba(127,127,127,.12); color: var(--secondary-text-color); white-space: nowrap; }
       .rb-moment.late, .rb-tag.late { display: inline-flex; align-items: center; gap: 3px; }
-      .rb-moment.late, .rb-tag.late { background: #fff1e6; color: #b4470f; }
-      .rb-moment.missed { background: #fdecec; color: #b42318; }
+      .rb-moment.late, .rb-tag.late { background: #fff1e6; color: var(--hp-carrot-text); }
+      .rb-moment.missed { background: #fdecec; color: var(--hp-red); }
       .rb-overall { display: flex; align-items: center; gap: 10px; } .rb-overall .rb-bar { flex: 1; }
-      .rb-folded { display: flex; align-items: center; gap: 8px; min-width: 0; color: #1d6b3b; font-size: 14px; }
+      .rb-folded { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--hp-green-text); font-size: 14px; }
       .rb-folded b { flex: none; font-weight: 800; } .rb-folded .rb-next { min-width: 0; }
-      .rb-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #23934f; color: #fff; }
+      .rb-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--hp-green); color: #fff; }
       .rb-stepline.later .rb-step { color: var(--secondary-text-color); }
       .slot.taken .face { opacity: .45; box-shadow: none; } .slot.later .face { opacity: .45; box-shadow: none; }
       .rb-stepline.missed .rb-step { color: var(--secondary-text-color); }
@@ -1843,16 +1844,16 @@ class HoplaFamilyCard extends HTMLElement {
       .slot.tap.missed .face { box-shadow: none; opacity: .5; filter: grayscale(.7); }
       .chrono-add { display: inline-flex; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 999px; color: rgba(91,79,224,.75); background: rgba(91,79,224,.10); font-size: 13px; font-weight: 800; touch-action: manipulation; }
       .badges > .chrono { margin-top: 0; align-self: center; }
-      .chrono-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(91,79,224,.13); color: #5b4fe0; }
+      .chrono-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(91,79,224,.13); color: var(--hp-violet); }
       .chrono-help { margin: 12px 2px 0; font-size: 14px; color: var(--secondary-text-color); }
-      .notice.chrono-live { background: rgba(91,79,224,.12); color: #5b4fe0; }
+      .notice.chrono-live { background: rgba(91,79,224,.12); color: var(--hp-violet); }
       .sheet h4 { margin: 14px 2px 8px; font-size: 14px; font-weight: 700; }
       .chrono-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
       .chrono-choices button { height: 44px; border-radius: 12px; border: 2px solid var(--dt-line); font-size: 15px; font-weight: 700; color: var(--secondary-text-color); touch-action: manipulation; }
-      .chrono-choices button.on { border-color: #5b4fe0; background: rgba(91,79,224,.12); color: #5b4fe0; }
-      .go.chrono-go { background: #5b4fe0; }
+      .chrono-choices button.on { border-color: var(--hp-violet); background: rgba(91,79,224,.12); color: var(--hp-violet); }
+      .go.chrono-go { background: var(--hp-violet); }
       .period { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px;
-        background: rgba(245,180,0,.16); color: #8a5a00; font-size: 15px; }
+        background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 15px; }
       .period-end { margin-left: auto; font-size: 13px; white-space: nowrap; }
       .rank { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 4px; padding: 3px 6px; border-radius: 12px; touch-action: manipulation; }
       .rank:active { background: rgba(99,102,241,.1); }
@@ -1882,7 +1883,7 @@ class HoplaFamilyCard extends HTMLElement {
       .rank-ladder li > span:nth-child(2) { flex: 1; min-width: 0; }
       .rank-ladder .mark { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--secondary-text-color); white-space: nowrap; }
       .rank-ladder .got .mark { color: var(--dt-green); }
-      .rank-ladder .here { background: rgba(245,180,0,.16); font-weight: 800; } .rank-ladder .here .mark { color: #a87300; }
+      .rank-ladder .here { background: rgba(245,180,0,.16); font-weight: 800; } .rank-ladder .here .mark { color: var(--hp-gold-text); }
       .rank-ladder .later { color: var(--secondary-text-color); }
       .rank-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--dt-line); font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
       .gauge { flex: 1; min-width: 60px; height: 8px; border-radius: 4px; background: var(--dt-line); overflow: hidden; }
@@ -1890,7 +1891,7 @@ class HoplaFamilyCard extends HTMLElement {
       .gauge-n { font-size: 13px; font-weight: 700; color: var(--secondary-text-color); white-space: nowrap; }
       .goal { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(245,180,0,.1); border: 1px solid rgba(245,180,0,.35); }
       .goal.done { background: rgba(30,142,62,.1); border-color: rgba(30,142,62,.35); }
-      .goal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #a87300; }
+      .goal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--hp-gold-text); }
       .goal.done .goal-head { color: var(--dt-green); }
       .goal-head b { color: var(--primary-text-color); }
       .goal-tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(245,180,0,.2); }
@@ -1907,7 +1908,7 @@ class HoplaFamilyCard extends HTMLElement {
       .goal-reward { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; font-weight: 600; }
       .row.quest .name { flex: 1 1 40%; } .row.quest .gauge { flex: 1 1 30%; }
       .row.quest.is-done { opacity: .7; }
-      .head.quest { border-color: #e8590c; } .head-icon.quest { background: rgba(232,89,12,.12); color: #e8590c; } .count.quest { color: #e8590c; }
+      .head.quest { border-color: var(--hp-carrot); } .head-icon.quest { background: rgba(232,89,12,.12); color: var(--hp-carrot-text); } .count.quest { color: var(--hp-carrot-text); }
       /* Une ligne de symboles sous le nom : mode, hops, chrono, surprise. */
       .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
       .badges .mode { margin-top: 0; }
@@ -1936,7 +1937,7 @@ class HoplaFamilyCard extends HTMLElement {
       .ring { position: absolute; inset: 0; }
       .ring-face { position: absolute; inset: 8px; line-height: 0; }
       .ringbtn .badge { right: 0; bottom: 0; width: 22px; height: 22px; }
-      .badge.amber { background: #F59E0B; } .badge.orange { background: #E07A2E; }
+      .badge.amber { background: #F59E0B; } .badge.orange { background: var(--hp-carrot); }
       .row.open-grid { display: block; padding: 12px 12px 10px 16px; border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
       .grid-top { display: flex; align-items: center; gap: 10px; }
       .grid { display: grid; gap: 8px 10px; align-items: center; margin-top: 12px; }
@@ -1947,7 +1948,7 @@ class HoplaFamilyCard extends HTMLElement {
       .gname > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .capsule { justify-self: center; display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #f5f5f4; border: 1px solid #e7e5e4; }
       .cap { width: 48px; height: 44px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); display: grid; place-items: center; }
-      .cap.ok { color: #15803d; } .cap.no { color: #b91c1c; }
+      .cap.ok { color: var(--hp-green-text); } .cap.no { color: var(--hp-red); }
       .catchup { justify-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: #ffedd5; color: #9a3412; font-size: 13px; font-weight: 600; }
       .gdot { justify-self: center; width: 34px; height: 34px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; }
       .gdot.done { background: #0EA5E9; color: #fff; }
@@ -1957,9 +1958,9 @@ class HoplaFamilyCard extends HTMLElement {
       .gdot.taken { background: rgba(127,127,127,.12); width: 14px; height: 14px; }
       .gfoot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--dt-line); font-size: 13px; color: var(--secondary-text-color); }
       .gfoot > span { flex: 1; }
-      .approve-all { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #15803d; color: #fff; font-size: 14px; font-weight: 600; }
+      .approve-all { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--hp-green); color: #fff; font-size: 14px; font-weight: 600; }
       .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
-      .icon-btn.ok { background: rgba(30,142,62,.14); color: var(--dt-green); } .icon-btn.no { background: rgba(217,48,37,.12); color: var(--error-color, #d93025); }
+      .icon-btn.ok { background: rgba(30,142,62,.14); color: var(--dt-green); } .icon-btn.no { background: rgba(217,48,37,.12); color: var(--error-color, var(--hp-red)); }
       .flash { font-weight: 700; color: var(--success-color, var(--dt-green)); }
       .empty-text { font-size: 17px; padding: 14px 2px 4px; }
       .hidden-labels { font-size: 13px; padding: 10px 2px 2px; color: var(--secondary-text-color); }
@@ -1990,21 +1991,21 @@ class HoplaFamilyCard extends HTMLElement {
       .lname small { font-size: 12px; color: var(--secondary-text-color); margin-top: 1px; }
       .when { font-size: 12px; color: var(--secondary-text-color); min-width: 40px; text-align: right; }
       .badge.kind { width: 18px; min-width: 18px; height: 18px; padding: 0; }
-      .badge.kind.task { background: var(--dt-blue); } .badge.kind.plus { background: var(--dt-green); } .badge.kind.minus { background: #d93025; }
-      .badge.kind.gift { background: #d99a00; } .badge.kind.undo { background: #80868b; } .badge.kind.missed { background: #c5221f; }
+      .badge.kind.task { background: var(--dt-blue); } .badge.kind.plus { background: var(--dt-green); } .badge.kind.minus { background: var(--hp-red); }
+      .badge.kind.gift { background: var(--hp-gold); } .badge.kind.undo { background: #80868b; } .badge.kind.missed { background: var(--hp-red); }
       .amount { font-size: 15px; font-weight: 800; white-space: nowrap; text-align: right; min-width: 44px; }
       .amount small { display: block; font-size: 11px; font-weight: 500; color: var(--secondary-text-color); }
-      .amount.task { color: #4f46e5; } .amount.plus { color: #1e7a37; } .amount.minus { color: #c5221f; } .amount.gift { color: #8a5a00; } .amount.game { color: #b4470f; } .amount.undo { color: var(--secondary-text-color); }
+      .amount.task { color: var(--hp-violet); } .amount.plus { color: var(--hp-green-text); } .amount.minus { color: var(--hp-red); } .amount.gift { color: var(--hp-gold-text); } .amount.game { color: var(--hp-carrot-text); } .amount.undo { color: var(--secondary-text-color); }
       .kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
       .kid { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; background: rgba(124,77,255,.04); border: 1px solid rgba(124,77,255,.16); }
       .kid-top { display: flex; align-items: center; gap: 12px; } .kid-top b { font-size: 17px; }
       .kid-today { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
       .mini { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; }
-      .mini.plus { background: rgba(30,142,62,.12); color: #1e7a37; } .mini.minus { background: rgba(217,48,37,.1); color: #c5221f; }
+      .mini.plus { background: rgba(30,142,62,.12); color: var(--hp-green-text); } .mini.minus { background: rgba(217,48,37,.1); color: var(--hp-red); }
       .kid-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .act { display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px; border-radius: 13px; font-size: 15px; font-weight: 800; touch-action: manipulation; }
-      .act.plus { background: #1e8e3e; color: #fff; box-shadow: 0 1px 3px rgba(30,142,62,.35); }
-      .act.minus { background: var(--card-background-color, #fff); color: #c5221f; border: 2px solid rgba(217,48,37,.35); }
+      .act.plus { background: var(--hp-green); color: #fff; box-shadow: 0 1px 3px rgba(30,142,62,.35); }
+      .act.minus { background: var(--card-background-color, #fff); color: var(--hp-red); border: 2px solid rgba(217,48,37,.35); }
       .act:active, .go:active, .ptile:active { transform: scale(.97); }
       .sheet-scrim { position: fixed; inset: 0; z-index: 10; background: rgba(20,18,30,.45); display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; }
       .sheet { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--card-background-color, #fff); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 16px; }
@@ -2019,33 +2020,33 @@ class HoplaFamilyCard extends HTMLElement {
       .who:not(.on) .face { opacity: .6; }
       .who.on { background: var(--card-background-color, #fff); color: var(--primary-text-color); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
       .sheet h3 { margin: 12px 0 10px; font-size: 20px; font-weight: 800; }
-      .tie { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(245,180,0,.16); color: #8a5a00; font-size: 13px; font-weight: 700; }
-      .notice { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(30,142,62,.12); color: #1e7a37; font-size: 14px; font-weight: 700; }
+      .tie { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 13px; font-weight: 700; }
+      .notice { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(30,142,62,.12); color: var(--hp-green-text); font-size: 14px; font-weight: 700; }
       .tiles { display: flex; gap: 10px; }
       .tile { flex: 1; padding: 10px 12px; border-radius: 14px; }
       .tile b { display: flex; align-items: center; gap: 4px; font-size: 22px; font-weight: 800; line-height: 1.1; }
       .tile small { display: block; font-size: 12px; margin-top: 2px; }
-      .tile.earned { background: rgba(99,102,241,.1); color: #4f46e5; } .tile.spend { background: #fff4cc; color: #8a5a00; } .tile.spend svg { color: var(--dt-gold); }
+      .tile.earned { background: rgba(99,102,241,.1); color: var(--hp-violet); } .tile.spend { background: #fff4cc; color: var(--hp-gold-text); } .tile.spend svg { color: var(--dt-gold); }
       .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
       .filter { padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(127,127,127,.1); color: var(--secondary-text-color); }
       .filter.on { background: var(--primary-text-color); color: var(--card-background-color, #fff); }
       .day { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 2px 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); }
       .day span:first-child { display: inline-flex; align-items: center; gap: 6px; } .day.now { color: var(--dt-green); }
-      .day span + span { letter-spacing: 0; text-transform: none; font-size: 13px; color: #1e7a37; } .day span.down { color: #c5221f; }
+      .day span + span { letter-spacing: 0; text-transform: none; font-size: 13px; color: var(--hp-green-text); } .day span.down { color: var(--hp-red); }
       .hrow { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--dt-line); }
       .hic { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; }
       .hic.task { background: rgba(59,111,216,.12); color: var(--dt-blue); } .hic.plus { background: rgba(30,142,62,.12); color: var(--dt-green); }
-      .hic.minus { background: rgba(217,48,37,.1); color: #c5221f; } .hic.gift { background: rgba(245,180,0,.18); color: #a87300; } .hic.game { background: rgba(255,122,47,.14); color: #b4470f; } .hic.missed { background: rgba(217,48,37,.1); color: #c5221f; } .hic.undo { background: rgba(127,127,127,.12); color: var(--secondary-text-color); }
-      .more { width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px; background: rgba(99,102,241,.08); color: #4f46e5; font-size: 14px; font-weight: 700; }
+      .hic.minus { background: rgba(217,48,37,.1); color: var(--hp-red); } .hic.gift { background: rgba(245,180,0,.18); color: var(--hp-gold-text); } .hic.game { background: rgba(255,122,47,.14); color: var(--hp-carrot-text); } .hic.missed { background: rgba(217,48,37,.1); color: var(--hp-red); } .hic.undo { background: rgba(127,127,127,.12); color: var(--secondary-text-color); }
+      .more { width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px; background: rgba(99,102,241,.08); color: var(--hp-violet); font-size: 14px; font-weight: 700; }
       .hero { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
       .hero svg { color: var(--dt-gold); } .hero b { font-size: 26px; font-weight: 800; line-height: 1; } .hero span { font-size: 15px; font-weight: 700; }
       .rw { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; margin-top: 8px; border-radius: 16px; border: 1px solid var(--dt-line); box-sizing: border-box; }
-      .rw.armed { border-color: #e8590c; }
+      .rw.armed { border-color: var(--hp-carrot); }
       .ric { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(30,142,62,.14); color: var(--dt-green); }
       .ric.req { background: rgba(138,111,87,.14); color: #6f5640; }
       .ric.off { background: rgba(127,127,127,.1); color: var(--secondary-text-color); }
       .go-btn { height: 42px; padding: 0 14px; border-radius: 12px; background: var(--dt-green); color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; }
-      .go-btn.armed { background: #e8590c; }
+      .go-btn.armed { background: var(--hp-carrot); }
       .ready { font-size: 13px; font-weight: 700; color: var(--dt-green); white-space: nowrap; }
       .wait { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; background: rgba(138,111,87,.14); color: #6f5640; font-size: 12px; font-weight: 700; white-space: nowrap; }
       .mini-gauge { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--dt-line); overflow: hidden; }
@@ -2053,15 +2054,15 @@ class HoplaFamilyCard extends HTMLElement {
       .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding: 4px; border-radius: 14px; background: rgba(127,127,127,.1); }
       .seg button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border-radius: 11px; font-size: 15px; font-weight: 700; color: var(--secondary-text-color); }
       .seg button.on { background: var(--card-background-color, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-      .seg button.on.bonus { color: #1e7a37; } .seg button.on.penalty { color: #c5221f; }
+      .seg button.on.bonus { color: var(--hp-green-text); } .seg button.on.penalty { color: var(--hp-red); }
       .ptiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
       .ptile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 84px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--dt-line); text-align: left; font-size: 15px; touch-action: manipulation; }
       .ptile b { font-size: 22px; font-weight: 800; }
-      .seg.bonus ~ .ptiles b { color: #1e7a37; } .seg.penalty ~ .ptiles b { color: #c5221f; }
+      .seg.bonus ~ .ptiles b { color: var(--hp-green-text); } .seg.penalty ~ .ptiles b { color: var(--hp-red); }
       .seg.bonus ~ .ptiles .on { border-color: var(--dt-green); background: rgba(30,142,62,.07); }
-      .seg.penalty ~ .ptiles .on { border-color: #d93025; background: rgba(217,48,37,.06); }
+      .seg.penalty ~ .ptiles .on { border-color: var(--hp-red); background: rgba(217,48,37,.06); }
       .tick { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--dt-green); }
-      .seg.penalty ~ .ptiles .tick { background: #d93025; }
+      .seg.penalty ~ .ptiles .tick { background: var(--hp-red); }
       .other { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; border: 2px dashed var(--dt-line); }
       .other-top { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; }
       .stepper { display: flex; align-items: center; gap: 10px; }
@@ -2072,7 +2073,7 @@ class HoplaFamilyCard extends HTMLElement {
       .field input { height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(127,127,127,.08); font: inherit; font-size: 15px; font-weight: 400; color: var(--primary-text-color); box-sizing: border-box; }
       .effect { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(127,127,127,.06); font-size: 14px; }
       .go { width: 100%; height: 56px; margin-top: 14px; border-radius: 16px; color: #fff; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; touch-action: manipulation; }
-      .go.bonus { background: #1e8e3e; } .go.penalty { background: #d93025; }
+      .go.bonus { background: var(--hp-green); } .go.penalty { background: var(--hp-red); }
       .foot { margin: 10px 4px 0; font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
       ha-card { position: relative; display: block; }
       .parent-btn { position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 4px; height: 36px; min-width: 36px;
@@ -2085,7 +2086,7 @@ class HoplaFamilyCard extends HTMLElement {
       .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--dt-ring); box-sizing: border-box; }
       .dot.full { background: var(--dt-ring); }
       .pin-message { min-height: 20px; font-size: 14px; color: var(--secondary-text-color); text-align: center; }
-      .error-text { color: var(--error-color, #d93025); }
+      .error-text { color: var(--error-color, var(--hp-red)); }
       .keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
       .key { height: 64px; border-radius: 32px; background: rgba(99,102,241,.1); font-size: 26px; font-weight: 600; touch-action: manipulation;
         display: grid; place-items: center; }
