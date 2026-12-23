@@ -13,10 +13,6 @@ _LOGGER = logging.getLogger(__name__)
 CLIENT_TIMEOUT = aiohttp.ClientTimeout(total=API_TIMEOUT)
 FAMILY_PATH = "/eapi/v1/family"
 
-class TaskAlreadyDone(ValueError):
-    """Hopla refuses a second completion: the task is done for this due date (HTTP 409)."""
-
-
 class HoplaApiClient:
     """API client for Hopla."""
 
@@ -633,3 +629,7 @@ class HoplaApiClient:
         except (KeyError, ValueError, json.JSONDecodeError) as err:
             _LOGGER.debug("Unable to parse Hopla task history: %s", err)
             return []
+
+
+class TaskAlreadyDone(ValueError):
+    """Hopla refuses a second completion: the task is done for this due date (HTTP 409)."""
