@@ -43,7 +43,7 @@ Les automatisations comptent comme des parents, puisque ce sont eux qui les
   seul. Le capteur `binary_sensor.hopla_mode_parent` est allumé tant qu'il est ouvert.
 - Les boutons Valider et Refuser, les bonus et pénalités n'apparaissent qu'en mode
   parent (ou pour un compte parent).
-- Après **cinq codes faux**, il faut attendre **cinq minutes**.
+- Après **cinq codes faux**, il faut attendre **cinq minutes**. Redémarrer Home Assistant ne remet pas les essais à zéro, et l’attribut `locked_out_until` du capteur « Mode parent » dit jusqu’à quand le code est refusé.
 - Seul un condensé du code est enregistré, jamais le code lui-même. Pour le changer,
   retape un nouveau code dans les options ; vide, le champ garde l'ancien.
 

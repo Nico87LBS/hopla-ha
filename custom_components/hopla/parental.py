@@ -59,6 +59,8 @@ class ParentGuard:
         pin_salt: str | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         on_change: Callable[[], None] | None = None,
+        on_attempt: Callable[[dict[str, Any]], None] | None = None,
+        attempts: dict[str, Any] | None = None,
     ) -> None:
         self.parent_users = list(parent_users or [])
         self._pin_hash = pin_hash
@@ -66,8 +68,33 @@ class ParentGuard:
         self._now = now
         self._on_change = on_change
         self.unlocked_until: datetime | None = None
-        self._failures = 0
+        # Les essais ratés survivent à un redémarrage : sinon, redémarrer remettrait les cinq essais.
+        self._on_attempt = on_attempt
+        saved = attempts or {}
+        self._failures = int(saved.get("failures") or 0)
         self._locked_out_until: datetime | None = None
+        if saved.get("locked_out_until"):
+            try:
+                self._locked_out_until = datetime.fromisoformat(saved["locked_out_until"])
+            except ValueError:
+                self._locked_out_until = None
+
+    @property
+    def attempts(self) -> dict[str, Any]:
+        """L'état des essais, à garder entre deux démarrages."""
+        until = self._locked_out_until
+        return {"failures": self._failures, "locked_out_until": until.isoformat() if until else None}
+
+    @property
+    def locked_out_until(self) -> datetime | None:
+        """Jusqu'à quand le code est refusé, si trop d'essais ont échoué."""
+        until = self._locked_out_until
+        return until if until is not None and self._now() < until else None
+
+    def _attempted(self) -> None:
+        if self._on_attempt is not None:
+            self._on_attempt(self.attempts)
+        self._changed()
 
     @property
     def enabled(self) -> bool:
@@ -105,10 +132,14 @@ class ParentGuard:
             if self._failures >= MAX_PIN_ATTEMPTS:
                 self._failures = 0
                 self._locked_out_until = now + PIN_LOCKOUT
+                self._attempted()
                 raise ParentModeError("pin_locked", until=self._locked_out_until)
+            self._attempted()
             raise ParentModeError("pin_wrong", attempts_left=MAX_PIN_ATTEMPTS - self._failures)
-        self._failures = 0
-        self._locked_out_until = None
+        if self._failures or self._locked_out_until:
+            self._failures = 0
+            self._locked_out_until = None
+            self._attempted()
         until = now + PARENT_MODE_DURATION
         self.unlocked_until = until
         self._changed()

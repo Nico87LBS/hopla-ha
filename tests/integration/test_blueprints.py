@@ -76,3 +76,41 @@ async def test_a_disk_error_does_not_stop_the_setup(hass: HomeAssistant, mock_co
     monkeypatch.setattr(blueprints, "sync_blueprints", broken)
     await setup_entry(hass, mock_config_entry)
     assert mock_config_entry.state.value == "loaded"
+
+
+async def test_every_blueprint_is_valid_for_home_assistant(hass: HomeAssistant) -> None:
+    from homeassistant.components.blueprint import models
+    from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
+    from homeassistant.util.yaml import load_yaml
+    for path in blueprints.SOURCE.glob("*.yaml"):
+        blueprint = models.Blueprint(load_yaml(str(path)), expected_domain="automation", schema=BLUEPRINT_SCHEMA)
+        assert "Hopla" in blueprint.name, path.name
+
+
+async def test_the_celebration_blueprint_thanks_the_right_person(hass: HomeAssistant, mock_config_entry,
+                                                                 mock_client) -> None:
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant_custom_component.common import async_mock_service
+    from helpers import make_member
+    mock_client.async_get_family_members.return_value = [make_member(2, "Elena"), make_member(3, "Anna")]
+    mock_config_entry.add_to_hass(hass)
+    await setup_entry(hass, mock_config_entry)
+    points = next(s.entity_id for s in hass.states.async_all("sensor") if s.attributes.get("hopla_member_id") == 2)
+    notified = async_mock_service(hass, "notify", "elena")
+    spoken = async_mock_service(hass, "script", "annonce")
+    assert await async_setup_component(hass, "automation", {"automation": {
+        "alias": "Bravo Elena", "use_blueprint": {"path": "hopla/celebration.yaml", "input": {
+            "member": points, "notify_service": "notify.elena", "on_task": True,
+            "extra_actions": [{"action": "script.annonce", "data": {"message": "{{ message }}"}}]}}}})
+    await hass.async_block_till_done()
+    hass.bus.async_fire("hopla_rank_up", {"user_id": 3, "user_name": "Anna", "name": "Grand Hop"})
+    hass.bus.async_fire("hopla_rank_up", {"user_id": 2, "user_name": "Elena", "name": "Grand Hop", "new_star": True})
+    hass.bus.async_fire("hopla_task_completed", {"task_name": "Ranger", "completed_by": 2, "completed_by_name": "Elena"})
+    hass.bus.async_fire("hopla_quest_completed", {"user_id": 2, "user_name": "Elena", "name": "Trois tâches"})
+    hass.bus.async_fire("hopla_challenge_won", {"user_id": 2, "user_name": "Elena", "name": "Course"})
+    await hass.async_block_till_done()
+    messages = [call.data["message"] for call in notified]
+    assert len(messages) == 4
+    assert "Elena devient « Grand Hop » et gagne une étoile" in messages[0]
+    assert "a terminé « Ranger »" in messages[1] and "quête" in messages[2] and "défi" in messages[3]
+    assert len(spoken) == 4 and spoken[0].data["message"] == messages[0]

@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.device_registry import DeviceEntry
@@ -73,8 +74,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> boo
         # Les entités lisent le mode parent dans la garde : leur dire d'écrire leur état.
         coordinator.async_update_listeners()
 
+    attempts_store: Store[dict[str, Any]] = Store(hass, 1, f"hopla_parent_attempts_{entry.entry_id}")
+
+    @callback
+    def save_attempts(state: dict[str, Any]) -> None:
+        attempts_store.async_delay_save(lambda: state, 0)
+
     parental = ParentGuard(entry.data.get(CONF_PARENT_USERS, []), entry.data.get(CONF_PARENT_PIN_HASH),
-                           entry.data.get(CONF_PARENT_PIN_SALT), on_change=parent_mode_changed)
+                           entry.data.get(CONF_PARENT_PIN_SALT), on_change=parent_mode_changed,
+                           on_attempt=save_attempts,
+                           attempts=await attempts_store.async_load())
     entry.async_on_unload(parental.lock)
 
     await coordinator.async_config_entry_first_refresh()
@@ -148,5 +157,6 @@ async def async_remove_config_entry_device(
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> None:
-    """Retire les signalements d'une entrée supprimée."""
+    """Retire les signalements et les essais de code d'une entrée supprimée."""
     async_remove_issues(hass, entry.entry_id)
+    await Store(hass, 1, f"hopla_parent_attempts_{entry.entry_id}").async_remove()

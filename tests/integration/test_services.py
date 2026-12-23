@@ -231,3 +231,32 @@ async def test_parent_mode_opens_with_the_pin_and_closes(hass, mock_config_entry
     assert hass.states.get("binary_sensor.hopla_parent_mode").state == "off"
     with pytest.raises(ServiceValidationError):
         await call(hass, "delete_task", {"task_id": 1}, user=TABLET)
+
+
+async def test_the_lockout_survives_a_restart(hass, mock_config_entry, mock_client) -> None:
+    from homeassistant.helpers.storage import Store
+    from custom_components.hopla.const import CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT
+    from custom_components.hopla.parental import hash_pin
+    digest, salt = hash_pin("1234")
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(mock_config_entry, data={
+        **mock_config_entry.data, CONF_PARENT_USERS: [PARENT], CONF_PARENT_PIN_HASH: digest, CONF_PARENT_PIN_SALT: salt})
+    await setup_entry(hass, mock_config_entry)
+    for _ in range(5):
+        with pytest.raises(ServiceValidationError):
+            await call(hass, "unlock_parent_mode", {"pin": "0000"}, user="tablette")
+    guard = mock_config_entry.runtime_data.parental
+    assert guard.locked_out_until is not None
+    assert hass.states.get("binary_sensor.hopla_parent_mode").attributes["locked_out_until"]
+    await hass.async_block_till_done()
+    store = Store(hass, 1, f"hopla_parent_attempts_{mock_config_entry.entry_id}")
+    await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert (await store.async_load())["locked_out_until"]
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    with pytest.raises(ServiceValidationError) as err:
+        await call(hass, "unlock_parent_mode", {"pin": "1234"}, user="tablette")
+    assert err.value.translation_key == "pin_locked"
+    await hass.config_entries.async_remove(mock_config_entry.entry_id)
+    assert await Store(hass, 1, f"hopla_parent_attempts_{mock_config_entry.entry_id}").async_load() is None

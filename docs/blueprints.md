@@ -42,6 +42,7 @@ blueprint**, puis colle l'adresse GitHub du fichier :
 | Demandes à valider | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/approval_notification.yaml` |
 | Enfants à la maison selon l'agenda | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/custody_calendar.yaml` |
 | Flux direct perdu | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/live_lost.yaml` |
+| Félicitations | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/celebration.yaml` |
 
 ## Rappel de tâche (`task_reminder.yaml`)
 
@@ -139,4 +140,41 @@ use_blueprint:
   input:
     live_sensor: binary_sensor.hopla_flux_direct
     notify_service: notify.mobile_app_telephone_de_nico
+```
+
+## Félicitations (`celebration.yaml`)
+
+Encourage une personne quand elle réussit quelque chose dans Hopla : un nouveau
+rang (`hopla_rank_up`), une quête réussie (`hopla_quest_completed`), un défi gagné
+(`hopla_challenge_won`) et, si tu le veux, chaque tâche terminée
+(`hopla_task_completed`). Crée **une automatisation par personne**. Pour une
+famille sans enfants, elle sert tout autant aux adultes qui jouent le jeu des
+points.
+
+| Champ | Défaut | Explication |
+| --- | --- | --- |
+| Personne | | Le capteur de points Hopla de la personne à féliciter (`sensor.hopla_points_elena`) |
+| Nouveau rang | oui | Félicite à chaque rang, et à chaque étoile ⭐ |
+| Quête réussie | oui | |
+| Défi gagné | oui | |
+| Tâche terminée | non | Un message à chaque tâche : à réserver à qui aime ça |
+| Service de notification | vide | Par exemple `notify.mobile_app_telephone_elena`. Vide : seules les autres actions s'exécutent |
+| Autres actions | aucune | Par exemple une annonce sur une enceinte |
+
+Variables disponibles dans les autres actions : `message` (« Elena devient « Grand
+Hop » et gagne une étoile ⭐. »), `title`, `person` et `kind` (`rank`, `quest`,
+`challenge` ou `task`).
+
+Exemple : fêter Elena par une annonce sur la Sonos et un message sur son téléphone :
+
+```yaml
+use_blueprint:
+  path: hopla/celebration.yaml
+  input:
+    member: sensor.hopla_points_elena
+    notify_service: notify.mobile_app_telephone_elena
+    extra_actions:
+      - action: script.annonce_hopla
+        data:
+          message: "{{ message }}"
 ```

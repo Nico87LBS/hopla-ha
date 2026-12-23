@@ -1,0 +1,115 @@
+blueprint:
+  name: Hopla - félicitations
+  description: >
+    Félicite une personne quand elle réussit quelque chose dans Hopla : nouveau
+    rang, quête réussie, défi gagné ou tâche terminée. Crée une automatisation
+    par personne : le message part sur son téléphone, et les autres actions
+    (annonce sur une enceinte, lumière, son…) peuvent la fêter dans la maison.
+    Utile pour encourager les enfants ; sans enfants, elle marche tout autant
+    pour les adultes.
+  domain: automation
+  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/celebration.yaml
+  input:
+    member:
+      name: Personne
+      description: Le capteur de points Hopla de la personne à féliciter.
+      selector:
+        entity:
+          integration: hopla
+          domain: sensor
+    on_rank_up:
+      name: Nouveau rang
+      default: true
+      selector:
+        boolean:
+    on_quest:
+      name: Quête réussie
+      default: true
+      selector:
+        boolean:
+    on_challenge:
+      name: Défi gagné
+      default: true
+      selector:
+        boolean:
+    on_task:
+      name: Tâche terminée
+      description: "Un message à chaque tâche terminée : à réserver à qui aime ça."
+      default: false
+      selector:
+        boolean:
+    notify_service:
+      name: Service de notification
+      description: Par exemple notify.mobile_app_telephone_elena. Vide, seules les autres actions s'exécutent.
+      default: ""
+      selector:
+        text:
+    extra_actions:
+      name: Autres actions
+      description: >
+        Par exemple une annonce sur une enceinte. Variables : message, title,
+        person, kind (rank, quest, challenge ou task).
+      default: []
+      selector:
+        action:
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: hopla_rank_up
+    id: rank
+  - trigger: event
+    event_type: hopla_quest_completed
+    id: quest
+  - trigger: event
+    event_type: hopla_challenge_won
+    id: challenge
+  - trigger: event
+    event_type: hopla_task_completed
+    id: task
+
+variables:
+  is_on_rank: !input on_rank_up
+  is_on_quest: !input on_quest
+  is_on_challenge: !input on_challenge
+  is_on_task: !input on_task
+  member: !input member
+  notify_service: !input notify_service
+  member_id: "{{ state_attr(member, 'hopla_member_id') }}"
+  kind: "{{ trigger.id }}"
+  data: "{{ trigger.event.data }}"
+  person: "{{ data.user_name or data.completed_by_name or '' }}"
+  title: >-
+    {% if kind == 'rank' %}🏅 Nouveau rang !
+    {% elif kind == 'quest' %}🎯 Quête réussie !
+    {% elif kind == 'challenge' %}🏆 Défi gagné !
+    {% else %}✅ Bravo !{% endif %}
+  message: >-
+    {% if kind == 'rank' %}{{ person }} devient « {{ data.name }} »{% if data.new_star %} et gagne une étoile ⭐{% endif %}.
+    {% elif kind == 'quest' %}{{ person }} a réussi la quête « {{ data.name }} ».
+    {% elif kind == 'challenge' %}{{ person }} a gagné le défi « {{ data.name }} ».
+    {% else %}{{ person }} a terminé « {{ data.task_name }} ».{% endif %}
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% set who = data.user_id if data.user_id is defined else data.completed_by %}
+      {{ member_id is not none and who | string == member_id | string }}
+  - condition: template
+    value_template: >-
+      {{ (kind == 'rank' and is_on_rank) or (kind == 'quest' and is_on_quest)
+         or (kind == 'challenge' and is_on_challenge) or (kind == 'task' and is_on_task) }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ notify_service | trim != '' }}"
+    then:
+      - action: "{{ notify_service | trim }}"
+        data:
+          title: "{{ title | trim }}"
+          message: "{{ message | trim }}"
+  - choose: []
+    default: !input extra_actions
