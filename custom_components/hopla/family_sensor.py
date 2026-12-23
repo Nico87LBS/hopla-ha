@@ -1,6 +1,6 @@
 """Hopla points, pending approval and reward sensors."""
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
@@ -14,7 +14,7 @@ from .data import HoplaConfigEntry
 from .entity import HoplaEntity, HoplaMemberEntity
 from .games import RECENT_LIMIT
 from .icons import REWARD_DEFAULT, resolve_icon
-from .model import HoplaMember
+from .model import HoplaMember, HoplaReward
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,7 +29,9 @@ def member_picture(base_url: str, image: str | None) -> str | None:
     return f"{base_url.rstrip('/')}/api/v1/assets/{image.lstrip('/')}"
 
 
-def recent_completions(completed, user_id, now=None, limit=30):
+def recent_completions(
+    completed: list[dict[str, Any]], user_id: int, now: datetime | None = None, limit: int = 30
+) -> list[dict[str, Any]]:
     """Tasks a member completed in the last two days, newest first.
 
     The card keeps the ones done today in the viewer's timezone.
@@ -70,7 +72,7 @@ async def async_setup_family_sensors(
     def _add_new_sensors() -> None:
         new: list[SensorEntity] = [HoplaPointsSensor(coordinator, config_entry, member)
                                    for member in coordinator.family_members if member.is_active and member.user_id not in known]
-        known.update(sensor.user_id for sensor in new)
+        known.update(sensor.user_id for sensor in new if isinstance(sensor, HoplaPointsSensor))
         for attribute, sensor_class in list(optional.items()):
             if getattr(coordinator, attribute) is not None:
                 new.append(sensor_class(coordinator, config_entry))
@@ -176,7 +178,7 @@ class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
             "rank_stars": rank.get("stars", 0),
             "rank_round_points": rank.get("round_points", rank["earned"]),
             "next_star_points": rank.get("star_at"),
-            "quests": today.get("quests", {}).get(user_id, []),
+            "quests": (today or {}).get("quests", {}).get(user_id, []),
         }
 
 
@@ -215,7 +217,7 @@ class HoplaBriefingSensor(_FamilySensor):
 
     @property
     def native_value(self) -> int:
-        return self._briefing["count"]
+        return int(self._briefing["count"])
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -234,7 +236,7 @@ class HoplaRewardsSensor(_FamilySensor):
         self._attr_unique_id = f"dt_rewards_{config_entry.entry_id}"
 
     @property
-    def _rewards(self):
+    def _rewards(self) -> list[HoplaReward]:
         return sorted((r for r in self.coordinator.rewards or [] if r.is_active),
                       key=lambda reward: (reward.points_cost, reward.name))
 

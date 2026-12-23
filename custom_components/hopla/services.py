@@ -296,7 +296,7 @@ async def async_complete_task_service(hass: HomeAssistant, call: ServiceCall) ->
     return {"task_id": task_id, "pending_approval": pending}
 
 
-def _slot_open(slot: dict) -> bool:
+def _slot_open(slot: dict[str, Any]) -> bool:
     """Return True while a slot of today is the one to do now."""
     opens = dt_util.parse_datetime(slot.get("opensAt") or "")
     closes = dt_util.parse_datetime(slot.get("closesAt") or "")
@@ -649,7 +649,8 @@ async def async_lock_parent_mode_service(hass: HomeAssistant, call: ServiceCall)
 
 def _handler(function: Any, **kwargs: Any) -> Any:
     async def handle(call: ServiceCall) -> ServiceResponse:
-        return await function(call.hass, call, **kwargs)
+        response: ServiceResponse = await function(call.hass, call, **kwargs)
+        return response
     return handle
 
 

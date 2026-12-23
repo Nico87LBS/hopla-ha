@@ -3,7 +3,7 @@ import logging
 import asyncio
 from datetime import datetime, timezone
 import json
-from typing import List, Optional
+from typing import Any, List, Optional
 import aiohttp
 
 from .const import API_TIMEOUT
@@ -27,7 +27,7 @@ class HoplaApiClient:
         """Hopla's address, as the integration reaches it."""
         return self._base_url
 
-    def _headers(self) -> dict:
+    def _headers(self) -> dict[str, Any]:
         """Return headers for Hopla API requests."""
         return {
             "secretkey": f"{self._token}",
@@ -81,7 +81,7 @@ class HoplaApiClient:
             _LOGGER.debug("Error parsing Hopla family members response: %s", err)
             return []
 
-    async def async_complete_task(self, choreId: int, completed_by: int = None) -> HoplaTask:
+    async def async_complete_task(self, choreId: int, completed_by: int | None = None) -> HoplaTask:
         """Complete a task"""
         headers = self._headers()
 
@@ -118,7 +118,7 @@ class HoplaApiClient:
             _LOGGER.debug("Error parsing Hopla complete task response: %s", err)
             raise
 
-    async def _post_action(self, path: str, operation: str, payload: dict | None = None, method: str = "POST") -> dict:
+    async def _post_action(self, path: str, operation: str, payload: dict[str, Any] | None = None, method: str = "POST") -> dict[str, Any]:
         """POST to an action route, raising Hopla's own error message on 4xx."""
         async with self._session.request(
             method,
@@ -136,7 +136,8 @@ class HoplaApiClient:
                     reason = "this Hopla server does not support it yet"
                 raise ValueError(f"Hopla refused to {operation}: {reason or response.status}")
             response.raise_for_status()
-            return await response.json()
+            result: dict[str, Any] = await response.json()
+            return result
 
     async def async_set_member_away(self, user_id: int, away: bool) -> None:
         """Mark a child away (her tasks wait) or back home."""
@@ -153,7 +154,7 @@ class HoplaApiClient:
         await self._post_action(f"/eapi/v1/chore/{task_id}/reject", "reject the task",
                                 {"note": note} if note else None)
 
-    async def async_slot_action(self, task_id: int, slot: int, action: str, payload: dict | None = None) -> HoplaTask:
+    async def async_slot_action(self, task_id: int, slot: int, action: str, payload: dict[str, Any] | None = None) -> HoplaTask:
         """Approve, reject or catch up one slot of today of a task done several times a day."""
         operations = {"approve": "approve the slot", "reject": "reject the slot", "catchup": "catch up the slot"}
         data = await self._post_action(f"/eapi/v1/chore/{task_id}/slots/{slot}/{action}", operations[action], payload)
@@ -202,7 +203,7 @@ class HoplaApiClient:
         await self._post_action(f"/eapi/v1/rewards/redemptions/{redemption_id}/{action}",
                                 f"{action} the redemption")
 
-    async def async_get_points_presets(self) -> Optional[list]:
+    async def async_get_points_presets(self) -> Optional[list[Any]]:
         """Get the bonus and penalty presets, or None when the server has no points API."""
         async with self._session.get(
             f"{self._base_url}/eapi/v1/points/presets",
@@ -213,13 +214,14 @@ class HoplaApiClient:
                 _LOGGER.debug("Hopla points API unavailable: HTTP %s", response.status)
                 return None
             response.raise_for_status()
-            return (await response.json()).get("res") or []
+            rows: list[Any] | None = (await response.json()).get("res")
+            return rows or []
 
     async def async_get_points_history(self, limit: int = 20, user_id: int | None = None,
-                                       before: int | None = None) -> list:
+                                       before: int | None = None) -> list[Any]:
         """Get the newest points ledger rows of the family, or of one member,
         older than the row `before` when paging back."""
-        params = {"limit": limit}
+        params: dict[str, Any] = {"limit": limit}
         if user_id:
             params["userId"] = user_id
         if before:
@@ -231,14 +233,15 @@ class HoplaApiClient:
             timeout=CLIENT_TIMEOUT,
         ) as response:
             response.raise_for_status()
-            return (await response.json()).get("res") or []
+            rows: list[Any] | None = (await response.json()).get("res")
+            return rows or []
 
     async def async_get_points_journal(self, limit: int = 20, user_id: int | None = None,
-                                       before: str | None = None) -> dict:
+                                       before: str | None = None) -> dict[str, Any]:
         """Get a page of the family journal, newest first: the points ledger plus
         the tasks done that earned nothing and the tasks missed. `before` is the
         `next` of the previous page."""
-        params = {"limit": limit}
+        params: dict[str, Any] = {"limit": limit}
         if user_id:
             params["userId"] = user_id
         if before:
@@ -253,7 +256,7 @@ class HoplaApiClient:
             body = await response.json()
             return {"rows": body.get("res") or [], "next": body.get("next")}
 
-    async def async_get_family_timezone(self) -> Optional[dict]:
+    async def async_get_family_timezone(self) -> Optional[dict[str, Any]]:
         """Get the family's time zone and the server's (home), or None when the
         server does not know it yet."""
         async with self._session.get(
@@ -265,15 +268,16 @@ class HoplaApiClient:
                 _LOGGER.debug("Hopla family time zone unavailable: HTTP %s", response.status)
                 return None
             response.raise_for_status()
-            return (await response.json()).get("res")
+            res: dict[str, Any] | None = (await response.json()).get("res")
+            return res
 
-    async def async_set_family_timezone(self, timezone: str) -> Optional[dict]:
+    async def async_set_family_timezone(self, timezone: str) -> Optional[dict[str, Any]]:
         """Move the family to another time zone; its tasks keep their time of day."""
         data = await self._post_action(f"{FAMILY_PATH}/timezone", "change the family's time zone",
                                        {"timezone": timezone}, method="PUT")
         return data.get("res")
 
-    async def async_get_games_today(self) -> Optional[dict]:
+    async def async_get_games_today(self) -> Optional[dict[str, Any]]:
         """Get today's games: streaks, the surprise task and the bonus period.
 
         None when the server has no games API.
@@ -287,9 +291,10 @@ class HoplaApiClient:
                 _LOGGER.debug("Hopla games API unavailable: HTTP %s", response.status)
                 return None
             response.raise_for_status()
-            return (await response.json()).get("res")
+            res: dict[str, Any] | None = (await response.json()).get("res")
+            return res
 
-    async def async_get_challenge_board(self) -> Optional[dict]:
+    async def async_get_challenge_board(self) -> Optional[dict[str, Any]]:
         """Get the rated challenges and the results waiting for a parent.
 
         None when the server does not have the board yet.
@@ -303,7 +308,8 @@ class HoplaApiClient:
                 _LOGGER.debug("Hopla challenge board unavailable: HTTP %s", response.status)
                 return None
             response.raise_for_status()
-            return (await response.json()).get("res")
+            res: dict[str, Any] | None = (await response.json()).get("res")
+            return res
 
     async def async_submit_challenge_result(self, occurrence_id: int, goal_id: int, user_id: int,
                                             level_key: str | None = None, value: float | None = None) -> None:
@@ -323,22 +329,24 @@ class HoplaApiClient:
                                 "validate the result", {"approved": approved})
 
     async def async_adjust_points(self, user_id: int, points: int | None = None, preset_id: int | None = None,
-                                  reason: str | None = None) -> dict:
+                                  reason: str | None = None) -> dict[str, Any]:
         """Give a bonus (points > 0) or a penalty (points < 0), or apply a preset."""
         payload = {"userId": user_id, "points": points or 0, "reason": reason, "presetId": preset_id}
         data = await self._post_action("/eapi/v1/points/adjust", "change the points", payload)
-        return data["res"]
+        res: dict[str, Any] = data["res"]
+        return res
 
-    async def async_new_play_link(self, user_id: int) -> dict:
+    async def async_new_play_link(self, user_id: int) -> dict[str, Any]:
         """A link good once, for a minute, that opens a member's learning games without signing in."""
         data = await self._post_action("/eapi/v1/learn/play-links", "open the games", {"userId": user_id})
         return data.get("res") or {}
 
-    async def async_start_chrono(self, task_id: int, points: int, minutes: int) -> dict:
+    async def async_start_chrono(self, task_id: int, points: int, minutes: int) -> dict[str, Any]:
         """Start a speed bonus on a task: extra points for doing it in the next minutes."""
         payload = {"choreId": task_id, "points": points, "minutes": minutes}
         data = await self._post_action("/eapi/v1/games/flashes", "start the speed bonus", payload)
-        return data["res"]
+        res: dict[str, Any] = data["res"]
+        return res
 
     async def async_start_routine(self, routine_id: int, user_id: int | None = None) -> None:
         """Start a routine for a child: the signal of a routine set to start on a signal."""
@@ -349,11 +357,11 @@ class HoplaApiClient:
         """End a speed bonus a parent started, before its time."""
         await self._post_action(f"/eapi/v1/games/flashes/{flash_id}", "stop the speed bonus", method="DELETE")
 
-    async def async_create_task(self, name: str, description: str = None, due_date: str = None, created_by: int = None) -> HoplaTask:
+    async def async_create_task(self, name: str, description: str | None = None, due_date: str | None = None, created_by: int | None = None) -> HoplaTask:
         """Create a new task"""
         headers = self._headers()
 
-        payload = {"name": name, "frequencyType": "once", "assignStrategy": "no_assignee"}
+        payload: dict[str, Any] = {"name": name, "frequencyType": "once", "assignStrategy": "no_assignee"}
         if description:
             payload["description"] = description
         if due_date:
@@ -371,7 +379,10 @@ class HoplaApiClient:
                 response.raise_for_status()
                 data = await response.json()
                 _LOGGER.debug("New task: %s", data)
-                return await self.async_get_task_detail(data["res"])  # Fetch full task details after creation
+                created = await self.async_get_task_detail(data["res"])  # Fetch full task details after creation
+                if created is None:
+                    raise ValueError("Hopla created the task but did not return it")
+                return created
 
         except aiohttp.ClientError as err:
             _LOGGER.debug("Error creating task in Hopla: %s", err)
@@ -380,7 +391,7 @@ class HoplaApiClient:
             _LOGGER.debug("Error parsing Hopla create task response: %s", err)
             raise
 
-    async def _raise_for_status(self, response, operation: str) -> None:
+    async def _raise_for_status(self, response: aiohttp.ClientResponse, operation: str) -> None:
         """Expose known server permission errors without echoing proxy responses."""
         if response.status == 403:
             try:
@@ -401,11 +412,11 @@ class HoplaApiClient:
                     raise ValueError(f"Hopla denied the {operation} (403): {reason}")
         response.raise_for_status()
 
-    async def async_update_task(self, task_id: int, name: str = None, description: str = None, due_date: str = None, force_unarchive: bool = False) -> HoplaTask:
+    async def async_update_task(self, task_id: int, name: str | None = None, description: str | None = None, due_date: str | None = None, force_unarchive: bool = False) -> HoplaTask:
         """Update an existing task"""
         headers = self._headers()
 
-        payload = {}
+        payload: dict[str, Any] = {}
         if name:
             payload["name"] = name
         if description is not None:  # Allow empty string to clear description
@@ -504,7 +515,7 @@ class HoplaApiClient:
             data = await response.json()
             return HoplaTask.from_json(data["res"])
 
-    async def async_skip_task(self, choreId: int, completed_by: int = None) -> HoplaTask:
+    async def async_skip_task(self, choreId: int, completed_by: int | None = None) -> HoplaTask:
         """Skip a task, advancing to the next scheduled occurrence without recording a completion."""
         headers = self._headers()
 

@@ -8,13 +8,16 @@ after its due time. This module fires `hopla_chrono_started` when one starts
 A speed bonus that goes away early, because the task was done or a parent
 stopped it, ends without an event.
 """
+from __future__ import annotations
+from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
+from typing import Any
 
 EVENT_CHRONO_STARTED = "hopla_chrono_started"
 EVENT_CHRONO_ENDED = "hopla_chrono_ended"
 
 
-def _parse(value):
+def _parse(value: Any) -> datetime | None:
     if isinstance(value, datetime):
         moment = value
     else:
@@ -25,18 +28,18 @@ def _parse(value):
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
-def running_chronos(tasks, names):
+def running_chronos(tasks: Iterable[Any], names: dict[int, str]) -> dict[Any, tuple[datetime | None, datetime, dict[str, Any]]]:
     """Return {key: (starts_at, ends_at, data)} for each speed bonus on the tasks.
 
     One a parent started covers the copies of a task, so it counts once for all
     of them, with every child it is for. starts_at is None when it started on
     the spot, else the task's due time.
     """
-    chronos = {}
+    chronos: dict[Any, tuple[datetime | None, datetime, dict[str, Any]]] = {}
     for task in tasks:
         flash = task.flash if isinstance(task.flash, dict) else None
         ends = _parse(flash.get("endsAt")) if flash else None
-        if ends is None:
+        if flash is None or ends is None:
             continue
         live_id = flash.get("liveId") or None
         key = ("live", live_id) if live_id else ("task", task.id, ends.isoformat())
@@ -72,19 +75,24 @@ class ChronoTracker:
     cancels the timer.
     """
 
-    def __init__(self, schedule, fire, now=lambda: datetime.now(timezone.utc)):
+    def __init__(
+        self,
+        schedule: Callable[[datetime, Callable[..., Any]], Callable[[], None]],
+        fire: Callable[[str, dict[str, Any]], Any],
+        now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    ) -> None:
         self._schedule = schedule
         self._fire = fire
         self._now = now
-        self._known = None
-        self._timers = {}
-        self._payloads = {}
+        self._known: set[Any] | None = None
+        self._timers: dict[Any, Callable[[], None]] = {}
+        self._payloads: dict[Any, tuple[str, dict[str, Any], datetime]] = {}
 
-    def update(self, tasks, members, entry_id):
+    def update(self, tasks: Iterable[Any], members: Iterable[Any], entry_id: str) -> None:
         names = {member.user_id: member.display_name or member.username for member in members}
         now = self._now()
         chronos = running_chronos(tasks, names)
-        wanted = {}
+        wanted: dict[Any, tuple[datetime, str, dict[str, Any], datetime]] = {}
         for key, (starts, ends, data) in chronos.items():
             data = {**data, "config_entry_id": entry_id}
             if starts is None or starts <= now:
@@ -105,14 +113,14 @@ class ChronoTracker:
             if timer not in self._timers:
                 self._timers[timer] = self._schedule(when, self._trigger(timer))
 
-    def cancel_all(self):
+    def cancel_all(self) -> None:
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
         self._payloads.clear()
 
-    def _trigger(self, timer):
-        def action(*_):
+    def _trigger(self, timer: Any) -> Callable[..., None]:
+        def action(*_: Any) -> None:
             self._timers.pop(timer, None)
             payload = self._payloads.pop(timer, None)
             if payload is None:
@@ -124,6 +132,6 @@ class ChronoTracker:
         return action
 
 
-def _minutes_left(ends, now):
+def _minutes_left(ends: datetime, now: datetime) -> int:
     seconds = (ends - now).total_seconds()
     return max(0, int(-(-seconds // 60)))

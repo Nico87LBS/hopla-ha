@@ -67,7 +67,7 @@ def _rename_old_unique_ids(hass: HomeAssistant, config_entry: HoplaConfigEntry) 
                 registry.async_update_entity(entry.entity_id, new_unique_id=new_id)
 
 
-def _all_tasks(coordinator) -> list:
+def _all_tasks(coordinator: HoplaCoordinator) -> list[HoplaTask]:
     """Every task, with those of a child who is away (the cards hide them)."""
     return coordinator.all_tasks or coordinator.data or []
 

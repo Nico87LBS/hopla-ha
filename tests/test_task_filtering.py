@@ -22,7 +22,7 @@ class TaskFilteringTests(unittest.TestCase):
                     and node.name == "HoplaTodoListBase")
         functions = [next(node for node in base.body if isinstance(node, ast.FunctionDef)
                           and node.name == "_apply_due_window")]
-        namespace = {"datetime": datetime, "timedelta": timedelta, "timezone": timezone,
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, "datetime": datetime, "timedelta": timedelta, "timezone": timezone,
                      "CONF_SHOW_DUE_IN": "show_due_in", "CONF_SHOW_NO_DUE_DATE": "show_no_due_date",
                      "_LOGGER": logging.getLogger(__name__)}
         exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), "exec"), namespace)
@@ -55,14 +55,14 @@ class TaskFilteringTests(unittest.TestCase):
         method = next(node for node in base.body if isinstance(node, ast.FunctionDef)
                       and node.name == "extra_state_attributes")
         method.decorator_list = []
-        namespace = {"CONF_URL": "url", "chrono_attributes": chrono_attributes}
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, "CONF_URL": "url", "chrono_attributes": chrono_attributes}
         exec(compile(ast.Module(body=[method], type_ignores=[]), str(source), "exec"), namespace)
         labels = [{"id": 7, "name": "maintenance"}]
         task = SimpleNamespace(id=1, name="HVAC", assigned_to=2, assignee_ids=[2],
                                description=None, priority=1, labels=labels,
                                next_due_date=None, frequency_type="yearly", is_active=True)
         entity = SimpleNamespace(_config_entry=SimpleNamespace(entry_id="entry", data={"url": "http://hopla"}),
-                                 coordinator=SimpleNamespace(data=[task]),
+                                 coordinator=SimpleNamespace(data=[task], family_members=[]),
                                  _filter_tasks=lambda tasks: tasks, _apply_due_window=lambda tasks: tasks)
         attributes = namespace["extra_state_attributes"](entity)
         self.assertEqual(attributes["tasks"][0]["labels"], labels)
@@ -76,7 +76,7 @@ class TaskFilteringTests(unittest.TestCase):
         base = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'HoplaTodoListBase')
         method = next(node for node in base.body if isinstance(node, ast.FunctionDef) and node.name == 'extra_state_attributes')
         method.decorator_list = []
-        namespace = {'CONF_URL': 'url', 'chrono_attributes': chrono_attributes}
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, 'CONF_URL': 'url', 'chrono_attributes': chrono_attributes}
         exec(compile(ast.Module(body=[method], type_ignores=[]), str(source), 'exec'), namespace)
         def task(task_id, assigned_to, due, active=True):
             return SimpleNamespace(id=task_id, assigned_to=assigned_to, next_due_date=due,
@@ -90,7 +90,7 @@ class TaskFilteringTests(unittest.TestCase):
                  task(5, 3, self.near.next_due_date)]
         owner = SimpleNamespace(_member=SimpleNamespace(user_id=2),
                                 _config_entry=SimpleNamespace(entry_id='entry', data={'url':'test', 'show_due_in':7}),
-                                coordinator=SimpleNamespace(data=tasks),
+                                coordinator=SimpleNamespace(data=tasks, family_members=[]),
                                 _filter_tasks=lambda items:[task for task in items if task.assigned_to == 2])
         owner._apply_due_window = lambda items:self.window(owner, items)
         attributes = namespace['extra_state_attributes'](owner)
@@ -112,7 +112,7 @@ class TaskFilteringTests(unittest.TestCase):
         method = next(node for node in base.body if isinstance(node, ast.FunctionDef)
                       and node.name == "extra_state_attributes")
         method.decorator_list = []
-        namespace = {"CONF_URL": "url", "chrono_attributes": chrono_attributes}
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, "CONF_URL": "url", "chrono_attributes": chrono_attributes}
         exec(compile(ast.Module(body=[method], type_ignores=[]), str(source), "exec"), namespace)
         labels = [{"id": 7, "name": "maintenance"}]
         task = SimpleNamespace(id=1, name="HVAC", assigned_to=2, assignee_ids=[2],
@@ -121,7 +121,7 @@ class TaskFilteringTests(unittest.TestCase):
                                points=0, frequency=1, interval_type=None, assign_strategy=None, copy_group='', today_state='', together=False, flash=None,
                                deadline=None)
         entity = SimpleNamespace(_config_entry=SimpleNamespace(entry_id="entry", data={"url": "http://hopla"}),
-                                 coordinator=SimpleNamespace(data=[task]),
+                                 coordinator=SimpleNamespace(data=[task], family_members=[]),
                                  _filter_tasks=lambda tasks: tasks, _apply_due_window=lambda tasks: tasks)
         attributes = namespace["extra_state_attributes"](entity)
         self.assertEqual(attributes["tasks"][0]["labels"], labels)

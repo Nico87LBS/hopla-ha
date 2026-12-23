@@ -1,12 +1,18 @@
 """Build completed occurrences independently of the next scheduled task."""
+from __future__ import annotations
 
-async def async_completed_occurrences(client, tasks, history=None):
+from typing import Any
+
+
+async def async_completed_occurrences(
+    client: Any, tasks: list[Any], history: list[Any] | None = None
+) -> list[dict[str, Any]]:
     """Read a week of history, resolving archived tasks when necessary."""
     if history is None:
         history = await client.async_get_task_history(days=7)
     by_id = {task.id: task for task in tasks}
-    completed = []
-    seen = set()
+    completed: list[dict[str, Any]] = []
+    seen: set[int] = set()
     for occurrence in history:
         if occurrence.status != 1 or occurrence.performed_at is None or occurrence.id in seen:
             continue
@@ -30,4 +36,4 @@ async def async_completed_occurrences(client, tasks, history=None):
             "completed_at": occurrence.performed_at.isoformat(),
             "next_due_date": occurrence.due_date.isoformat() if occurrence.due_date else None,
         })
-    return sorted(completed, key=lambda item: item["completed_at"], reverse=True)
+    return sorted(completed, key=lambda item: str(item["completed_at"]), reverse=True)

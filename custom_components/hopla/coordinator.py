@@ -204,7 +204,8 @@ class HoplaCoordinator(DataUpdateCoordinator[list[HoplaTask]]):
         try:
             self.games_today = games_today(await client.async_get_games_today())
             with_icons(self.games_today, None)
-            self.games.update(self.games_today, entry_id, members)
+            if self.games_today is not None:
+                self.games.update(self.games_today, entry_id, members)
             self.next_change.update(self.games_today)
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Failed to refresh today's games: %s", err)

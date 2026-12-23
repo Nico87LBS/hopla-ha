@@ -4,12 +4,8 @@ from typing import Any
 
 from datetime import datetime, timedelta, timezone
 
-from homeassistant.components.todo import (
-    TodoItem,
-    TodoItemStatus,
-    TodoListEntity,
-    TodoListEntityFeature,
-)
+from homeassistant.components.todo import TodoItem, TodoListEntity
+from homeassistant.components.todo.const import TodoItemStatus, TodoListEntityFeature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -17,11 +13,12 @@ from homeassistant.util import dt as dt_util
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .const import DOMAIN, CONF_URL, CONF_SHOW_DUE_IN, CONF_SHOW_NO_DUE_DATE, CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS
+from .api import HoplaApiClient
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
 from .entity import HoplaEntity, member_device_info
 from .games import chrono_attributes
-from .model import HoplaMember
+from .model import HoplaMember, HoplaTask
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -92,11 +89,11 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         super().__init__(coordinator)
         self._config_entry = config_entry
 
-    def _filter_tasks(self, tasks):
+    def _filter_tasks(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Filter tasks based on entity type. Override in subclasses."""
         return tasks
 
-    def _apply_due_window(self, tasks):
+    def _apply_due_window(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Apply the configured upcoming task window to filtered tasks."""
         show_no_due_date = self._config_entry.data.get(CONF_SHOW_NO_DUE_DATE, True)
         show_due_in = self._config_entry.data.get(CONF_SHOW_DUE_IN, 7)
@@ -142,21 +139,21 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         ]
         return pending + completed
 
-    def _completed_tasks(self):
+    def _completed_tasks(self) -> list[dict[str, Any]]:
         """Filter history by the performer, not today's assignment."""
         tasks = self.coordinator.completed_tasks
         if hasattr(self, "_member"):
             tasks = [task for task in tasks if task["completed_by"] == self._member.user_id]
         return tasks
 
-    def get_status(self, due_date: datetime, is_active: bool) -> TodoItemStatus:
+    def get_status(self, due_date: datetime | None, is_active: bool) -> TodoItemStatus:
         """Return the status of the task."""
         if not is_active:
             return TodoItemStatus.COMPLETED
         return TodoItemStatus.NEEDS_ACTION
     
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return additional state attributes for custom cards."""
         attributes = {
             "config_entry_id": self._config_entry.entry_id,
@@ -230,7 +227,7 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
                 due_date = item.due.isoformat()
             
             result = await client.async_create_task(
-                name=item.summary,
+                name=item.summary or "",
                 description=item.description,
                 due_date=due_date,
                 created_by=created_by,
@@ -243,7 +240,7 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         
         await self.coordinator.async_refresh()
 
-    async def async_update_todo_item(self, item: TodoItem, context = None) -> None:
+    async def async_update_todo_item(self, item: TodoItem, context: Any = None) -> None:
         """Update a todo item."""
         if item.uid and item.uid.startswith("history--"):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_read_only")
@@ -252,7 +249,7 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
             return None
         
         client = self._config_entry.runtime_data.client
-        task_id = int(item.uid.split("--")[0])
+        task_id = int((item.uid or "").split("--")[0])
         
         try:
             if item.status == TodoItemStatus.COMPLETED:
@@ -311,16 +308,18 @@ class HoplaTodoListBase(HoplaEntity, TodoListEntity):
         
         await self.coordinator.async_refresh()
     
-    async def _get_completion_user_id(self, client, item, context=None) -> int | None:
+    async def _get_completion_user_id(
+        self, client: HoplaApiClient, item: TodoItem, context: Any = None
+    ) -> int | None:
         """Determine who should complete this task using smart logic."""
-        
-        task_id = int(item.uid.split("--")[0])
+        task_id = int((item.uid or "").split("--")[0])
         tasks = await client.async_get_tasks()
         task = next((task for task in tasks if task.id == task_id and task.is_active), None)
         if task is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="task_gone")
         # For Anyone tasks, omit completedBy so Hopla uses the API token owner.
-        return task.assigned_to
+        assigned: int | None = task.assigned_to
+        return assigned
 
 
 class HoplaAllTasksList(HoplaTodoListBase):
@@ -332,7 +331,7 @@ class HoplaAllTasksList(HoplaTodoListBase):
         self._attr_unique_id = f"dt_{config_entry.entry_id}_all_tasks"
         self._attr_translation_key = "all_tasks"
 
-    def _filter_tasks(self, tasks):
+    def _filter_tasks(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Return all active tasks."""
         return [task for task in tasks if task.is_active]
 
@@ -348,15 +347,17 @@ class HoplaAssigneeTasksList(HoplaTodoListBase):
         self._attr_translation_key = "member_tasks"
         self._attr_device_info = member_device_info(config_entry.entry_id, member, coordinator.client.base_url)
 
-    def _filter_tasks(self, tasks):
+    def _filter_tasks(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Return tasks assigned to this member."""
         return [task for task in tasks if task.is_active and self._member.user_id in task.members_now]
 
-    async def _get_completion_user_id(self, client, item, context=None) -> int | None:
+    async def _get_completion_user_id(
+        self, client: HoplaApiClient, item: TodoItem, context: Any = None
+    ) -> int | None:
         """A task for everyone together is completed by this member."""
         user_id = await super()._get_completion_user_id(client, item, context)
         if user_id is None:
-            task_id = int(item.uid.split("--")[0])
+            task_id = int((item.uid or "").split("--")[0])
             tasks = await client.async_get_tasks()
             task = next((task for task in tasks if task.id == task_id), None)
             if task is not None and task.together and self._member.user_id in task.members_now:

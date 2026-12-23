@@ -1,7 +1,7 @@
 """Calendar platform for Hopla."""
 import logging
 from datetime import date, datetime, timedelta, timezone
-from typing import List, Optional
+from typing import Any, List, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
@@ -66,7 +66,7 @@ def _task_description(task: HoplaTask, members: List[HoplaMember]) -> str:
     return description
 
 
-def _metadata_dict(task: HoplaTask) -> dict:
+def _metadata_dict(task: HoplaTask) -> dict[str, Any]:
     """Return frequency metadata as a dict."""
     return task.frequency_metadata if isinstance(task.frequency_metadata, dict) else {}
 
@@ -477,9 +477,10 @@ def _generate_occurrences(
     range_end_key = _comparison_datetime(range_end)
     next_due = current_due
     for _ in range(MAX_PROJECTED_OCCURRENCES):
-        next_due = _schedule_next_due(task, next_due)
-        if next_due is None:
+        following = _schedule_next_due(task, next_due)
+        if following is None:
             break
+        next_due = following
 
         next_event = _scheduled_task_event(task, members, next_due, next_due.isoformat())
         if _comparison_datetime(next_event.start) > range_end_key:

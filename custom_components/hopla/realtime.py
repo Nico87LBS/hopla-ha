@@ -1,6 +1,9 @@
 """Keep Home Assistant in step with Hopla through the server's live event stream."""
+from __future__ import annotations
 import asyncio
+from collections.abc import Awaitable, Callable
 import logging
+from typing import Any
 
 import aiohttp
 
@@ -16,7 +19,15 @@ READ_TIMEOUT = 180
 class RealtimeListener:
     """Hold one stream open, refresh on every change and reconnect when it drops."""
 
-    def __init__(self, session, base_url, token, on_change, on_status, on_completed=None):
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        base_url: str,
+        token: str,
+        on_change: Callable[[], Awaitable[None]],
+        on_status: Callable[[bool], None],
+        on_completed: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
         self._session = session
         self._url = base_url.rstrip("/") + SSE_PATH
         self._token = token
@@ -25,7 +36,7 @@ class RealtimeListener:
         self._on_completed = on_completed
         self.connected = False
 
-    async def run(self):
+    async def run(self) -> None:
         """Listen until cancelled."""
         attempt = 0
         while True:
@@ -42,7 +53,7 @@ class RealtimeListener:
             attempt += 1
             await asyncio.sleep(delay)
 
-    async def _listen(self):
+    async def _listen(self) -> None:
         timeout = aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=READ_TIMEOUT)
         headers = {"secretkey": self._token, "Accept": "text/event-stream"}
         async with self._session.get(self._url, headers=headers, timeout=timeout) as response:
@@ -62,7 +73,7 @@ class RealtimeListener:
                 if needs_refresh(event):
                     await self._on_change()
 
-    def _set_connected(self, connected):
+    def _set_connected(self, connected: bool) -> None:
         if connected != self.connected:
             self.connected = connected
             _LOGGER.info("Hopla live updates %s", "connected" if connected else "disconnected")

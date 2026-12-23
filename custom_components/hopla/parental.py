@@ -5,11 +5,14 @@ else, such as a shared "Tablette" account, can complete tasks and ask for
 rewards, while approving, editing and spending points need a parent. On the
 tablet, a parent opens parent mode for two minutes with a four-digit code.
 """
+from __future__ import annotations
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from hashlib import pbkdf2_hmac
 import hmac
 import re
 import secrets
+from typing import Any
 
 PARENT_MODE_DURATION = timedelta(minutes=2)
 MAX_PIN_ATTEMPTS = 5
@@ -25,7 +28,7 @@ EVENT_REWARD_REQUEST_RESOLVED = "hopla_reward_request_resolved"
 REDEMPTION_PENDING = 0
 
 
-def valid_pin(pin) -> bool:
+def valid_pin(pin: object) -> bool:
     """A parent code is exactly four digits."""
     return isinstance(pin, str) and re.fullmatch(r"\d{4}", pin) is not None
 
@@ -40,7 +43,7 @@ def hash_pin(pin: str, salt: str | None = None) -> tuple[str, str]:
 class ParentModeError(Exception):
     """The action needs a parent, or the code was refused."""
 
-    def __init__(self, reason: str, **details):
+    def __init__(self, reason: str, **details: Any) -> None:
         super().__init__(reason)
         self.reason = reason
         self.details = details
@@ -49,16 +52,22 @@ class ParentModeError(Exception):
 class ParentGuard:
     """Decide who may run parent actions, and hold parent mode open for a while."""
 
-    def __init__(self, parent_users=(), pin_hash=None, pin_salt=None,
-                 now=lambda: datetime.now(timezone.utc), on_change=None):
+    def __init__(
+        self,
+        parent_users: Iterable[str] | None = (),
+        pin_hash: str | None = None,
+        pin_salt: str | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        on_change: Callable[[], None] | None = None,
+    ) -> None:
         self.parent_users = list(parent_users or [])
         self._pin_hash = pin_hash
         self._pin_salt = pin_salt
         self._now = now
         self._on_change = on_change
-        self.unlocked_until = None
+        self.unlocked_until: datetime | None = None
         self._failures = 0
-        self._locked_out_until = None
+        self._locked_out_until: datetime | None = None
 
     @property
     def enabled(self) -> bool:
@@ -73,23 +82,23 @@ class ParentGuard:
     def unlocked(self) -> bool:
         return self.unlocked_until is not None and self._now() < self.unlocked_until
 
-    def is_parent(self, user_id) -> bool:
+    def is_parent(self, user_id: str | None) -> bool:
         """Automations run without a user and count as parents: parents wrote them."""
         return (not self.enabled or user_id is None or user_id in self.parent_users
                 or self.unlocked)
 
-    def require_parent(self, user_id) -> None:
+    def require_parent(self, user_id: str | None) -> None:
         if not self.is_parent(user_id):
             raise ParentModeError("parent_required")
 
-    def unlock(self, pin) -> datetime:
+    def unlock(self, pin: str) -> datetime:
         """Open parent mode with the code, or raise after a wrong one."""
         now = self._now()
         if self._locked_out_until and now < self._locked_out_until:
             raise ParentModeError("pin_locked", until=self._locked_out_until)
         if not self.has_pin:
             raise ParentModeError("pin_not_set")
-        expected = self._pin_hash
+        expected = self._pin_hash or ""
         actual = hash_pin(pin, self._pin_salt)[0] if valid_pin(pin) else ""
         if not hmac.compare_digest(actual, expected):
             self._failures += 1
@@ -100,9 +109,10 @@ class ParentGuard:
             raise ParentModeError("pin_wrong", attempts_left=MAX_PIN_ATTEMPTS - self._failures)
         self._failures = 0
         self._locked_out_until = None
-        self.unlocked_until = now + PARENT_MODE_DURATION
+        until = now + PARENT_MODE_DURATION
+        self.unlocked_until = until
         self._changed()
-        return self.unlocked_until
+        return until
 
     def lock(self) -> None:
         if self.unlocked_until is not None:
@@ -115,12 +125,12 @@ class ParentGuard:
             self.unlocked_until = None
             self._changed()
 
-    def _changed(self):
+    def _changed(self) -> None:
         if self._on_change is not None:
             self._on_change()
 
 
-def pending_rewards(redemptions, members):
+def pending_rewards(redemptions: Iterable[Any], members: Iterable[Any]) -> list[dict[str, Any]]:
     """Describe each reward request waiting for a parent."""
     names = {member.user_id: member.display_name or member.username for member in members}
     return [{
@@ -140,11 +150,11 @@ class RewardRequestTracker:
     Like approvals, the first refresh only records what is already waiting.
     """
 
-    def __init__(self, fire):
+    def __init__(self, fire: Callable[[str, dict[str, Any]], Any]) -> None:
         self._fire = fire
-        self._known = None
+        self._known: dict[int, dict[str, Any]] | None = None
 
-    def update(self, pending, entry_id):
+    def update(self, pending: list[dict[str, Any]], entry_id: str) -> None:
         current = {item["redemption_id"]: item for item in pending}
         if self._known is not None:
             for key, item in current.items():

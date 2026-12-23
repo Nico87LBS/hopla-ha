@@ -6,7 +6,10 @@ module fires one event at each of those moments so automations can notify the
 right person. A reminder can also be counted from the opening or the end of the
 task's moment, or be set at a time of the day.
 """
-from datetime import datetime, time, timedelta, timezone
+from __future__ import annotations
+from collections.abc import Callable, Iterable
+from datetime import datetime, time, timedelta, timezone, tzinfo
+from typing import Any
 
 EVENT_TASK_REMINDER = "hopla_task_reminder"
 EVENT_ROUTINE_REMINDER = "hopla_routine_reminder"
@@ -23,7 +26,7 @@ def reminder_kind(offset_minutes: int) -> str:
     return "due"
 
 
-def _parse(value):
+def _parse(value: Any) -> datetime | None:
     """Read an ISO date from Hopla, or None."""
     if isinstance(value, datetime):
         moment = value
@@ -37,16 +40,16 @@ def _parse(value):
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
-def _current_moment(task, due):
+def _current_moment(task: Any, due: datetime) -> dict[str, Any] | None:
     """Return the moment of today the task is due at, or None."""
     for slot in getattr(task, "slots_today", None) or []:
         at = _parse(slot.get("at"))
         if at is not None and abs((at - due).total_seconds()) < 60:
-            return slot
+            return dict(slot)
     return None
 
 
-def _clock_time(value):
+def _clock_time(value: Any) -> time | None:
     """Read a "17:00" time of day, or None."""
     try:
         hour, minute = str(value).split(":")
@@ -55,7 +58,7 @@ def _clock_time(value):
         return None
 
 
-def reminder_plan(task, tz=timezone.utc):
+def reminder_plan(task: Any, tz: tzinfo = timezone.utc) -> list[dict[str, Any]]:
     """Return what to fire for each reminder of a task.
 
     A reminder is counted from the due time (the hour of the moment) unless it
@@ -72,7 +75,7 @@ def reminder_plan(task, tz=timezone.utc):
     closes = _parse(slot.get("closesAt")) if slot else None
     if closes is None:
         closes = _parse(getattr(task, "deadline", None))
-    plans = []
+    plans: list[dict[str, Any]] = []
     for template in task.reminder_templates or []:
         ref = template.get("ref") or "at"
         if ref == "clock":
@@ -101,12 +104,12 @@ def reminder_plan(task, tz=timezone.utc):
     return plans
 
 
-def task_reminders(task, tz=timezone.utc):
+def task_reminders(task: Any, tz: tzinfo = timezone.utc) -> list[tuple[datetime, int]]:
     """Return (fire time, offset in minutes from the due time) for each reminder."""
     return [(plan["when"], plan["offset"]) for plan in reminder_plan(task, tz)]
 
 
-def routine_reminder_plan(routine, tz=timezone.utc, now=None):
+def routine_reminder_plan(routine: dict[str, Any], tz: tzinfo = timezone.utc, now: datetime | None = None) -> list[dict[str, Any]]:
     """Return what to fire for each reminder of a routine.
 
     A routine's reminders are counted, as a task's, before, at or after its
@@ -118,7 +121,7 @@ def routine_reminder_plan(routine, tz=timezone.utc, now=None):
     members = [m for m in routine.get("members") or [] if m.get("total", 0) > 0]
     todo = [m for m in members if not m.get("finished")]
     opens, closes = _parse(routine.get("opens_at")), _parse(routine.get("closes_at"))
-    plans = []
+    plans: list[dict[str, Any]] = []
     if not todo:
         return plans
     for template in routine.get("reminders") or []:
@@ -149,19 +152,31 @@ class ReminderScheduler:
     `schedule(when, action)` must return a function that cancels the timer.
     """
 
-    def __init__(self, schedule, fire, now=lambda: datetime.now(timezone.utc)):
+    def __init__(
+        self,
+        schedule: Callable[[datetime, Callable[..., Any]], Callable[[], None]],
+        fire: Callable[[str, dict[str, Any]], Any],
+        now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    ) -> None:
         self._schedule = schedule
         self._fire = fire
         self._now = now
-        self._timers = {}
-        self._payloads = {}
+        self._timers: dict[Any, Callable[[], None]] = {}
+        self._payloads: dict[Any, dict[str, Any]] = {}
 
-    def update(self, tasks, members, entry_id, tz=timezone.utc, routines=()):
+    def update(
+        self,
+        tasks: Iterable[Any],
+        members: Iterable[Any],
+        entry_id: str,
+        tz: tzinfo = timezone.utc,
+        routines: Iterable[dict[str, Any]] = (),
+    ) -> None:
         """Schedule new reminders and cancel those that no longer apply."""
         names = {member.user_id: member.display_name or member.username for member in members}
         now = self._now()
-        wanted = {}
-        groups = {}
+        wanted: dict[Any, tuple[datetime, dict[str, Any]]] = {}
+        groups: dict[Any, Any] = {}
         for task in tasks:
             for plan in reminder_plan(task, tz):
                 when = plan["when"]
@@ -180,7 +195,7 @@ class ReminderScheduler:
                             known["member_names"].append(name)
                 else:
                     # The timer is known by its first task, so a rename keeps it.
-                    key = (task.id, when.isoformat(), plan["offset"], plan["ref"])
+                    key: Any = (task.id, when.isoformat(), plan["offset"], plan["ref"])
                     groups[same] = key
                     wanted[key] = (when, data)
 
@@ -201,15 +216,15 @@ class ReminderScheduler:
             if key not in self._timers:
                 self._timers[key] = self._schedule(when, self._trigger(key))
 
-    def cancel_all(self):
+    def cancel_all(self) -> None:
         """Cancel every pending reminder."""
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
         self._payloads.clear()
 
-    def _trigger(self, key):
-        def action(*_):
+    def _trigger(self, key: Any) -> Callable[..., None]:
+        def action(*_: Any) -> None:
             self._timers.pop(key, None)
             data = self._payloads.pop(key, None)
             if data is not None:
@@ -217,7 +232,7 @@ class ReminderScheduler:
         return action
 
     @staticmethod
-    def _routine_event_data(routine, plan, names, entry_id):
+    def _routine_event_data(routine: dict[str, Any], plan: dict[str, Any], names: dict[int, str], entry_id: str) -> dict[str, Any]:
         ids = [m["user_id"] for m in plan["todo"]]
         offset = plan["offset"]
         opens, closes = plan["opens"], plan["closes"]
@@ -236,7 +251,7 @@ class ReminderScheduler:
         }
 
     @staticmethod
-    def _event_data(task, plan, names, entry_id):
+    def _event_data(task: Any, plan: dict[str, Any], names: dict[int, str], entry_id: str) -> dict[str, Any]:
         assignee = task.assigned_to
         ids = list(getattr(task, "members_now", None) or ([assignee] if assignee is not None else []))
         when, offset, slot, closes = plan["when"], plan["offset"], plan["slot"], plan["closes"]

@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -214,12 +215,12 @@ class HoplaOptionsFlowHandler(OptionsFlow):
 
         users = [user for user in await self.hass.auth.async_get_users()
                  if user.is_active and not user.system_generated]
-        user_options = [{"value": user.id, "label": user.name or user.id} for user in users]
+        user_options = [SelectOptionDict(value=user.id, label=user.name or user.id) for user in users]
         # Les tâches de qui le point du matin liste : chaque personne, et les tâches de personne.
         members = entry.runtime_data.family_members if getattr(entry, "runtime_data", None) else []
         nobody = "Tâches sans personne" if self.hass.config.language.startswith("fr") else "Tasks for nobody"
-        briefing_options = [{"value": str(m.user_id), "label": m.display_name or m.username}
-                            for m in members if m.is_active] + [{"value": NOBODY, "label": nobody}]
+        briefing_options = [SelectOptionDict(value=str(m.user_id), label=m.display_name or m.username)
+                            for m in members if m.is_active] + [SelectOptionDict(value=NOBODY, label=nobody)]
 
         return self.async_show_form(
             step_id="init",

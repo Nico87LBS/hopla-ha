@@ -1,3 +1,4 @@
 # Dépendances des tests d'intégration (Home Assistant réel).
 pytest-homeassistant-custom-component
 home-assistant-frontend
+mypy

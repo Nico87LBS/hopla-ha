@@ -19,7 +19,7 @@ class FrontendTests(unittest.IsolatedAsyncioTestCase):
         tree.body = [node for node in tree.body
                      if not isinstance(node, (ast.Import, ast.ImportFrom))]
         self.add_url = Mock()
-        namespace = {"__file__": str(source), "asyncio": asyncio,
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, "__file__": str(source), "asyncio": asyncio,
                      "sha256": sha256, "Path": Path, "HomeAssistant": object,
                      "StaticPathConfig": lambda *args: args,
                      "add_extra_js_url": self.add_url}

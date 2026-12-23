@@ -43,7 +43,7 @@ class UpdatePermissionTests(unittest.IsolatedAsyncioTestCase):
                        and node.name in ("__init__", "_headers", "_raise_for_status", "async_update_task", "async_delete_task")]
         future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
         module = ast.fix_missing_locations(ast.Module(body=[future, client], type_ignores=[]))
-        namespace = {"aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10,
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, "aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10,
                      "datetime": datetime,
                      "HoplaTask": SimpleNamespace(from_json=lambda data: SimpleNamespace(
                          next_due_date=datetime.fromisoformat(data["nextDueDate"].replace("Z", "+00:00")),

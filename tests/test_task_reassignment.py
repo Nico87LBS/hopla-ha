@@ -19,7 +19,7 @@ class TaskReassignmentTests(unittest.IsolatedAsyncioTestCase):
                        and node.name in ("__init__", "_headers", "_raise_for_status", "async_assign_task")]
         future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
         module = ast.fix_missing_locations(ast.Module(body=[future, client], type_ignores=[]))
-        namespace = {"datetime": datetime, "timezone": timezone, "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10,
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, "datetime": datetime, "timezone": timezone, "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10,
                      "aiohttp": SimpleNamespace(ClientError=HttpError), "_LOGGER": logging.getLogger(__name__)}
         exec(compile(module, str(source), "exec"), namespace)
         self.task = {

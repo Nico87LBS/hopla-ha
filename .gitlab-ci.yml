@@ -65,6 +65,7 @@ tests-integration:
   script:
     - pip install -q -r requirements_test.txt
     - python -m pytest -q -p no:cacheprovider
+    - python -m mypy
 
 # Cartes du tableau de bord (JavaScript), happy-dom gardé en cache.
 tests-cartes:
