@@ -5,12 +5,12 @@ from datetime import datetime, timezone
 import json
 from typing import List, Optional
 import aiohttp
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import API_TIMEOUT
 from .model import HoplaTask, HoplaMember, HoplaChoreHistory, HoplaReward, HoplaRedemption
 _LOGGER = logging.getLogger(__name__)
 
+CLIENT_TIMEOUT = aiohttp.ClientTimeout(total=API_TIMEOUT)
 FAMILY_PATH = "/eapi/v1/family"
 
 class HoplaApiClient:
@@ -42,22 +42,22 @@ class HoplaApiClient:
             async with self._session.get(
                 f"{self._base_url}/eapi/v1/chore",
                 headers=headers,
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 response.raise_for_status()
                 data = await response.json()
                 
                 if not isinstance(data, list) :
-                    _LOGGER.error("Unexpected response format from Hopla API")
+                    _LOGGER.warning("Unexpected response format from Hopla API")
                     return []
                 
                 return [HoplaTask.from_json(task) for task in data]
                 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error fetching tasks from Hopla: %s", err)
+            _LOGGER.debug("Error fetching tasks from Hopla: %s", err)
             raise
         except (KeyError, ValueError, json.JSONDecodeError) as err:
-            _LOGGER.error("Error parsing Hopla response: %s", err)
+            _LOGGER.debug("Error parsing Hopla response: %s", err)
             return []
 
     async def async_get_family_members(self) -> List[HoplaMember]:
@@ -66,19 +66,19 @@ class HoplaApiClient:
             async with self._session.get(
                 f"{self._base_url}{FAMILY_PATH}/members",
                 headers=self._headers(),
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 response.raise_for_status()
                 data = await response.json()
             if not isinstance(data, list):
-                _LOGGER.error("Unexpected response format from Hopla family members API")
+                _LOGGER.warning("Unexpected response format from Hopla family members API")
                 return []
             return [HoplaMember.from_json(member) for member in data]
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error fetching family members from Hopla: %s", err)
+            _LOGGER.debug("Error fetching family members from Hopla: %s", err)
             raise
         except (KeyError, ValueError, json.JSONDecodeError) as err:
-            _LOGGER.error("Error parsing Hopla family members response: %s", err)
+            _LOGGER.debug("Error parsing Hopla family members response: %s", err)
             return []
 
     async def async_complete_task(self, choreId: int, completed_by: int = None) -> HoplaTask:
@@ -98,7 +98,7 @@ class HoplaApiClient:
                 f"{self._base_url}/eapi/v1/chore/{choreId}/complete",
                 headers=headers,
                 params=params,
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 if response.status == 400:
                     try:
@@ -112,10 +112,10 @@ class HoplaApiClient:
                 return HoplaTask.from_json(data)
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error completing task in Hopla: %s", err)
+            _LOGGER.debug("Error completing task in Hopla: %s", err)
             raise
         except (KeyError, ValueError, json.JSONDecodeError) as err:
-            _LOGGER.error("Error parsing Hopla complete task response: %s", err)
+            _LOGGER.debug("Error parsing Hopla complete task response: %s", err)
             raise
 
     async def _post_action(self, path: str, operation: str, payload: dict | None = None, method: str = "POST") -> dict:
@@ -125,7 +125,7 @@ class HoplaApiClient:
             f"{self._base_url}{path}",
             headers=self._headers(),
             json=payload or {},
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             if 400 <= response.status < 500:
                 try:
@@ -164,7 +164,7 @@ class HoplaApiClient:
         async with self._session.get(
             f"{self._base_url}/eapi/v1/rewards",
             headers=self._headers(),
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             if response.status in (403, 404):
                 _LOGGER.debug("Hopla rewards API unavailable: HTTP %s", response.status)
@@ -179,7 +179,7 @@ class HoplaApiClient:
             f"{self._base_url}/eapi/v1/rewards/redemptions",
             headers=self._headers(),
             params={"status": status} if status else None,
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             response.raise_for_status()
             data = await response.json()
@@ -207,7 +207,7 @@ class HoplaApiClient:
         async with self._session.get(
             f"{self._base_url}/eapi/v1/points/presets",
             headers=self._headers(),
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             if response.status in (403, 404):
                 _LOGGER.debug("Hopla points API unavailable: HTTP %s", response.status)
@@ -228,7 +228,7 @@ class HoplaApiClient:
             f"{self._base_url}/eapi/v1/points/history",
             headers=self._headers(),
             params=params,
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             response.raise_for_status()
             return (await response.json()).get("res") or []
@@ -247,7 +247,7 @@ class HoplaApiClient:
             f"{self._base_url}/eapi/v1/points/journal",
             headers=self._headers(),
             params=params,
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             response.raise_for_status()
             body = await response.json()
@@ -259,7 +259,7 @@ class HoplaApiClient:
         async with self._session.get(
             f"{self._base_url}{FAMILY_PATH}/timezone",
             headers=self._headers(),
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             if response.status in (403, 404):
                 _LOGGER.debug("Hopla family time zone unavailable: HTTP %s", response.status)
@@ -281,7 +281,7 @@ class HoplaApiClient:
         async with self._session.get(
             f"{self._base_url}/eapi/v1/games/today",
             headers=self._headers(),
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             if response.status in (403, 404):
                 _LOGGER.debug("Hopla games API unavailable: HTTP %s", response.status)
@@ -297,7 +297,7 @@ class HoplaApiClient:
         async with self._session.get(
             f"{self._base_url}/eapi/v1/games/challenges/board",
             headers=self._headers(),
-            timeout=API_TIMEOUT,
+            timeout=CLIENT_TIMEOUT,
         ) as response:
             if response.status in (403, 404):
                 _LOGGER.debug("Hopla challenge board unavailable: HTTP %s", response.status)
@@ -366,7 +366,7 @@ class HoplaApiClient:
                 f"{self._base_url}/api/v1/chores/",
                 headers=headers,
                 json=payload,
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 response.raise_for_status()
                 data = await response.json()
@@ -374,10 +374,10 @@ class HoplaApiClient:
                 return await self.async_get_task_detail(data["res"])  # Fetch full task details after creation
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error creating task in Hopla: %s", err)
+            _LOGGER.debug("Error creating task in Hopla: %s", err)
             raise
         except (KeyError, ValueError, json.JSONDecodeError) as err:
-            _LOGGER.error("Error parsing Hopla create task response: %s", err)
+            _LOGGER.debug("Error parsing Hopla create task response: %s", err)
             raise
 
     async def _raise_for_status(self, response, operation: str) -> None:
@@ -423,7 +423,7 @@ class HoplaApiClient:
                 f"{self._base_url}/eapi/v1/chore/{task_id}",
                 headers=headers,
                 json=payload,
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 await self._raise_for_status(response, "update")
                 data = await response.json()
@@ -441,10 +441,10 @@ class HoplaApiClient:
                 return task
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error updating task in Hopla: %s", err)
+            _LOGGER.debug("Error updating task in Hopla: %s", err)
             raise
         except (KeyError, ValueError, json.JSONDecodeError) as err:
-            _LOGGER.error("Error parsing Hopla update task response: %s", err)
+            _LOGGER.debug("Error parsing Hopla update task response: %s", err)
             raise
 
     async def async_assign_task(self, task_id: int, assigned_to: int | None) -> None:
@@ -453,7 +453,7 @@ class HoplaApiClient:
         # the editor API so recurrence, labels, subtasks and triggers are retained.
         async with self._session.get(
             f"{self._base_url}/api/v1/chores/{task_id}",
-            headers=self._headers(), timeout=API_TIMEOUT,
+            headers=self._headers(), timeout=CLIENT_TIMEOUT,
         ) as response:
             response.raise_for_status()
             data = await response.json()
@@ -472,7 +472,7 @@ class HoplaApiClient:
                 raise ValueError("Task has no update timestamp; refresh before reassigning")
             async with self._session.put(
                 f"{self._base_url}/api/v1/chores/",
-                headers=self._headers(), json=payload, timeout=API_TIMEOUT,
+                headers=self._headers(), json=payload, timeout=CLIENT_TIMEOUT,
             ) as response:
                 await self._raise_for_status(response, "reassignment")
             return
@@ -487,18 +487,18 @@ class HoplaApiClient:
                 f"{self._base_url}/api/v1/chores/{task_id}/assignee",
                 headers=self._headers(),
                 json=payload,
-                timeout=API_TIMEOUT,
+                timeout=CLIENT_TIMEOUT,
             ) as response:
                 response.raise_for_status()
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error assigning Hopla task %d: %s", task_id, err)
+            _LOGGER.debug("Error assigning Hopla task %d: %s", task_id, err)
             raise
 
     async def async_reschedule_task(self, task_id: int) -> HoplaTask:
         """Use Hopla's scheduler to skip to the next occurrence."""
         async with self._session.post(
             f"{self._base_url}/api/v1/chores/{task_id}/skip",
-            headers=self._headers(), timeout=API_TIMEOUT,
+            headers=self._headers(), timeout=CLIENT_TIMEOUT,
         ) as response:
             await self._raise_for_status(response, "reschedule")
             data = await response.json()
@@ -517,17 +517,17 @@ class HoplaApiClient:
                 f"{self._base_url}/eapi/v1/chore/{choreId}/skip",
                 headers=headers,
                 params=params,
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 response.raise_for_status()
                 data = await response.json()
                 return HoplaTask.from_json(data)
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error skipping task in Hopla: %s", err)
+            _LOGGER.debug("Error skipping task in Hopla: %s", err)
             raise
         except (KeyError, ValueError, json.JSONDecodeError) as err:
-            _LOGGER.error("Error parsing Hopla skip task response: %s", err)
+            _LOGGER.debug("Error parsing Hopla skip task response: %s", err)
             raise
 
     async def async_delete_task(self, task_id: int) -> bool:
@@ -538,16 +538,16 @@ class HoplaApiClient:
             async with self._session.delete(
                 f"{self._base_url}/eapi/v1/chore/{task_id}",
                 headers=headers,
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 await self._raise_for_status(response, "delete")
                 return True
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error deleting task in Hopla: %s", err)
+            _LOGGER.debug("Error deleting task in Hopla: %s", err)
             raise
         except Exception as err:
-            _LOGGER.error("Error deleting task: %s", err)
+            _LOGGER.debug("Error deleting task: %s", err)
             raise
 
     async def async_get_task_detail(self, task_id: int) -> Optional[HoplaTask]:
@@ -556,7 +556,7 @@ class HoplaApiClient:
             async with self._session.get(
                 f"{self._base_url}/api/v1/chores/{task_id}/details",
                 headers=self._headers(),
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 if response.status in (401, 403, 404):
                     _LOGGER.debug("Hopla task detail endpoint unavailable: HTTP %s", response.status)
@@ -591,7 +591,7 @@ class HoplaApiClient:
                 f"{self._base_url}/api/v1/chores/history",
                 headers=self._headers(),
                 params=params,
-                timeout=API_TIMEOUT
+                timeout=CLIENT_TIMEOUT
             ) as response:
                 if response.status in (401, 403, 404):
                     _LOGGER.debug("Hopla task history endpoint unavailable: HTTP %s", response.status)

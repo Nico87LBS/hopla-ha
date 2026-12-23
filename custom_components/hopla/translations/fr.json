@@ -3,10 +3,14 @@
     "step": {
       "user": {
         "title": "Connexion à Hopla",
-        "description": "Configurer l'intégration Hopla",
+        "description": "Indiquez l'adresse de votre serveur Hopla et un jeton d'API (Hopla, Gérer › Avancé › Jetons d'accès).",
         "data": {
-          "url": "Adresse du serveur Hopla",
+          "url": "Adresse de Hopla",
           "token": "Jeton d'API"
+        },
+        "data_description": {
+          "url": "Par exemple https://hopla.exemple.fr",
+          "token": "Le jeton d'un parent : il décide de ce que Home Assistant peut faire."
         }
       },
       "options": {
@@ -18,12 +22,32 @@
           "create_unified_list": "Créer la liste « Toutes les tâches »",
           "create_assignee_lists": "Créer une liste par personne"
         }
+      },
+      "reauth_confirm": {
+        "title": "Hopla a refusé le jeton d'API",
+        "description": "Entrez un nouveau jeton d'API pour {url}.",
+        "data": {
+          "token": "Jeton d'API"
+        }
+      },
+      "reconfigure": {
+        "title": "Changer l'adresse de Hopla",
+        "description": "Le même serveur Hopla, sous une autre adresse ou un autre port.",
+        "data": {
+          "url": "Adresse de Hopla"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Impossible de se connecter à Hopla",
-      "invalid_auth": "Authentification invalide",
-      "unknown": "Erreur inattendue"
+      "cannot_connect": "Impossible de joindre Hopla",
+      "invalid_auth": "Hopla a refusé ce jeton d'API",
+      "unknown": "Erreur inattendue",
+      "invalid_url": "Cette adresse n'est pas valide"
+    },
+    "abort": {
+      "already_configured": "Ce serveur Hopla est déjà configuré",
+      "reauth_successful": "Le nouveau jeton d'API fonctionne. Hopla est rechargé.",
+      "reconfigure_successful": "L'adresse a changé. Hopla est rechargé."
     }
   },
   "options": {
@@ -116,6 +140,48 @@
     },
     "no_chrono": {
       "message": "Aucun bonus chrono n'a été lancé sur cette tâche."
+    },
+    "action_failed": {
+      "message": "Hopla n'a pas pu le faire : {error}"
+    },
+    "nothing_to_update": {
+      "message": "Indiquez au moins un champ de la tâche à modifier."
+    },
+    "task_archived": {
+      "message": "La tâche {task_id} a été modifiée mais reste archivée. Activez « Réactiver » pour la ramener."
+    },
+    "task_not_deleted": {
+      "message": "Hopla n'a pas supprimé la tâche."
+    },
+    "task_gone": {
+      "message": "Cette tâche n'est plus active ou visible. Actualisez la liste."
+    },
+    "no_next_occurrence": {
+      "message": "Cette tâche n'a pas de prochaine échéance prévue."
+    },
+    "level_or_number": {
+      "message": "Donnez soit un niveau, soit un nombre."
+    },
+    "challenge_not_running": {
+      "message": "Ce défi n'est pas en cours."
+    },
+    "challenge_expects_level": {
+      "message": "Ce défi attend un niveau."
+    },
+    "challenge_expects_number": {
+      "message": "Ce défi attend un nombre."
+    },
+    "entry_not_found": {
+      "message": "Aucune intégration Hopla ne correspond à {entry}."
+    },
+    "no_entry": {
+      "message": "Aucune intégration Hopla n'est configurée."
+    },
+    "history_read_only": {
+      "message": "Les occurrences terminées sont en lecture seule. Gérez l'historique dans Hopla."
+    },
+    "entry_not_loaded": {
+      "message": "Cette intégration Hopla n'est pas chargée."
     }
   },
   "services": {

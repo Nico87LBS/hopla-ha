@@ -61,9 +61,10 @@ Deux écrans se suivent :
 Les réglages complets, y compris ceux qu'on ne trouve qu'après coup (parents,
 code, annonces, briefing), sont détaillés dans [reglages.md](reglages.md).
 
-Si l'écran affiche « Impossible de se connecter à Hopla » : l'adresse n'est pas
-joignable depuis Home Assistant, ou le jeton est refusé. Voir
-[depannage.md](depannage.md).
+Si l'écran affiche « Impossible de joindre Hopla » : l'adresse n'est pas
+joignable depuis Home Assistant. S'il affiche « Hopla a refusé ce jeton
+d'API » : le jeton est faux ou supprimé. Un même serveur ne peut être ajouté
+qu'une fois. Voir [depannage.md](depannage.md).
 
 ## 4. Ajouter les cartes à un tableau de bord
 

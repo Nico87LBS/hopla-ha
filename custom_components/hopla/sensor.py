@@ -5,6 +5,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+PARALLEL_UPDATES = 0
+
 from .chore_sensor import async_setup_chore_sensors
 from .family_sensor import async_setup_family_sensors
 

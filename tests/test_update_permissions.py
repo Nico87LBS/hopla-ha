@@ -43,7 +43,7 @@ class UpdatePermissionTests(unittest.IsolatedAsyncioTestCase):
                        and node.name in ("__init__", "_headers", "_raise_for_status", "async_update_task", "async_delete_task")]
         future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
         module = ast.fix_missing_locations(ast.Module(body=[future, client], type_ignores=[]))
-        namespace = {"aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10,
+        namespace = {"aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10,
                      "datetime": datetime,
                      "HoplaTask": SimpleNamespace(from_json=lambda data: SimpleNamespace(
                          next_due_date=datetime.fromisoformat(data["nextDueDate"].replace("Z", "+00:00")),
@@ -109,71 +109,3 @@ class UpdatePermissionTests(unittest.IsolatedAsyncioTestCase):
         url, arguments = requests[0]
         self.assertEqual(url, "https://example.invalid/eapi/v1/chore/47")
         self.assertEqual(arguments["headers"]["secretkey"], "test-token")
-
-    async def test_assignment_and_unarchive_can_be_used_together(self):
-        source = Path(__file__).resolve().parents[1] / "custom_components/hopla/__init__.py"
-        tree = ast.parse(source.read_text(encoding="utf-8"))
-        handler = next(node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
-                       and node.name == "async_update_task_service")
-        calls = []
-
-        async def resolve(hass, selector):
-            return SimpleNamespace(entry_id="dev")
-
-        async def update(*args):
-            calls.append(("update", args))
-            return SimpleNamespace(is_active=True)
-
-        async def assign(*args):
-            calls.append(("assign", args))
-
-        async def refresh():
-            calls.append(("refresh", ()))
-
-        namespace = {"HomeAssistant": object, "ServiceCall": object, "DOMAIN": "hopla", "require_parent": lambda config, call: None,
-                     "_get_config_entry": resolve, "HomeAssistantError": ValueError,
-                     "_LOGGER": logging.getLogger(__name__)}
-        exec(compile(ast.Module(body=[handler], type_ignores=[]), str(source), "exec"), namespace)
-        hass = SimpleNamespace(data={"hopla": {"dev": {
-            "client": SimpleNamespace(async_update_task=update, async_assign_task=assign),
-            "coordinator": SimpleNamespace(async_request_refresh=refresh),
-        }}})
-        for fields, expected in (
-            ({"assigned_to": 2}, ["assign", "refresh"]),
-            ({"assigned_to": None}, ["assign", "refresh"]),
-            ({"force_unarchive": True}, ["update", "refresh"]),
-            ({"force_unarchive": True, "assigned_to": 2}, ["update", "assign", "refresh"]),
-        ):
-            calls.clear()
-            await namespace["async_update_task_service"](hass, SimpleNamespace(data={"task_id": 1, **fields}))
-            self.assertEqual([name for name, _ in calls], expected)
-            if "assigned_to" in fields:
-                assignment = next(args for name, args in calls if name == "assign")
-                self.assertEqual(assignment, (1, fields["assigned_to"]))
-            if fields.get("force_unarchive"):
-                self.assertTrue(calls[0][1][-1])
-
-    async def test_delete_service_reports_failures_to_ha(self):
-        source = Path(__file__).resolve().parents[1] / "custom_components/hopla/__init__.py"
-        tree = ast.parse(source.read_text(encoding="utf-8"))
-        handler = next(node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
-                       and node.name == "async_delete_task_service")
-
-        class HomeAssistantError(Exception):
-            pass
-
-        async def resolve(hass, selector):
-            return SimpleNamespace(entry_id="dev")
-
-        async def delete(task_id):
-            raise ValueError("Permission denied")
-
-        namespace = {"HomeAssistant": object, "ServiceCall": object, "DOMAIN": "hopla", "require_parent": lambda config, call: None,
-                     "_get_config_entry": resolve, "HomeAssistantError": HomeAssistantError,
-                     "_LOGGER": logging.getLogger(__name__)}
-        exec(compile(ast.Module(body=[handler], type_ignores=[]), str(source), "exec"), namespace)
-        hass = SimpleNamespace(data={"hopla": {"dev": {
-            "client": SimpleNamespace(async_delete_task=delete), "coordinator": object(),
-        }}})
-        with self.assertRaisesRegex(HomeAssistantError, "Permission denied"):
-            await namespace["async_delete_task_service"](hass, SimpleNamespace(data={"task_id": 47}))

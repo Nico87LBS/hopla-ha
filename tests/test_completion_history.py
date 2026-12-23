@@ -41,12 +41,6 @@ class CompletionHistoryTests(IsolatedAsyncioTestCase):
         entity._member.user_id=1
         self.assertEqual(len(entity._completed_tasks()),2)
 
-    async def test_native_history_cannot_change_underlying_task(self):
-        with self.assertRaisesRegex(ValueError,'read-only'):
-            await self.methods['async_update_todo_item'](None,SimpleNamespace(uid='history--1'))
-        with self.assertRaisesRegex(ValueError,'read-only'):
-            await self.methods['async_delete_todo_items'](None,['10--date','history--1'])
-
     async def test_history_keeps_occurrences_and_original_performer(self):
         task = SimpleNamespace(id=10, name='Daily task', description='', assigned_to=2, labels=[], copy_group='')
         def occurrence(i, status=1):

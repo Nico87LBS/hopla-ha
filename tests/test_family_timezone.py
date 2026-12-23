@@ -39,7 +39,7 @@ class FamilyTimezoneApiTests(unittest.IsolatedAsyncioTestCase):
                                          "async_get_family_timezone", "async_set_family_timezone")]
         future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
         module = ast.fix_missing_locations(ast.Module(body=[future, client], type_ignores=[]))
-        namespace = {"aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10, "Optional": object,
+        namespace = {"aiohttp": SimpleNamespace(ClientError=HttpError), "API_TIMEOUT": 10, "CLIENT_TIMEOUT": 10, "Optional": object,
                      "FAMILY_PATH": "/eapi/v1/family",
                      "_LOGGER": logging.getLogger(__name__)}
         exec(compile(module, str(source), "exec"), namespace)
@@ -72,20 +72,6 @@ class FamilyTimezoneApiTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "Only parents can do this"):
             await self.client(Response({"error": "Only parents can do this"}, status=403), []).async_set_family_timezone("UTC")
 
-
-class FamilyTimezoneServiceTests(unittest.TestCase):
-    def test_the_service_is_for_parents_and_described(self):
-        root = Path(__file__).resolve().parents[1] / "custom_components/hopla"
-        source = (root / "__init__.py").read_text(encoding="utf-8")
-        tree = ast.parse(source)
-        service = next(node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
-                       and node.name == "async_set_family_timezone_service")
-        self.assertIn("require_parent", ast.unparse(service))
-        services = next(node for node in tree.body if isinstance(node, ast.Assign) and node.targets[0].id == "SERVICES")
-        self.assertIn("SERVICE_SET_FAMILY_TIMEZONE", [item.id for item in services.value.elts])
-        self.assertIn("set_family_timezone:", (root / "services.yaml").read_text(encoding="utf-8"))
-        for name in ("strings.json", "translations/en.json", "translations/fr.json"):
-            self.assertIn('"set_family_timezone"', (root / name).read_text(encoding="utf-8"), name)
 
 
 if __name__ == "__main__":

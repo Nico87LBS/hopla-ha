@@ -3,11 +3,6 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Optional, List
-from homeassistant.components.todo import (
-    TodoItem,
-    TodoItemStatus,
-  
-)
 
 
 _LOGGER = logging.getLogger(__name__)

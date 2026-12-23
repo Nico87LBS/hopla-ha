@@ -5,19 +5,18 @@ from typing import List, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-)
 
 from .api import HoplaApiClient
-from .const import DOMAIN
+from .coordinator import HoplaCoordinator
+from .data import HoplaConfigEntry
+from .entity import HoplaEntity
 from .model import HoplaChoreHistory, HoplaMember, HoplaTask
 
 _LOGGER = logging.getLogger(__name__)
+
+PARALLEL_UPDATES = 0
 
 DEFAULT_SCHEDULED_DURATION = timedelta(hours=1)
 DEFAULT_LOGGED_DURATION = timedelta(minutes=1)
@@ -545,14 +544,14 @@ def _history_to_event(
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Hopla calendar from a config entry."""
-    data = hass.data[DOMAIN][entry.entry_id]
-    coordinator = data["coordinator"]
-    client = data["client"]
-    family_members = data.get("family_members", [])
+    data = entry.runtime_data
+    coordinator = data.coordinator
+    client = data.client
+    family_members = data.family_members
 
     async_add_entities(
         [
@@ -562,30 +561,23 @@ async def async_setup_entry(
     )
 
 
-class HoplaCalendar(CoordinatorEntity, CalendarEntity):
+class HoplaCalendar(HoplaEntity, CalendarEntity):
     """A calendar entity representing Hopla chores."""
 
-    _attr_has_entity_name = True
     _attr_translation_key = "due_dates"
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
+        coordinator: HoplaCoordinator,
         client: HoplaApiClient,
         family_members: List[HoplaMember],
-        entry: ConfigEntry,
+        entry: HoplaConfigEntry,
     ) -> None:
         """Initialize the calendar."""
         super().__init__(coordinator)
         self._client = client
         self._family_members = family_members
         self._attr_unique_id = f"{entry.entry_id}_calendar"
-        # On the main Hopla device, so the calendars are calendar.hopla_….
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, f"family_{entry.entry_id}")},
-            "name": "Hopla",
-            "manufacturer": "Hopla",
-        }
 
     @property
     def event(self) -> Optional[CalendarEvent]:
@@ -644,30 +636,23 @@ class HoplaCalendar(CoordinatorEntity, CalendarEntity):
         return events
 
 
-class HoplaActivityCalendar(CoordinatorEntity, CalendarEntity):
+class HoplaActivityCalendar(HoplaEntity, CalendarEntity):
     """A calendar entity representing Hopla chore activity history."""
 
-    _attr_has_entity_name = True
     _attr_translation_key = "activity"
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
+        coordinator: HoplaCoordinator,
         client: HoplaApiClient,
         family_members: List[HoplaMember],
-        entry: ConfigEntry,
+        entry: HoplaConfigEntry,
     ) -> None:
         """Initialize the activity log calendar."""
         super().__init__(coordinator)
         self._client = client
         self._family_members = family_members
         self._attr_unique_id = f"{entry.entry_id}_activity_calendar"
-        # On the main Hopla device, so the calendars are calendar.hopla_….
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, f"family_{entry.entry_id}")},
-            "name": "Hopla",
-            "manufacturer": "Hopla",
-        }
 
     @property
     def event(self) -> Optional[CalendarEvent]:
