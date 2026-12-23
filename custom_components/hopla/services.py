@@ -289,6 +289,20 @@ def _caller_member_id(entry: HoplaConfigEntry, call: ServiceCall) -> int | None:
     return None if member is None else int(member.user_id)
 
 
+def _acting_member_id(entry: HoplaConfigEntry, call: ServiceCall, requested: int | None) -> int | None:
+    """La personne pour qui l'action est faite : celle demandée, sinon celle reliée au compte.
+
+    Le téléphone d'une personne reliée n'agit que pour elle-même : agir pour une autre (un frère, un parent)
+    demande d'être parent, comme une tablette partagée qui, elle, n'est reliée à personne et choisit librement.
+    Sans cela, tout compte relié à un enfant pourrait valider les tâches, dépenser les hops ou répondre aux
+    défis de n'importe qui, car l'intégration parle à Hopla avec la clé d'un parent.
+    """
+    own = _caller_member_id(entry, call)
+    if requested is not None and own is not None and requested != own:
+        require_parent(entry.runtime_data, call)
+    return requested if requested is not None else own
+
+
 def _get_config(hass: HomeAssistant, call: ServiceCall) -> HoplaData:
     return _get_entry(hass, call.data.get("config_entry_id")).runtime_data
 
@@ -317,7 +331,7 @@ async def async_complete_task_service(hass: HomeAssistant, call: ServiceCall) ->
 
     entry = _get_entry(hass, config_entry_id)
     # Sur son téléphone, une personne reliée à son compte n'a pas à se nommer.
-    completed_by = call.data.get("completed_by") or _caller_member_id(entry, call)
+    completed_by = _acting_member_id(entry, call, call.data.get("completed_by"))
 
     # Get API client and coordinator
     config = entry.runtime_data
@@ -393,9 +407,9 @@ async def async_redeem_reward_service(hass: HomeAssistant, call: ServiceCall) ->
     entry = _get_entry(hass, call.data.get("config_entry_id"))
     config = entry.runtime_data
     request = not config.parental.is_parent(call.context.user_id)
+    member_id = _acting_member_id(entry, call, call.data.get("user_id"))
     async with _acting(config):
-        redemption = await config.client.async_redeem_reward(
-            call.data["reward_id"], call.data.get("user_id") or _caller_member_id(entry, call), request=request)
+        redemption = await config.client.async_redeem_reward(call.data["reward_id"], member_id, request=request)
     return {"redemption_id": redemption.id, "approved": redemption.status == 1,
             "pending": redemption.status == 0, "points_cost": redemption.points_cost}
 
@@ -414,7 +428,9 @@ async def async_submit_challenge_result_service(hass: HomeAssistant, call: Servi
     Anyone may give it, such as a child on the family tablet: a parent then
     validates it, in Hopla or from the notification.
     """
-    config = _get_config(hass, call)
+    entry = _get_entry(hass, call.data.get("config_entry_id"))
+    config = entry.runtime_data
+    _acting_member_id(entry, call, call.data["user_id"])
     level_key = call.data.get("level_key")
     value = call.data.get("value")
     if bool(level_key) == (value is not None):
@@ -635,7 +651,7 @@ async def async_task_row_action(hass: HomeAssistant, call: ServiceCall, *, compl
         if complete:
             # None leaves attribution to Hopla's authenticated API token owner.
             completed_by = task.assigned_to
-            who = call.data.get("completed_by") or _caller_member_id(entry, call)
+            who = _acting_member_id(entry, call, call.data.get("completed_by"))
             if task.together and who in task.members_now:
                 completed_by = who
             try:

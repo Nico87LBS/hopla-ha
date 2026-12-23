@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 from homeassistant.core import Context
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.hopla.const import CONF_MEMBER_USERS, CONF_PARENT_USERS, DOMAIN
 from custom_components.hopla.people import linked_parent_users, linked_users, member_for_user, user_for_member
@@ -43,7 +43,11 @@ async def call(hass, service, data, user):
 async def test_a_linked_account_acts_for_its_person(hass, loaded) -> None:
     await call(hass, "complete_task", {"task_id": 1}, "u-elena")
     loaded.async_complete_task.assert_awaited_with(1, 2, False)
-    await call(hass, "complete_task", {"task_id": 1, "completed_by": 3}, "u-elena")
+    # Un compte relié à un enfant n'agit que pour lui ; un parent relié, ou un compte non relié (tablette), choisit.
+    with pytest.raises(ServiceValidationError):
+        await call(hass, "complete_task", {"task_id": 1, "completed_by": 3}, "u-elena")
+    loaded.async_complete_task.assert_awaited_with(1, 2, False)
+    await call(hass, "complete_task", {"task_id": 1, "completed_by": 3}, "u-nico")
     loaded.async_complete_task.assert_awaited_with(1, 3, False)
     await call(hass, "complete_task", {"task_id": 1}, "u-stranger")
     loaded.async_complete_task.assert_awaited_with(1, None, False)
@@ -91,3 +95,23 @@ async def test_undo_task_is_for_parents(hass, loaded) -> None:
     from homeassistant.exceptions import ServiceValidationError
     with pytest.raises(ServiceValidationError):
         await call(hass, "undo_task", {"task_id": 1}, "u-elena")
+
+
+async def test_a_linked_child_cannot_spend_or_answer_for_someone_else(hass, loaded) -> None:
+    loaded.async_redeem_reward.return_value = type("R", (), {"id": 1, "status": 0, "points_cost": 5})()
+    with pytest.raises(ServiceValidationError):
+        await call(hass, "redeem_reward", {"reward_id": 3, "user_id": 1}, "u-elena")
+    loaded.async_redeem_reward.assert_not_awaited()
+    await call(hass, "redeem_reward", {"reward_id": 3, "user_id": 2}, "u-elena")
+    loaded.async_redeem_reward.assert_awaited_with(3, 2, request=True)
+    # Le compte d'un parent relié, lui, peut dépenser pour un enfant.
+    await call(hass, "redeem_reward", {"reward_id": 3, "user_id": 2}, "u-nico")
+    assert loaded.async_redeem_reward.await_args.kwargs["request"] is False
+
+
+def test_linking_parents_is_enough_to_protect_parent_actions() -> None:
+    from custom_components.hopla.parental import ParentGuard
+    guard = ParentGuard([])
+    assert not guard.enabled and guard.is_parent("anyone")
+    guard.linked_parents = {"u-nico"}
+    assert guard.enabled and guard.is_parent("u-nico") and not guard.is_parent("u-elena")
