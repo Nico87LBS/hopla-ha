@@ -6,7 +6,7 @@ blueprint:
     personne. Le serveur Hopla n'envoie aucune notification : c'est ce blueprint
     qui le fait.
   domain: automation
-  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/task_reminder.yaml
+  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/task_reminder.yaml
   input:
     member:
       name: Personne

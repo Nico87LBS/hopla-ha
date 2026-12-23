@@ -645,6 +645,20 @@
           "description": "The Hopla integration to use (optional, the first one by default)"
         }
       }
+    },
+    "install_blueprints": {
+      "name": "Install blueprints",
+      "description": "Copy the Hopla blueprints into Home Assistant, or bring them up to date. A blueprint you changed is kept unless you ask to replace it. Only for parents.",
+      "fields": {
+        "overwrite": {
+          "name": "Replace my changes",
+          "description": "Also replace the blueprints you edited by hand"
+        },
+        "config_entry_id": {
+          "name": "Hopla integration",
+          "description": "The Hopla integration to use (optional, the first one by default)"
+        }
+      }
     }
   },
   "issues": {

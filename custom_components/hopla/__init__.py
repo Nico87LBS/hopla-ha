@@ -15,6 +15,7 @@ from homeassistant.helpers.typing import ConfigType
 from .api import HoplaApiClient
 from .approval import member_name
 from .briefing import EVENT_DAILY_BRIEFING, parse_time
+from .blueprints import async_install_blueprints
 from .const import CONF_BRIEFING_TIME, CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SALT, CONF_PARENT_USERS, CONF_TOKEN, CONF_URL, DOMAIN
 from .config_flow import server_id
 from .coordinator import HoplaCoordinator
@@ -54,6 +55,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> boo
         # Les entrées d'avant 0.54 n'ont pas d'identifiant : elles prennent celui de leur serveur.
         hass.config_entries.async_update_entry(entry, unique_id=server_id(entry.data[CONF_URL]))
     await async_setup_frontend(hass)
+    try:
+        # Les blueprints suivent l'intégration : posés s'ils manquent, mis à jour s'ils n'ont pas été modifiés.
+        await async_install_blueprints(hass)
+    except OSError as err:
+        _LOGGER.warning("Could not install the Hopla blueprints: %s", err)
     # Le fichier des icônes est lu ici, hors de la boucle d'événements, pas à la première lecture.
     await async_load_catalogue(hass)
 

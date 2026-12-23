@@ -199,7 +199,7 @@ La carte famille montre sa tête en gris avec une petite valise. Dans Hopla, le
 même bouton existe sur la page Famille (« À la maison » / « Pas là »).
 
 Pour le piloter avec un agenda, importe le blueprint
-[`custody_calendar.yaml`](../blueprints/automation/hopla/custody_calendar.yaml) :
+[`custody_calendar.yaml`](../custom_components/hopla/blueprints/automation/hopla/custody_calendar.yaml) :
 les enfants sont à la maison pendant les événements dont le titre contient un
 mot (« filles » par défaut).
 

@@ -6,7 +6,7 @@ blueprint:
     souhaitez, quand le flux revient. Pendant la coupure, Home Assistant ne relit
     Hopla que toutes les 5 minutes : la carte famille peut être en retard.
   domain: automation
-  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/blueprints/automation/hopla/live_lost.yaml
+  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/live_lost.yaml
   input:
     live_sensor:
       name: Capteur du flux direct
