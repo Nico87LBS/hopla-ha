@@ -907,7 +907,9 @@ class HoplaFamilyCard extends HTMLElement {
     return `<section>${header}${this.isOpen(section) ? body : ''}</section>`;
   }
   renderPodium(members) {
-    const steps = podium(members);
+    // Les marches vides (ex æquo, ou tout le monde à zéro au départ) ne sont
+    // pas dessinées : un podium d'ex æquo n'a qu'une marche, pas un trou.
+    const steps = podium(members).filter(group => group.length);
     const step = (group, rank) => {
       const size = rank === 0 ? 76 : 60;
       const faces = group.length

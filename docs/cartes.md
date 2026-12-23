@@ -23,7 +23,8 @@ Dans le bloc d'une routine, une tâche « Premier arrivé » (une seule copie po
 `custom:hopla-family-card` est faite pour une tablette murale. Un podium classe
 les membres par points gagnés depuis le début, pour qu'une récompense échangée ne
 fasse pas reculer, avec une couronne pour le premier (les ex æquo partagent la
-marche) ; les points gagnés s'affichent dans la marche. Une pastille ⭐ sur la
+marche, et une marche vide n'est pas dessinée : deux enfants à zéro au départ
+se tiennent côte à côte sur une seule marche) ; les points gagnés s'affichent dans la marche. Une pastille ⭐ sur la
 photo donne les points qui restent à dépenser. Sous le prénom, le badge du rang,
 une barre vers le badge du rang suivant : les toucher
 ouvre le détail du rang (où en est l'enfant, tous les rangs et leurs seuils),
