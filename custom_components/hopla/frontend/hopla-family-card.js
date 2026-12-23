@@ -392,9 +392,10 @@ export function boardData(hass, config, now = new Date()) {
     if (a.hopla_member_id !== undefined) {
       members.push({id: a.hopla_member_id, name: a.display_name || a.friendly_name, role: a.role, away: a.away === true,
         picture: a.entity_picture || null, points: Number(state.state) || 0, recent: a.recent_completions || [],
-        held: Number(a.hops_pending) || 0, streak: Number(a.streak) || 0, streakToday: a.streak_done_today === true,
+        held: Number(a.hops_pending) || 0, streak: Number(a.streak) || 0, streakToday: a.streak_done_today === true, jokers: Number(a.streak_jokers) || 0,
         rank: a.rank ? {name: a.rank, image: rankImage(a.rank_image), level: Number(a.rank_level) || 1, from: Number(a.rank_points) || 0,
-          next: a.next_rank ? {name: a.next_rank, image: rankImage(a.next_rank_image), points: Number(a.next_rank_points) || 0} : null,
+          perk: a.rank_perk || '',
+          next: a.next_rank ? {name: a.next_rank, image: rankImage(a.next_rank_image), points: Number(a.next_rank_points) || 0, perk: a.next_rank_perk || ''} : null,
           stars: Number(a.rank_stars) || 0, points: Number(a.rank_round_points ?? a.total_points) || 0,
           starAt: Number(a.next_star_points) || 0} : null,
         earned: Number(a.total_points) || 0, quests: Array.isArray(a.quests) ? a.quests : [],
@@ -419,7 +420,7 @@ export function boardData(hass, config, now = new Date()) {
       household = a.household === 'adults' ? 'adults' : 'family';
       routines = Array.isArray(a.routines) ? a.routines : [];
       projects = Array.isArray(a.projects) ? a.projects : [];
-      ladder = Array.isArray(a.ranks) ? a.ranks.map(r => ({name: r.name || '', image: rankImage(r.image), points: Number(r.min_points) || 0})) : [];
+      ladder = Array.isArray(a.ranks) ? a.ranks.map(r => ({name: r.name || '', image: rankImage(r.image), points: Number(r.min_points) || 0, perk: r.perk || ''})) : [];
     } else if (Array.isArray(a.points_presets)) {
       presets = a.points_presets;
       presetsEntry = a.config_entry_id || null;
@@ -538,6 +539,7 @@ const icon = {
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   chevron: '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   left: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  shield: '<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.600-1.600 8-6 8-11V5z" fill="currentColor"/>',
   flame: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="currentColor"/>',
   sparkle: '<path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor"/>',
   steps: '<path d="M10 6h11M10 12h11M10 18h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 5l1.5-1v5M3.5 14.5a1.5 1.5 0 0 1 3 0c0 1.5-3 2.5-3 4h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -954,7 +956,7 @@ class HoplaFamilyCard extends HTMLElement {
   streak(member) {
     if (!member.streak) return '';
     const label = this.t('streak', {count: member.streak});
-    return `<span class="streak${member.streakToday ? '' : ' at-risk'}" title="${escape(member.streakToday ? label : `${label} · ${this.t('streak_at_risk')}`)}">${svg('flame', 14)}${member.streak}</span>`;
+    return `<span class="streak${member.streakToday ? '' : ' at-risk'}" title="${escape(member.streakToday ? label : `${label} · ${this.t('streak_at_risk')}`)}">${svg('flame', 14)}${member.streak}${member.jokers ? `<span class="jokers" title="${escape(this.t('jokers', {count: member.jokers}))}">${svg('shield', 11)}${member.jokers}</span>` : ''}</span>`;
   }
   // The drawn badge of a rank.
   rankBadge(rank, size, extra = '') {
@@ -996,7 +998,7 @@ class HoplaFamilyCard extends HTMLElement {
       const level = i + 1;
       const state = level < rank.level ? 'got' : level === rank.level ? 'here' : 'later';
       const mark = state === 'got' ? `${svg('check', 12)}${escape(this.t('rank_got'))}` : state === 'here' ? escape(this.t('rank_here')) : escape(this.t('common.pts', {count: item.points}));
-      return `<li class="${state}">${this.rankBadge(item, 34, state === 'later' ? ' next' : '')}<span>${escape(item.name)}</span><span class="mark">${mark}</span></li>`;
+      return `<li class="${state}">${this.rankBadge(item, 34, state === 'later' ? ' next' : '')}<span>${escape(item.name)}${item.perk ? `<small class="perk">${escape(item.perk)}</small>` : ''}</span><span class="mark">${mark}</span></li>`;
     }).join('');
     return `<div class="rank-scrim"><div class="rank-dialog" role="dialog" aria-label="${escape(this.t('rank_open', {name: member.name}))}">
       <div class="rank-head">${this.face(member, 28)}<span>${escape(member.name)}</span>
@@ -1007,6 +1009,8 @@ class HoplaFamilyCard extends HTMLElement {
         <div class="rank-sub">${escape([rank.stars ? `${this.rankStars(rank)} ${this.t('rank_stars', {count: rank.stars})}` : '', this.t('rank_earned', {count: member.earned})].filter(Boolean).join(' · '))}</div></div></div>
       <div class="rank-big"><span class="bar"><i style="width:${pct}%"></i></span>
         <div class="rank-nums"><span>${rank.from}</span><span>${target ? `<b>${rank.points}</b> / ${escape(this.t('common.pts', {count: target}))}` : `<b>${escape(this.t('common.pts', {count: rank.points}))}</b>`}</span></div></div>
+      ${rank.perk ? `<div class="rank-perk">${escape(this.t('rank_perk', {perk: rank.perk}))}</div>` : ''}
+      ${rank.next?.perk ? `<div class="rank-perk later">${escape(this.t('rank_next_perk', {perk: rank.next.perk}))}</div>` : ''}
       ${goal}
       ${steps ? `<ul class="rank-ladder">${steps}</ul>` : ''}
       <div class="rank-foot">${escape(this.t('rank_explain'))}</div>
@@ -1825,6 +1829,10 @@ class HoplaFamilyCard extends HTMLElement {
       .head.bonus { border-color: #7c4dff; } .head-icon.bonus { background: rgba(124,77,255,.12); color: #7c4dff; } .count.bonus { color: #7c4dff; }
       .hourglass { color: #8a6f57; line-height: 0; }
       .streak { display: inline-flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 800; color: var(--hp-carrot-text); }
+      .streak .jokers { display: inline-flex; align-items: center; margin-left: 3px; font-size: 11px; color: #4b86c6; }
+      .rank-perk { margin: 6px 0; padding: 6px 10px; border-radius: 10px; background: #e8f6ee; color: #1f7a4a; font-size: 13px; font-weight: 700; }
+      .rank-perk.later { background: #f3efea; color: #7a6f64; }
+      .perk { display: block; font-size: 12px; color: #7a6f64; font-weight: 400; }
       .streak.at-risk { color: #b0a59a; }
       .surprise { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px 4px 7px; border-radius: 999px; font-size: 13px; font-weight: 800;
         background: linear-gradient(90deg, rgba(236,72,153,.16), rgba(124,77,255,.16)); color: #a21caf; white-space: nowrap; }

@@ -88,7 +88,8 @@ dépenser.
 | `rank_stars` | Étoiles de prestige ⭐ : une de plus à chaque tour complet des rangs |
 | `badges` | Les badges de la personne : `obtained`, `total`, `new_count` (pas encore vus dans Hopla), `codes` (tous ses badges) et `recent` (les trois derniers : `code`, `icon`, `color`, `metric` et `threshold` pour un badge de Hopla ou `name` pour un badge de parent, `awarded_at`, `is_new`) |
 | `rank_round_points`, `next_star_points` | Points gagnés dans le tour en cours, et points du tour qui donnent l'étoile suivante |
-| `streak`, `best_streak`, `streak_done_today` | Série : jours d'affilée avec au moins une tâche faite, record, et si aujourd'hui compte déjà |
+| `streak`, `best_streak`, `streak_done_today`, `streak_jokers` | Série : jours d'affilée avec au moins une tâche faite, record, si aujourd'hui compte déjà, et jokers gardés (un jour manqué en consomme un au lieu de casser la série) |
+| `rank_perk`, `next_rank_perk` | Privilège écrit par les parents pour le rang atteint et pour le suivant (vides si aucun) ; c'est le parent qui l'accorde |
 | `quests` | Quêtes en cours : `name`, `progress`, `target`, `reward`, `done`, `period` (`week` ou `month`), `ends_at` |
 | `away` | `true` si l'enfant n'est pas là : ses tâches sont en pause |
 | `recent_completions` | Tâches faites ces deux derniers jours : `task_id`, `name`, `points`, `completed_at` |

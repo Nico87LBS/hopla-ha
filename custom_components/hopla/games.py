@@ -115,6 +115,9 @@ def _rank(item: dict[str, Any]) -> dict[str, Any]:
         "stars": item.get("stars", 0),
         "round_points": item.get("points", item.get("earned", 0)),
         "star_at": item.get("starAt") or None,
+        # What the rank unlocks, written by the parents; the parent grants it.
+        "perk": rank.get("perk") or None,
+        "next_perk": (following.get("perk") or None) if following else None,
     }
 
 
@@ -328,6 +331,7 @@ def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
                 "current": item["current"],
                 "best": item["best"],
                 "done_today": item.get("doneToday", False),
+                "jokers": item.get("jokers", 0),
             } for item in data.get("streaks") or []
         },
         "streak_every": rules.get("streakEvery", 0),
@@ -338,6 +342,7 @@ def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
             "name": rank.get("name"),
             "image": rank.get("image") or None,
             "min_points": rank.get("minPoints", 0),
+            "perk": rank.get("perk") or None,
         } for rank in sorted(data.get("ranks") or [], key=lambda rank: rank.get("minPoints", 0))],
         "quests": {item["userId"]: [_quest(q) for q in item.get("quests") or []] for item in data.get("members") or []},
         "badges": {item["userId"]: _badges(item.get("badges")) for item in data.get("members") or []},
