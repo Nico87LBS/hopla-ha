@@ -54,6 +54,7 @@ class HoplaParentModeSensor(HoplaEntity, BinarySensorEntity):
             "parent_users": self._parental.parent_users,
             "has_pin": self._parental.has_pin,
             "unlocked_until": until.isoformat() if until else None,
+            "locked_out_until": locked.isoformat() if (locked := self._parental.locked_out_until) else None,
         }
 
 
