@@ -49,6 +49,29 @@ options, Home Assistant affiche dans **Paramètres › Réparations** : « N'imp
 peut valider et dépenser des points ». Choisis les parents (et un code pour la
 tablette) et l'avertissement disparaît. Une famille **sans enfant** n'en reçoit jamais.
 
+## Agenda de la famille
+
+L'agenda de Hopla (Gérer › Agenda : jours d'école, vacances, jours fériés,
+activités, calendriers suivis) arrive dans Home Assistant :
+
+| Entité | Contenu |
+| --- | --- |
+| `binary_sensor.hopla_school_day` (« Jour d'école ») | Allumé quand aujourd'hui est un jour d'école de la famille. Attribut `tomorrow_school_day` |
+| `binary_sensor.hopla_day_off` (« Jour de congé ») | Allumé pendant les vacances ou un jour férié. Attributs `holiday` (nom des vacances), `public_holiday` (nom du jour férié) et `tomorrow_day_off` |
+| `calendar.hopla_family_agenda` (« Agenda de la famille ») | Les événements de la famille (avec les personnes concernées), les vacances et les jours fériés ; jusqu'à treize semaines à la fois |
+
+Ces entités sont **indisponibles** si le serveur Hopla n'a pas d'agenda. Elles
+suivent le fuseau horaire de la famille.
+
+Exemple : n'ouvrir le volet de la chambre qu'un jour d'école :
+
+```yaml
+conditions:
+  - condition: state
+    entity_id: binary_sensor.hopla_school_day
+    state: "on"
+```
+
 ## Capteur de points d'un membre
 
 `sensor.hopla_points_elena` : l'état est le nombre de points qu'Elena peut encore

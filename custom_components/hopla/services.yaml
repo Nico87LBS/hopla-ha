@@ -468,3 +468,15 @@ validate_points:
       required: false
       selector:
         text:
+undo_task:
+  fields:
+    task_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        text:

@@ -32,6 +32,7 @@ de Hopla : tu les lis dans les attributs des capteurs (`task_id`,
 | `hopla.get_points_history` | Lire l'historique des points d'un membre (`user_id`), du plus récent au plus ancien : `limit` lignes (20 par défaut), plus anciennes que la ligne `before` pour remonter. Répond `entries` et `more` | |
 | `hopla.open_games` | Donner l'adresse des jeux Apprendre d'un membre (`user_id`), valable une fois et une minute, qui les ouvre sans compte et ne permet que de jouer. Répond `url` et `expires_at` | |
 | `hopla.set_family_timezone` | Passer la famille à un autre fuseau horaire (`timezone`, par exemple `Europe/Lisbon`), pour les vacances : les tâches gardent leur heure | ✓ |
+| `hopla.undo_task` | Annuler la dernière réalisation d'une tâche (`task_id`) : ses hops sont repris | ✓ |
 | `hopla.validate_points` | Confirmer ou corriger les hops qu'un enfant a choisis pour une tâche qu'il a créée (`task_id`, `points`, `flash_points`), ce qui lève l'attente et crédite ce qui était gardé | ✓ |
 | `hopla.install_blueprints` | Poser ou mettre à jour les blueprints de Hopla dans Home Assistant (`overwrite: true` remplace aussi ceux que tu as modifiés). Répond, pour chaque fichier, `installed`, `updated`, `kept` ou `unchanged` | ✓ |
 | `hopla.unlock_parent_mode` | Ouvrir le mode parent pour deux minutes avec le code (`pin`) | |

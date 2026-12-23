@@ -151,6 +151,10 @@ class HoplaApiClient:
                    if value is not None}
         await self._post_action(f"/eapi/v1/chore/{task_id}/points/validate", "validate the hops", payload)
 
+    async def async_undo_task(self, task_id: int) -> None:
+        """Cancel the last completion of a task: its hops are taken back."""
+        await self._post_action(f"/api/v1/chores/{task_id}/undo", "undo the task")
+
     async def async_set_member_away(self, user_id: int, away: bool) -> None:
         """Mark a child away (her tasks wait) or back home."""
         await self._post_action(f"{FAMILY_PATH}/members/{user_id}/away", "change who is home",
@@ -288,6 +292,25 @@ class HoplaApiClient:
         data = await self._post_action(f"{FAMILY_PATH}/timezone", "change the family's time zone",
                                        {"timezone": timezone}, method="PUT")
         return data.get("res")
+
+    async def async_get_agenda_week(self, start: str) -> Optional[list[dict[str, Any]]]:
+        """Get seven days of the family agenda from `start` (YYYY-MM-DD): school, holidays, events.
+
+        None when the server has no agenda.
+        """
+        async with self._session.get(
+            f"{self._base_url}/api/v1/families/agenda/week",
+            headers=self._headers(),
+            params={"from": start},
+            timeout=CLIENT_TIMEOUT,
+        ) as response:
+            if response.status in (403, 404):
+                _LOGGER.debug("Hopla agenda unavailable: HTTP %s", response.status)
+                return None
+            response.raise_for_status()
+            body = await response.json()
+            days = body.get("res", body) if isinstance(body, dict) else body
+            return [day for day in days if isinstance(day, dict)] if isinstance(days, list) else []
 
     async def async_get_games_today(self) -> Optional[dict[str, Any]]:
         """Get today's games: streaks, the surprise task and the bonus period.

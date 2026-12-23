@@ -80,3 +80,14 @@ async def test_the_options_flow_links_people_in_a_second_step(hass, loaded, mock
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"Elena": elena.id, "Nico": elena.id})
     assert result["type"] == "create_entry"
     assert mock_config_entry.data[CONF_MEMBER_USERS] == {"1": elena.id}
+
+
+async def test_undo_task_is_for_parents(hass, loaded) -> None:
+    await call(hass, "undo_task", {"task_id": 1}, "u-nico")
+    loaded.async_undo_task.assert_awaited_once_with(1)
+    loaded.async_undo_task.side_effect = ValueError("non")
+    with pytest.raises(HomeAssistantError):
+        await call(hass, "undo_task", {"task_id": 1}, "u-nico")
+    from homeassistant.exceptions import ServiceValidationError
+    with pytest.raises(ServiceValidationError):
+        await call(hass, "undo_task", {"task_id": 1}, "u-elena")

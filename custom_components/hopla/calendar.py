@@ -8,6 +8,7 @@ from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .agenda import day_events, day_marks
 from .api import HoplaApiClient
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
@@ -558,6 +559,7 @@ async def async_setup_entry(
         [
             HoplaCalendar(coordinator, client, family_members, entry),
             HoplaActivityCalendar(coordinator, client, family_members, entry),
+            HoplaAgendaCalendar(coordinator, client, entry),
         ]
     )
 
@@ -701,3 +703,73 @@ class HoplaActivityCalendar(HoplaEntity, CalendarEntity):
 
         events.sort(key=_event_sort_key)
         return events
+
+
+MAX_AGENDA_WEEKS = 13
+
+
+class HoplaAgendaCalendar(HoplaEntity, CalendarEntity):
+    """The family agenda: activities, followed calendars, holidays and public holidays."""
+
+    _attr_translation_key = "agenda"
+
+    def __init__(self, coordinator: HoplaCoordinator, client: HoplaApiClient, entry: HoplaConfigEntry) -> None:
+        super().__init__(coordinator)
+        self._client = client
+        self._attr_unique_id = f"{entry.entry_id}_agenda_calendar"
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.agenda_available
+
+    def _names(self) -> dict[int, str]:
+        return {m.user_id: m.display_name or m.username for m in self.coordinator.family_members}
+
+    def _events_of(self, days: list[dict[str, Any]]) -> list[CalendarEvent]:
+        tz = self.coordinator.family_tz()
+        events: list[CalendarEvent] = []
+        for day in days:
+            events.extend(day_marks(day, tz))
+            events.extend(day_events(day, tz, self._names()))
+        return events
+
+    @property
+    def event(self) -> Optional[CalendarEvent]:
+        """The event on now, or else the next one of the days already read."""
+        tz = self.coordinator.family_tz()
+        now = datetime.now(tz)
+        upcoming = [e for e in self._events_of(self.coordinator.agenda_days) if _comparison_end(e, tz) > now]
+        return min(upcoming, key=lambda e: _comparison_start(e, tz), default=None)
+
+    async def async_get_events(self, hass: HomeAssistant, start_date: datetime, end_date: datetime) -> List[CalendarEvent]:
+        """Read the weeks the range covers (at most 13) and keep what falls in it."""
+        tz = self.coordinator.family_tz()
+        first = start_date.astimezone(tz).date() if isinstance(start_date, datetime) else start_date
+        last = end_date.astimezone(tz).date() if isinstance(end_date, datetime) else end_date
+        days: list[dict[str, Any]] = []
+        cursor = first
+        for _ in range(MAX_AGENDA_WEEKS):
+            if cursor > last:
+                break
+            days.extend(await self._client.async_get_agenda_week(cursor.isoformat()) or [])
+            cursor += timedelta(days=7)
+        seen: set[str] = set()
+        events = []
+        for event in self._events_of(days):
+            if event.uid in seen:
+                continue
+            seen.add(str(event.uid))
+            if _event_in_range(event, start_date, end_date):
+                events.append(event)
+        events.sort(key=_event_sort_key)
+        return events
+
+
+def _comparison_start(event: CalendarEvent, tz: Any) -> datetime:
+    start = event.start
+    return start if isinstance(start, datetime) else datetime.combine(start, datetime.min.time(), tzinfo=tz)
+
+
+def _comparison_end(event: CalendarEvent, tz: Any) -> datetime:
+    end = event.end
+    return end if isinstance(end, datetime) else datetime.combine(end, datetime.min.time(), tzinfo=tz)

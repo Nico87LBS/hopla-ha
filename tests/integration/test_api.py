@@ -95,6 +95,8 @@ async def test_complete_task_errors(client: HoplaApiClient, aioclient_mock: Any)
     ("async_resolve_redemption", (4, False), "/eapi/v1/rewards/redemptions/4/reject", "post"),
     ("async_submit_challenge_result", (1, 2, 3, "or", 4.0), "/eapi/v1/games/challenges/results", "post"),
     ("async_review_challenge_result", (5, True), "/eapi/v1/games/challenges/results/5/review", "post"),
+    ("async_validate_points", (7, 5, 2), "/eapi/v1/chore/7/points/validate", "post"),
+    ("async_undo_task", (7,), "/api/v1/chores/7/undo", "post"),
     ("async_start_routine", (6, 2), "/eapi/v1/games/routines/6/occurrences", "post"),
     ("async_stop_chrono", (9,), "/eapi/v1/games/flashes/9", "delete"),
 ])

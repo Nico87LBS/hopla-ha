@@ -53,6 +53,7 @@ SERVICE_APPROVE_CHALLENGE_RESULT = "approve_challenge_result"
 SERVICE_REJECT_CHALLENGE_RESULT = "reject_challenge_result"
 SERVICE_INSTALL_BLUEPRINTS = "install_blueprints"
 SERVICE_VALIDATE_POINTS = "validate_points"
+SERVICE_UNDO_TASK = "undo_task"
 SERVICES = [SERVICE_COMPLETE_TASK, SERVICE_CREATE_TASK, SERVICE_UPDATE_TASK, SERVICE_DELETE_TASK, SERVICE_SKIP_TASK,
             SERVICE_COMPLETE_ASSIGNED_TASK, SERVICE_POSTPONE_TASK, SERVICE_APPROVE_TASK, SERVICE_REJECT_TASK,
             SERVICE_REDEEM_REWARD, SERVICE_APPROVE_REWARD, SERVICE_REJECT_REWARD,
@@ -164,6 +165,11 @@ LOCK_PARENT_MODE_SCHEMA = vol.Schema({
 })
 
 MAX_ADJUSTMENT = 1000
+
+UNDO_TASK_SCHEMA = vol.Schema({
+    vol.Required("task_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    vol.Optional("config_entry_id"): cv.string,
+})
 
 VALIDATE_POINTS_SCHEMA = vol.Schema({
     vol.Required("task_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
@@ -655,6 +661,14 @@ async def async_lock_parent_mode_service(hass: HomeAssistant, call: ServiceCall)
     _get_config(hass, call).parental.lock()
 
 
+async def async_undo_task_service(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Annule la dernière réalisation d'une tâche (ses hops sont repris) ; seulement pour un parent."""
+    config = _get_config(hass, call)
+    require_parent(config, call)
+    async with _acting(config):
+        await config.client.async_undo_task(call.data["task_id"])
+
+
 async def async_validate_points_service(hass: HomeAssistant, call: ServiceCall) -> None:
     """Confirme ou corrige les hops qu'un enfant a choisis pour sa tâche ; seulement pour un parent."""
     config = _get_config(hass, call)
@@ -714,6 +728,7 @@ _ACTIONS: dict[str, tuple[Any, Any, SupportsResponse, dict[str, Any]]] = {
     SERVICE_GET_POINTS_HISTORY: (async_get_points_history_service, GET_POINTS_HISTORY_SCHEMA,
                                  SupportsResponse.ONLY, {}),
     SERVICE_OPEN_GAMES: (async_open_games_service, OPEN_GAMES_SCHEMA, SupportsResponse.ONLY, {}),
+    SERVICE_UNDO_TASK: (async_undo_task_service, UNDO_TASK_SCHEMA, SupportsResponse.NONE, {}),
     SERVICE_VALIDATE_POINTS: (async_validate_points_service, VALIDATE_POINTS_SCHEMA, SupportsResponse.NONE, {}),
     SERVICE_INSTALL_BLUEPRINTS: (async_install_blueprints_service, INSTALL_BLUEPRINTS_SCHEMA,
                                  SupportsResponse.OPTIONAL, {}),

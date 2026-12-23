@@ -54,6 +54,7 @@ def mock_client() -> Generator[AsyncMock, Any, None]:
         client.async_get_family_timezone.return_value = None
         client.async_get_games_today.return_value = None
         client.async_get_challenge_board.return_value = None
+        client.async_get_agenda_week.return_value = None
         yield client
 
 

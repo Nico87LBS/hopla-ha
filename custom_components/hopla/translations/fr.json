@@ -88,6 +88,12 @@
       },
       "live_stream": {
         "name": "Flux direct"
+      },
+      "school_day": {
+        "name": "Jour d'école"
+      },
+      "day_off": {
+        "name": "Jour de congé"
       }
     },
     "sensor": {
@@ -124,6 +130,9 @@
       },
       "activity": {
         "name": "Historique"
+      },
+      "agenda": {
+        "name": "Agenda de la famille"
       }
     },
     "switch": {
@@ -683,6 +692,20 @@
         "flash_points": {
           "name": "Hops du bonus chrono",
           "description": "Les hops en plus du bonus chrono (le choix de l'enfant si vide)"
+        },
+        "config_entry_id": {
+          "name": "Intégration Hopla",
+          "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"
+        }
+      }
+    },
+    "undo_task": {
+      "name": "Annuler une réalisation",
+      "description": "Annule la dernière réalisation d'une tâche : ses hops sont repris. Réservé aux parents.",
+      "fields": {
+        "task_id": {
+          "name": "Tâche",
+          "description": "Identifiant Hopla de la tâche"
         },
         "config_entry_id": {
           "name": "Intégration Hopla",
