@@ -21,7 +21,7 @@ class CompletionHistoryTests(IsolatedAsyncioTestCase):
         for method in methods:
             method.decorator_list = []
         local = ZoneInfo('Europe/Brussels')
-        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, "TodoItem": object, 'datetime':datetime,'TodoItem':lambda **values:SimpleNamespace(**values),'TodoItemStatus':SimpleNamespace(COMPLETED='completed'),
+        namespace = {"Any": object, "HoplaTask": object, "HoplaApiClient": object, 'datetime':datetime,'TodoItem':lambda **values:SimpleNamespace(**values),'TodoItemStatus':SimpleNamespace(COMPLETED='completed'),
                      'dt_util':SimpleNamespace(now=lambda:datetime(2026,10,13,12,tzinfo=local),as_local=lambda value:value.astimezone(local)),
                      'HomeAssistantError':ValueError,'_LOGGER':SimpleNamespace(debug=lambda *args:None)}
         exec(compile(ast.Module(body=methods,type_ignores=[]),str(source),'exec'),namespace)

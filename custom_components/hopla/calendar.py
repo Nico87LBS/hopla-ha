@@ -584,7 +584,7 @@ class HoplaCalendar(HoplaEntity, CalendarEntity):
     def event(self) -> Optional[CalendarEvent]:
         """Return the next upcoming event (used for the entity state)."""
         tasks: List[HoplaTask] = self.coordinator.data or []
-        today = date.today()
+        today = datetime.now(self.coordinator.family_tz()).date()
         closest_event: Optional[CalendarEvent] = None
         closest_date: Optional[datetime] = None
 

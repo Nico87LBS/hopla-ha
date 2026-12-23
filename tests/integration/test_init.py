@@ -2,7 +2,6 @@
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
-from custom_components.hopla.const import DOMAIN
 
 
 async def test_load_unload(hass: HomeAssistant, mock_config_entry, mock_client) -> None:

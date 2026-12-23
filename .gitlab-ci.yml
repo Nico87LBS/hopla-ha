@@ -64,8 +64,10 @@ tests-integration:
     PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
   script:
     - pip install -q -r requirements_test.txt
-    - python -m pytest -q -p no:cacheprovider
     - python -m mypy
+    # Les anciens tests (sans Home Assistant) et ceux d'intégration comptent ensemble : au moins 95 %.
+    - TZ=Europe/Brussels python -m coverage run --source=custom_components/hopla -m unittest discover -s tests
+    - python -m pytest -q -p no:cacheprovider --cov=custom_components.hopla --cov-append --cov-fail-under=95
 
 # Cartes du tableau de bord (JavaScript), happy-dom gardé en cache.
 tests-cartes:

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import voluptuous as vol
@@ -216,6 +218,17 @@ def _failed(err: Exception) -> HomeAssistantError:
                               translation_placeholders={"error": str(err)})
 
 
+@asynccontextmanager
+async def _acting(config: HoplaData) -> AsyncIterator[None]:
+    """Autour d'une action côté Hopla : son échec devient une erreur lisible, et la famille est relue."""
+    try:
+        yield
+    except Exception as err:
+        raise _failed(err) from err
+    finally:
+        await config.coordinator.async_refresh()
+
+
 def require_parent(config: HoplaData, call: ServiceCall) -> None:
     """Refuse une action de parent à tout autre, comme la tablette de la famille."""
     try:
@@ -313,7 +326,7 @@ async def async_resolve_approval_service(hass: HomeAssistant, call: ServiceCall,
     entry = _get_entry(hass, call.data.get("config_entry_id"))
     config = entry.runtime_data
     require_parent(config, call)
-    try:
+    async with _acting(config):
         if slot is not None:
             note = call.data.get("note")
             await config.client.async_slot_action(task_id, slot, "approve" if approve else "reject",
@@ -322,10 +335,6 @@ async def async_resolve_approval_service(hass: HomeAssistant, call: ServiceCall,
             await config.client.async_approve_task(task_id)
         else:
             await config.client.async_reject_task(task_id, call.data.get("note"))
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
 
 
 async def async_catch_up_slot_service(hass: HomeAssistant, call: ServiceCall) -> None:
@@ -334,13 +343,9 @@ async def async_catch_up_slot_service(hass: HomeAssistant, call: ServiceCall) ->
     config = entry.runtime_data
     require_parent(config, call)
     completed_by = call.data.get("completed_by")
-    try:
+    async with _acting(config):
         await config.client.async_slot_action(call.data["task_id"], call.data["slot"], "catchup",
                                                  {"completedBy": completed_by} if completed_by else None)
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
 
 
 async def async_redeem_reward_service(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
@@ -351,13 +356,9 @@ async def async_redeem_reward_service(hass: HomeAssistant, call: ServiceCall) ->
     """
     config = _get_config(hass, call)
     request = not config.parental.is_parent(call.context.user_id)
-    try:
+    async with _acting(config):
         redemption = await config.client.async_redeem_reward(
             call.data["reward_id"], call.data.get("user_id"), request=request)
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
     return {"redemption_id": redemption.id, "approved": redemption.status == 1,
             "pending": redemption.status == 0, "points_cost": redemption.points_cost}
 
@@ -366,12 +367,8 @@ async def async_resolve_reward_service(hass: HomeAssistant, call: ServiceCall, *
     """Approve or reject a reward request."""
     config = _get_config(hass, call)
     require_parent(config, call)
-    try:
+    async with _acting(config):
         await config.client.async_resolve_redemption(call.data["redemption_id"], approve)
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
 
 
 async def async_submit_challenge_result_service(hass: HomeAssistant, call: ServiceCall) -> None:
@@ -393,38 +390,26 @@ async def async_submit_challenge_result_service(hass: HomeAssistant, call: Servi
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="challenge_expects_level")
     if challenge["kind"] == "value" and value is None:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="challenge_expects_number")
-    try:
+    async with _acting(config):
         await config.client.async_submit_challenge_result(
             challenge["occurrence_id"], challenge["goal_id"], call.data["user_id"], level_key, value)
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
 
 
 async def async_review_challenge_result_service(hass: HomeAssistant, call: ServiceCall, *, approve: bool) -> None:
     """Validate or refuse a result waiting for a parent."""
     config = _get_config(hass, call)
     require_parent(config, call)
-    try:
+    async with _acting(config):
         await config.client.async_review_challenge_result(call.data["result_id"], approve)
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
 
 
 async def async_adjust_points_service(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
     """Give a bonus or a penalty; a penalty never takes the balance below zero."""
     config = _get_config(hass, call)
     require_parent(config, call)
-    try:
+    async with _acting(config):
         result = await config.client.async_adjust_points(
             call.data["user_id"], call.data.get("points"), call.data.get("preset_id"), call.data.get("reason"))
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
     return {key: result.get(key) for key in ("action", "points", "delta", "reason")}
 
 
@@ -432,12 +417,8 @@ async def async_start_chrono_service(hass: HomeAssistant, call: ServiceCall) -> 
     """Start a speed bonus on a task, and its copies: extra points for whoever does it in time."""
     config = _get_config(hass, call)
     require_parent(config, call)
-    try:
+    async with _acting(config):
         result = await config.client.async_start_chrono(call.data["task_id"], call.data["points"], call.data["minutes"])
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
     return {"task_id": call.data["task_id"], "points": result.get("points"), "ends_at": result.get("endsAt")}
 
 
@@ -446,13 +427,9 @@ async def async_start_routine_service(hass: HomeAssistant, call: ServiceCall) ->
     config = _get_config(hass, call)
     require_parent(config, call)
     members = call.data.get("user_id") or [None]
-    try:
+    async with _acting(config):
         for user_id in members:
             await config.client.async_start_routine(call.data["routine_id"], user_id)
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await config.coordinator.async_refresh()
 
 
 async def async_stop_chrono_service(hass: HomeAssistant, call: ServiceCall) -> None:
@@ -465,12 +442,8 @@ async def async_stop_chrono_service(hass: HomeAssistant, call: ServiceCall) -> N
     live_id = (task.flash or {}).get("liveId") if task else None
     if not live_id:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_chrono")
-    try:
+    async with _acting(config):
         await config.client.async_stop_chrono(live_id)
-    except Exception as err:
-        raise _failed(err) from err
-    finally:
-        await coordinator.async_refresh()
 
 
 async def async_open_games_service(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
