@@ -488,6 +488,8 @@ class GamesTracker:
                     badge = next((b for b in today["badges"][user_id]["recent"] if b["code"] == code), {"code": code})
                     fire(EVENT_BADGE_EARNED, badge, user_id)
             for start, target in sorted(tiers - self._tiers):
+                if not tribe:
+                    break
                 tier = next(t for t in tribe["tiers"] if t["target"] == target)
                 fire(EVENT_TRIBE_TIER_REACHED, {"kind": tribe["kind"], "period": tribe["period"], "value": tribe["value"],
                                                 "household": today.get("household", "family"), **tier})
