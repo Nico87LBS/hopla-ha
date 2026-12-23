@@ -86,6 +86,7 @@ dépenser.
 | `rank_image`, `next_rank_image` | Badge dessiné du rang actuel et du suivant (`hopla-1` à `hopla-7`), vide si le rang n'en a pas. La carte famille l'affiche. Les rangs n'ont plus d'emoji |
 | `rank_points`, `next_rank`, `next_rank_image`, `next_rank_points` | Points du rang actuel, et rang suivant avec les points qu'il demande (vide au dernier rang) |
 | `rank_stars` | Étoiles de prestige ⭐ : une de plus à chaque tour complet des rangs |
+| `badges` | Les badges de la personne : `obtained`, `total`, `new_count` (pas encore vus dans Hopla), `codes` (tous ses badges) et `recent` (les trois derniers : `code`, `icon`, `color`, `metric` et `threshold` pour un badge de Hopla ou `name` pour un badge de parent, `awarded_at`, `is_new`) |
 | `rank_round_points`, `next_star_points` | Points gagnés dans le tour en cours, et points du tour qui donnent l'étoile suivante |
 | `streak`, `best_streak`, `streak_done_today` | Série : jours d'affilée avec au moins une tâche faite, record, et si aujourd'hui compte déjà |
 | `quests` | Quêtes en cours : `name`, `progress`, `target`, `reward`, `done`, `period` (`week` ou `month`), `ends_at` |
@@ -125,6 +126,8 @@ L'état est le nom de la tâche.
 | | `rated_challenges` | Défis notés en cours : `id`, `name`, `kind` (`levels` ou `value`), `unit`, `ends_at`, `levels` (`key`, `name`, `color`, `position`) et `members` : `id`, `state` (`todo`, `pending` quand un résultat attend un parent, `done` objectif atteint), `best` (position du niveau atteint, ou meilleur nombre), `result_id` et `result_text` du résultat en attente |
 | | `routines` | Routines (tâches à faire dans l'ordre) : `id`, `name`, `bonus`, `task_ids` (toutes les tâches de la routine, copies de chaque enfant comprises), `step_slots` (pour les étapes qui visent un seul moment d'une tâche : identifiant de la tâche → moment ; une routine du soir ne retient que le moment du soir : les autres moments à faire, comme Midi à venir ou celui du matin, restent dans la liste) et `members`, où en est chaque enfant aujourd'hui : `user_id`, `current` (la tâche de l'étape à faire, ou rien), `step`, `done`, `total`, `finished`, et `steps` (les étapes de sa course du jour : `step_id`, `chore_id`, `slot_id`, `name`, `position`, `missed`, `done_by` (qui a fait une tâche « Premier arrivé » à sa place), `status` : `pending`, `completed` ou `not_applicable`). Les cartes ne montrent que l'étape à faire ; une étape `not_applicable` (par exemple un moment à 7 h 45 dans une routine qui finit à 7 h 40) n'est pas retenue : sa tâche reste dans la liste comme une tâche ordinaire |
 | | `family_currency` | Ce que la famille gagne, choisi dans Hopla : `hops`, `points`, `stars`, `carrots`, `coins` ou `tokens`. Les cartes l'utilisent dans tous leurs textes |
+| | `tribe` | L'objectif de la tribu en cours (vide tant qu'il n'est pas réglé) : `kind` (`points` ou `tasks`), `period` (`week` ou `month`), `starts_at`, `ends_at`, `value`, `next_target` et `tiers` (`target`, `reward`, `reached`, `reached_at`) |
+| | `household` | `family` (avec des enfants) ou `adults` (adultes seulement), réglé dans Hopla ; les cartes adaptent leurs mots |
 
 Les jeux se règlent dans Hopla, menu Gérer : Missions (quêtes, défis, périodes
 bonus) et Rangs et règles (rangs, séries, tâche surprise).

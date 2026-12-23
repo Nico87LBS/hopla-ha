@@ -377,6 +377,8 @@ export function boardData(hass, config, now = new Date()) {
   let ledger = [];
   let adjustable = false;
   let surprise = null;
+  let tribe = null;
+  let household = 'family';
   let period = null;
   let challenges = [];
   let rated = [];
@@ -395,7 +397,8 @@ export function boardData(hass, config, now = new Date()) {
           next: a.next_rank ? {name: a.next_rank, image: rankImage(a.next_rank_image), points: Number(a.next_rank_points) || 0} : null,
           stars: Number(a.rank_stars) || 0, points: Number(a.rank_round_points ?? a.total_points) || 0,
           starAt: Number(a.next_star_points) || 0} : null,
-        earned: Number(a.total_points) || 0, quests: Array.isArray(a.quests) ? a.quests : []});
+        earned: Number(a.total_points) || 0, quests: Array.isArray(a.quests) ? a.quests : [],
+        badges: a.badges && typeof a.badges === 'object' ? a.badges : null});
     } else if (a.task_id !== undefined && a.is_active !== false) {
       // The state is the bare task name; friendly_name may carry the device name.
       tasks.push({id: a.task_id, entity: id, name: state.state || a.friendly_name, points: a.points,
@@ -412,6 +415,8 @@ export function boardData(hass, config, now = new Date()) {
       challenges = Array.isArray(a.challenges) ? a.challenges : [];
       rated = Array.isArray(a.rated_challenges) ? a.rated_challenges : [];
       parentsOnPodium = a.parents_on_podium === true;
+      tribe = a.tribe && Array.isArray(a.tribe.tiers) && a.tribe.tiers.length ? a.tribe : null;
+      household = a.household === 'adults' ? 'adults' : 'family';
       routines = Array.isArray(a.routines) ? a.routines : [];
       projects = Array.isArray(a.projects) ? a.projects : [];
       ladder = Array.isArray(a.ranks) ? a.ranks.map(r => ({name: r.name || '', image: rankImage(r.image), points: Number(r.min_points) || 0})) : [];
@@ -509,7 +514,7 @@ export function boardData(hass, config, now = new Date()) {
     .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
   return {members: shown, podium: onPodium, tasks: visible, hiddenByLabels: hiddenByLabels.map(task => task.name), rows: withMode(taskRows(listed, done, shown)), routineBlocks, projectBlocks: projectList.map(block => ({...block, tasks: visible.filter(task => inProject(task)
     && block.open.some(open => open.chore_id === task.id))})), done, doneRows: withMode(doneRows(done)), rewards: rewards || [], requests,
-    presets, presetsEntry, surprise, period, ladder, adjustable,
+    presets, presetsEntry, surprise, period, ladder, adjustable, tribe, household,
     // The newest points changes of the members shown, newest first.
     ledger: ledger.filter(entry => shown.some(m => m.id === entry.user_id)),
     // Running challenges, and finished ones until their end date, for the members shown.
@@ -537,6 +542,10 @@ const icon = {
   sparkle: '<path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor"/>',
   steps: '<path d="M10 6h11M10 12h11M10 18h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 5l1.5-1v5M3.5 14.5a1.5 1.5 0 0 1 3 0c0 1.5-3 2.5-3 4h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/>',
+  carrot: '<path d="M15 3l-1 4 4-1 1 2-4 1 1 3L4 21l4-12 3 1 1-4-3-2z" fill="currentColor"/>',
+  book: '<path d="M4 4h7a2 2 0 0 1 2 2v14a3 3 0 0 0-3-2H4zm16 0h-7v14a3 3 0 0 1 3-2h4z" fill="currentColor"/>',
+  sun: '<circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  heart: '<path d="M12 21S3 14 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14 12 21 12 21z" fill="currentColor"/>',
   gamepad: '<path d="M7 7h10a5 5 0 0 1 4.9 6l-.7 3.6a2.6 2.6 0 0 1-4.6 1.1L14.8 15H9.2l-1.8 2.7a2.6 2.6 0 0 1-4.6-1.1L2.1 13A5 5 0 0 1 7 7z" fill="currentColor"/><path d="M8 9.5v3M6.5 11h3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.5" cy="10.3" r="1.1" fill="#fff"/><circle cx="17.3" cy="12.2" r="1.1" fill="#fff"/>',
   timer: '<path d="M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="13.5" r="8" fill="currentColor"/><path d="M12 9.5v4.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
   people: '<path d="M16 17v2H2v-2s0-4 7-4 7 4 7 4m-3.5-9.5A3.5 3.5 0 1 0 9 11a3.5 3.5 0 0 0 3.5-3.5m3.44 5.5A5.3 5.3 0 0 1 18 17v2h4v-2s0-3.63-6.06-4M15 4a3.4 3.4 0 0 0-1.93.59 5 5 0 0 1 0 5.82A3.4 3.4 0 0 0 15 11a3.5 3.5 0 0 0 0-7z" fill="currentColor"/>',
@@ -1110,6 +1119,37 @@ class HoplaFamilyCard extends HTMLElement {
     if (!rows.length) return '';
     return `<section>${this.header('flag', 'quest', this.t('quests'), rows.filter(q => !q.done).length)}${rows.map(q =>
       `<div class="row quest${q.done ? ' is-done' : ''}">${this.face(q.member, 32)}<span class="name">${escape(q.name)}</span>${this.gauge(q.progress, q.target, q.done)}${q.reward ? `<span class="pts bonus">+${q.reward}</span>` : ''}</div>`).join('')}</section>`;
+  }
+  // The goal everyone fills together over the week or the month: a gauge,
+  // what comes next and the tiers already won.
+  renderTribe(tribe, household) {
+    if (!tribe) return '';
+    const top = tribe.tiers[tribe.tiers.length - 1].target;
+    const next = tribe.tiers.find(tier => !tier.reached);
+    const unit = tribe.kind === 'tasks' ? 'tribe_value_tasks' : 'tribe_value_points';
+    const status = next ? this.t('tribe_next', {count: next.target - tribe.value, reward: next.reward || this.t('tribe_tier')})
+      : this.t('tribe_done');
+    return `<section class="tribe"><h2 class="tribe-title">${svg('people', 18)}<span>${escape(this.t(`tribe_${household === 'adults' ? 'adults' : 'family'}_${tribe.period === 'month' ? 'month' : 'week'}`))}</span>
+      <span class="period-end">${escape(this.t('period_left', {time: this.duration(new Date(tribe.ends_at))}))}</span></h2>
+      <div class="tribe-gauge"><span class="gauge${next ? '' : ' full'}"><i style="width:${Math.min(100, Math.round(100 * tribe.value / Math.max(1, top)))}%"></i></span></div>
+      <div class="tribe-value">${escape(this.t(unit, {count: tribe.value}))}</div>
+      <div class="tribe-next">${escape(status)}</div>
+      <ul class="tribe-tiers">${tribe.tiers.map(tier => `<li class="${tier.reached ? 'reached' : ''}"><span class="tier-mark">${tier.reached ? svg('check', 12) : ''}</span><span class="tier-reward">${escape(tier.reward || this.t('tribe_tier'))}</span><span class="tier-target">${tier.target}</span></li>`).join('')}</ul></section>`;
+  }
+  // What a badge says: a badge made by a parent has its own name, those of
+  // Hopla are named from what they count and where they stop.
+  badgeName(badge) {
+    return badge.name || this.t(`badge_${badge.metric}`, {count: badge.threshold});
+  }
+  // The latest badges of each member, with how many they have.
+  renderBadges(members) {
+    const rows = members.filter(m => m.badges && m.badges.obtained > 0);
+    if (!rows.length) return '';
+    return `<section>${this.header('trophy', 'badges', this.t('badges'), '')}${rows.map(m => {
+      const badges = m.badges;
+      const medals = badges.recent.map(b => `<span class="medal ${escape(b.color || 'violet')}${b.is_new ? ' is-new' : ''}" title="${escape(this.badgeName(b))}">${svg(icon[b.icon] ? b.icon : 'star', 18)}</span>`).join('');
+      return `<div class="row badges-row">${this.face(m, 32)}<span class="medals">${medals}</span><span class="badge-count">${escape(this.t('badges_count', {done: badges.obtained, total: badges.total}))}</span>${badges.new_count ? `<span class="badge-new">${escape(this.t('badge_new', {count: badges.new_count}))}</span>` : ''}</div>`;
+    }).join('')}</section>`;
   }
   renderPeriod(period) {
     if (!period) return '';
@@ -1859,6 +1899,25 @@ class HoplaFamilyCard extends HTMLElement {
       .period { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px;
         background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 15px; }
       .period-end { margin-left: auto; font-size: 13px; white-space: nowrap; }
+      .tribe { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(34,160,90,.1); }
+      .tribe-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+      .tribe-gauge .gauge { display: block; height: 14px; border-radius: 7px; }
+      .tribe-gauge .gauge i { background: #22a05a; }
+      .tribe-value { margin-top: 6px; font-size: 14px; font-weight: 700; }
+      .tribe-next { font-size: 13px; color: var(--secondary-text-color); }
+      .tribe-tiers { list-style: none; margin: 8px 0 0; padding: 0; }
+      .tribe-tiers li { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; color: var(--secondary-text-color); }
+      .tribe-tiers li.reached { color: var(--primary-text-color); font-weight: 600; }
+      .tier-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--dt-line); color: #fff; }
+      .reached .tier-mark { background: #22a05a; border-color: #22a05a; }
+      .tier-reward { flex: 1; }
+      .tier-target { font-size: 12px; }
+      .medals { display: flex; gap: 6px; flex: 1; }
+      .medal { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; background: #6D4BD8; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+      .medal.orange { background: #F08A24; } .medal.green { background: #3A9D5D; } .medal.blue { background: #2F7FD8; } .medal.pink { background: #D8509A; }
+      .medal.is-new { outline: 2px solid #22a05a; outline-offset: 2px; }
+      .badge-count { font-size: 13px; color: var(--secondary-text-color); }
+      .badge-new { padding: 2px 8px; border-radius: 99px; background: #22a05a; color: #fff; font-size: 12px; font-weight: 700; }
       .rank { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 4px; padding: 3px 6px; border-radius: 12px; touch-action: manipulation; }
       .rank:active { background: rgba(99,102,241,.1); }
       .rank-chip { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--dt-ring); }
@@ -2099,7 +2158,7 @@ class HoplaFamilyCard extends HTMLElement {
     </style><ha-card>
       ${this.renderParentButton()}${this.renderPinPad()}${this._config.show_points ? this.renderRankDetails(data.members, data.ladder) : ''}${this.renderSheet(data)}${this.renderChronoSheet(data)}${this.renderResultSheet(data)}
       ${this._config.show_points && data.podium.length ? this.renderPodium(data.podium) : ''}
-      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}
+      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${this._config.show_goals ? this.renderTribe(data.tribe, data.household) : ''}
       ${this._config.show_goals ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
       ${this._config.show_todo ? this.section('todo', this.header('todo', 'todo', title,
         data.rows.length + data.routineBlocks.reduce((count, block) => count + block.rows.length, 0)
@@ -2109,7 +2168,7 @@ class HoplaFamilyCard extends HTMLElement {
         + (data.rows.length ? data.rows.map(row => this.renderTask(row)).join('')
           : data.routineBlocks.length || data.projectBlocks.length ? '' : `<div class="empty-text">${escape(empty)}</div>`)
         + this.renderHiddenByLabels(data.hiddenByLabels)) : ''}
-      ${this._config.show_goals ? this.renderQuests(data.members) : ''}
+      ${this._config.show_goals ? this.renderQuests(data.members) + this.renderBadges(data.members) : ''}
       ${done.length ? this.section('done', this.header('check', 'done', this.t('done'), done.length, 'done'), done.map(item => this.renderDone(item)).join('')) : ''}
       ${this._config.show_history && data.adjustable && data.members.length ? this.section('history', this.header('history', 'hist', this.t('history_title'),
         this.t('history_today', {count: data.ledger.filter(entry => sameDay(new Date(entry.created_at), now)).length}), 'history'), this.renderLedger(data.ledger, data.members)) : ''}

@@ -96,6 +96,8 @@ EVENT_RANK_UP = "hopla_rank_up"
 EVENT_QUEST_COMPLETED = "hopla_quest_completed"
 EVENT_CHALLENGE_WON = "hopla_challenge_won"
 EVENT_GOAL_REACHED = "hopla_goal_reached"
+EVENT_BADGE_EARNED = "hopla_badge_earned"
+EVENT_TRIBE_TIER_REACHED = "hopla_tribe_tier_reached"
 
 
 def _rank(item: dict[str, Any]) -> dict[str, Any]:
@@ -254,6 +256,51 @@ def _project(project: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _badges(summary: dict[str, Any] | None) -> dict[str, Any]:
+    """The badges of a member: how many, how many are new, and the latest.
+
+    A badge of Hopla has no text of its own: the cards name it from its
+    `metric` and `threshold`; a badge made by a parent has a `name`.
+    """
+    summary = summary or {}
+    return {
+        "obtained": summary.get("obtained", 0),
+        "total": summary.get("total", 0),
+        "new_count": summary.get("newCount", 0),
+        "codes": summary.get("codes") or [],
+        "recent": [{
+            "code": badge["code"],
+            "icon": badge.get("icon"),
+            "color": badge.get("color"),
+            "metric": badge.get("metric") or None,
+            "threshold": badge.get("threshold") or None,
+            "name": badge.get("name") or None,
+            "awarded_at": badge.get("awardedAt"),
+            "is_new": bool(badge.get("isNew")),
+        } for badge in summary.get("recent") or []],
+    }
+
+
+def _tribe(goal: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The shared goal of the period, None until a parent has turned it on."""
+    if not goal or not goal.get("enabled") or not goal.get("tiers"):
+        return None
+    return {
+        "kind": goal.get("kind"),
+        "period": goal.get("period"),
+        "starts_at": goal.get("startsAt"),
+        "ends_at": goal.get("endsAt"),
+        "value": goal.get("value", 0),
+        "next_target": goal.get("nextTarget") or None,
+        "tiers": [{
+            "target": tier["target"],
+            "reward": tier.get("reward") or "",
+            "reached": bool(tier.get("reached")),
+            "reached_at": tier.get("reachedAt"),
+        } for tier in goal["tiers"]],
+    }
+
+
 def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
     """Today's games from Hopla, in the shape the sensors and events use."""
     if not data:
@@ -293,6 +340,10 @@ def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
             "min_points": rank.get("minPoints", 0),
         } for rank in sorted(data.get("ranks") or [], key=lambda rank: rank.get("minPoints", 0))],
         "quests": {item["userId"]: [_quest(q) for q in item.get("quests") or []] for item in data.get("members") or []},
+        "badges": {item["userId"]: _badges(item.get("badges")) for item in data.get("members") or []},
+        # The goal everyone fills together, and whether the home has children.
+        "tribe": _tribe(data.get("tribe")),
+        "household": data.get("household") or "family",
         "challenges": [_challenge(c) for c in data.get("challenges") or []],
         # Whether the parents stand on the podium with the children.
         "parents_on_podium": data.get("parentsOnPodium", False),
@@ -385,6 +436,8 @@ class GamesTracker:
         self._quests: set[Any] = set()
         self._wins: set[Any] = set()
         self._goals: set[Any] = set()
+        self._badges: dict[Any, set[str]] = {}
+        self._tiers: set[Any] = set()
 
     def update(self, today: dict[str, Any], entry_id: str, members: Iterable[Any] = ()) -> None:
         today = today or {}
@@ -399,6 +452,9 @@ class GamesTracker:
         challenges = today.get("challenges") or []
         wins = {(c["id"], user_id) for c in challenges if not c["shared"] for user_id in c["winners"]}
         goals = {c["id"] for c in challenges if c["shared"] and c["done"]}
+        badges = {user_id: set(item["codes"]) for user_id, item in (today.get("badges") or {}).items()}
+        tribe = today.get("tribe")
+        tiers = {(tribe["starts_at"], tier["target"]) for tier in tribe["tiers"] if tier["reached"]} if tribe else set()
 
         def fire(event: str, data: dict[str, Any], user_id: int | None = None) -> None:
             extra = {"user_id": user_id, "user_name": member_name(members, user_id)} if user_id is not None else {}
@@ -425,6 +481,18 @@ class GamesTracker:
                 challenge = by_id[challenge_id]
                 fire(EVENT_GOAL_REACHED, {**challenge, "member_names": [
                     member_name(members, user_id) for user_id in challenge["members"]]})
+            for user_id, codes in sorted(badges.items()):
+                if user_id not in self._badges:
+                    continue
+                for code in sorted(codes - self._badges[user_id]):
+                    badge = next((b for b in today["badges"][user_id]["recent"] if b["code"] == code), {"code": code})
+                    fire(EVENT_BADGE_EARNED, badge, user_id)
+            for start, target in sorted(tiers - self._tiers):
+                if not tribe:
+                    break
+                tier = next(t for t in tribe["tiers"] if t["target"] == target)
+                fire(EVENT_TRIBE_TIER_REACHED, {"kind": tribe["kind"], "period": tribe["period"], "value": tribe["value"],
+                                                "household": today.get("household", "family"), **tier})
         self._seen = True
         self._surprise = surprise_key
         self._period = period
@@ -433,6 +501,9 @@ class GamesTracker:
         self._quests |= quests
         self._wins |= wins
         self._goals |= goals
+        for user_id, codes in badges.items():
+            self._badges.setdefault(user_id, set()).update(codes)
+        self._tiers |= tiers
 
 
 def _result_text(challenge: dict[str, Any], result: dict[str, Any]) -> str:

@@ -271,6 +271,57 @@ class ProgressionTests(unittest.TestCase):
         self.assertEqual(fired, [])
 
 
+def badge(code, **extra):
+    return {"code": code, "icon": "flame", "color": "orange", "metric": "bestStreak", "threshold": 7,
+            "awardedAt": "2026-12-23T10:00:00Z", "isNew": True, **extra}
+
+
+def with_badges_and_tribe(codes=(), reached=0):
+    tiers = [{"target": 100, "reward": "Dessin animé"}, {"target": 200, "reward": "Gaufres"}]
+    for index, tier in enumerate(tiers):
+        tier["reached"] = index < reached
+    return {**progress(), "household": "adults",
+            "members": [{**progress()["members"][0], "badges": {
+                "obtained": len(codes), "total": 15, "newCount": len(codes), "codes": list(codes),
+                "recent": [badge(code) for code in codes]}}],
+            "tribe": {"enabled": True, "kind": "points", "period": "week", "startsAt": "2026-12-21T00:00:00Z",
+                      "endsAt": "2026-12-28T00:00:00Z", "value": 120, "nextTarget": 200, "tiers": tiers}}
+
+
+class BadgesAndTribeTests(unittest.TestCase):
+    def test_badges_and_the_shared_goal_are_shown_for_the_cards(self):
+        today = games.games_today(with_badges_and_tribe(["auto.streak_7"], reached=1))
+        summary = today["badges"][2]
+        self.assertEqual((summary["obtained"], summary["total"], summary["new_count"]), (1, 15, 1))
+        self.assertEqual(summary["recent"][0]["metric"], "bestStreak")
+        self.assertEqual(summary["recent"][0]["threshold"], 7)
+        self.assertIsNone(summary["recent"][0]["name"])
+        self.assertEqual(today["household"], "adults")
+        self.assertEqual((today["tribe"]["value"], today["tribe"]["next_target"]), (120, 200))
+        self.assertEqual([tier["reached"] for tier in today["tribe"]["tiers"]], [True, False])
+
+    def test_a_goal_that_is_off_or_without_tiers_is_not_shown(self):
+        self.assertIsNone(games.games_today({**progress(), "tribe": {"enabled": False, "tiers": []}})["tribe"])
+        self.assertIsNone(games.games_today({**progress(), "tribe": {"enabled": True, "tiers": []}})["tribe"])
+        self.assertEqual(games.games_today(progress())["household"], "family")
+
+    def test_a_new_badge_and_a_new_tier_fire_once_and_the_first_refresh_only_records(self):
+        fired = []
+        tracker = games.GamesTracker(lambda event, data: fired.append((event, data)))
+        tracker.update(games.games_today(with_badges_and_tribe(["auto.tasks_1"], reached=0)), "entry", MEMBERS)
+        self.assertEqual(fired, [])
+        after = games.games_today(with_badges_and_tribe(["auto.tasks_1", "auto.streak_7"], reached=1))
+        tracker.update(after, "entry", MEMBERS)
+        tracker.update(after, "entry", MEMBERS)
+        events = {event: data for event, data in fired}
+        self.assertEqual(len(fired), 2)
+        self.assertEqual(events[games.EVENT_BADGE_EARNED]["code"], "auto.streak_7")
+        self.assertEqual(events[games.EVENT_BADGE_EARNED]["user_name"], "elena")
+        self.assertEqual((events[games.EVENT_TRIBE_TIER_REACHED]["target"], events[games.EVENT_TRIBE_TIER_REACHED]["reward"]),
+                         (100, "Dessin animé"))
+        self.assertEqual(events[games.EVENT_TRIBE_TIER_REACHED]["household"], "adults")
+
+
 class NextChangeRefreshTests(unittest.TestCase):
     def setUp(self):
         self.timers = []
