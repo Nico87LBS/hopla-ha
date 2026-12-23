@@ -39,11 +39,17 @@ Ce que ça change, sur le téléphone de la personne (donc hors tablette partag�
 
 - Terminer une tâche (`hopla.complete_task`, ou le bouton de la carte) la compte
   **pour elle**, sans qu'elle se nomme, même si la tâche est « pour n'importe qui ».
-  Un `completed_by` donné dans l'action reste prioritaire.
+  Un `completed_by` donné dans l'action reste prioritaire, mais seulement pour un
+  parent : le téléphone d'une personne reliée qui n'est pas parent n'agit que pour
+  elle-même (terminer, dépenser des hops, répondre à un défi pour quelqu'un d'autre
+  est refusé : « Seul un parent peut faire ça »). Un compte non relié, comme la
+  tablette, choisit toujours la tête.
 - Demander une récompense (`hopla.redeem_reward`) la demande **pour elle**, et un
   parent la valide.
 - Un compte relié à un **administrateur ou un gérant de Hopla** compte comme
-  **parent**, sans avoir à être coché dans « Parents ».
+  **parent**, sans avoir à être coché dans « Parents ». Relier tes parents suffit
+  aussi à **activer la protection** des actions de parent : sans parent coché ni
+  relié, tout le monde garde tous les droits (l'ancien comportement).
 
 Les comptes non reliés (la tablette, les automatisations) se comportent comme
 avant.

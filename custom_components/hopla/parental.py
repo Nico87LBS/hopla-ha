@@ -100,8 +100,11 @@ class ParentGuard:
 
     @property
     def enabled(self) -> bool:
-        """With no parent chosen, everyone keeps full access as before."""
-        return bool(self.parent_users)
+        """With no parent chosen, everyone keeps full access as before.
+
+        Une personne de Hopla reliée à un compte parent compte aussi : relier les parents suffit à protéger
+        les actions de parent, sans devoir les choisir une deuxième fois dans la liste des parents."""
+        return bool(self.parent_users or self.linked_parents)
 
     @property
     def has_pin(self) -> bool:
