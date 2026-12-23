@@ -2,8 +2,6 @@
 import logging
 
 from datetime import datetime, timedelta, timezone
-from typing import Any
-import traceback
 
 from homeassistant.components.todo import (
     TodoItem,
@@ -11,34 +9,32 @@ from homeassistant.components.todo import (
     TodoListEntity,
     TodoListEntityFeature,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-)
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from .const import DOMAIN, CONF_URL, CONF_TOKEN, CONF_SHOW_DUE_IN, CONF_SHOW_NO_DUE_DATE, CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS
-from .api import HoplaApiClient
+from .const import DOMAIN, CONF_URL, CONF_SHOW_DUE_IN, CONF_SHOW_NO_DUE_DATE, CONF_CREATE_UNIFIED_LIST, CONF_CREATE_ASSIGNEE_LISTS
+from .coordinator import HoplaCoordinator
+from .data import HoplaConfigEntry
+from .entity import HoplaEntity
 from .games import chrono_attributes
-from .model import HoplaTask, HoplaMember
+from .model import HoplaMember
 
 _LOGGER = logging.getLogger(__name__)
 
+PARALLEL_UPDATES = 1
+
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the Hopla todo platform."""
-    config = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator = config["coordinator"]
-    client = config["client"]
+    config = config_entry.runtime_data
+    coordinator = config.coordinator
+    client = config.client
 
     entities = []
     
@@ -88,7 +84,7 @@ async def async_setup_entry(
 
 # Remove old assignee detection function since we now use family members
 
-class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
+class HoplaTodoListBase(HoplaEntity, TodoListEntity):
     """Base class for Hopla Todo List entities."""
     
     # The cards and automations read these lists from the state, but the recorder
@@ -107,16 +103,10 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
         TodoListEntityFeature.SET_DUE_DATETIME_ON_ITEM
     )
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         """Initialize the Todo List."""
         super().__init__(coordinator)
         self._config_entry = config_entry
-        # On the main Hopla device, so the lists are todo.hopla_….
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, f"family_{config_entry.entry_id}")},
-            "name": "Hopla",
-            "manufacturer": "Hopla",
-        }
 
     def _filter_tasks(self, tasks):
         """Filter tasks based on entity type. Override in subclasses."""
@@ -170,7 +160,7 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
 
     def _completed_tasks(self):
         """Filter history by the performer, not today's assignment."""
-        tasks = getattr(self.coordinator, "completed_tasks", [])
+        tasks = self.coordinator.completed_tasks
         if hasattr(self, "_member"):
             tasks = [task for task in tasks if task["completed_by"] == self._member.user_id]
         return tasks
@@ -234,7 +224,7 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
 
     def _require_parent(self) -> None:
         """Keep adding, editing and deleting tasks for parents, as for the services."""
-        guard = self.hass.data[DOMAIN][self._config_entry.entry_id].get("parental")
+        guard = self._config_entry.runtime_data.parental
         user_id = self._context.user_id if self._context else None
         if guard is not None and not guard.is_parent(user_id):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="parent_required")
@@ -242,13 +232,7 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
     async def async_create_todo_item(self, item: TodoItem) -> None:
         """Create a todo item."""
         self._require_parent()
-        session = async_get_clientsession(self.hass)
-        client = HoplaApiClient(
-            self._config_entry.data[CONF_URL],
-            self._config_entry.data[CONF_TOKEN],
-            session,
-        )
-        
+        client = self._config_entry.runtime_data.client
         try:
             # Determine the created_by user for assignee lists
             created_by = None
@@ -279,18 +263,12 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
     async def async_update_todo_item(self, item: TodoItem, context = None) -> None:
         """Update a todo item."""
         if item.uid and item.uid.startswith("history--"):
-            raise HomeAssistantError("Completed occurrences are read-only; manage history in Hopla")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_read_only")
         _LOGGER.debug("Update todo item: %s %s", item.uid, item.status)
         if not self.coordinator.data:
             return None
         
-        session = async_get_clientsession(self.hass)
-        client = HoplaApiClient(
-            self._config_entry.data[CONF_URL],
-            self._config_entry.data[CONF_TOKEN],
-            session,
-        )
-        
+        client = self._config_entry.runtime_data.client
         task_id = int(item.uid.split("--")[0])
         
         try:
@@ -333,24 +311,17 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
     async def async_delete_todo_items(self, uids: list[str]) -> None:
         """Delete todo items."""
         if any(uid.startswith("history--") for uid in uids):
-            raise HomeAssistantError("Completed occurrences are read-only; manage history in Hopla")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_read_only")
         self._require_parent()
-        session = async_get_clientsession(self.hass)
-        client = HoplaApiClient(
-            self._config_entry.data[CONF_URL],
-            self._config_entry.data[CONF_TOKEN],
-            session,
-        )
-        
+        client = self._config_entry.runtime_data.client
         for uid in uids:
             try:
                 task_id = int(uid.split("--")[0])
                 success = await client.async_delete_task(task_id)
-                if success:
-                    _LOGGER.info("Deleted task %d", task_id)
-                else:
-                    _LOGGER.error("Failed to delete task %d", task_id)
-                    
+                if not success:
+                    raise HomeAssistantError(translation_domain=DOMAIN, translation_key="task_not_deleted")
+                _LOGGER.info("Deleted task %d", task_id)
+
             except Exception as e:
                 _LOGGER.error("Error deleting task %s: %s", uid, e)
                 raise
@@ -364,7 +335,7 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
         tasks = await client.async_get_tasks()
         task = next((task for task in tasks if task.id == task_id and task.is_active), None)
         if task is None:
-            raise ValueError("Task is no longer active or visible; refresh the list")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="task_gone")
         # For Anyone tasks, omit completedBy so Hopla uses the API token owner.
         return task.assigned_to
 
@@ -372,11 +343,10 @@ class HoplaTodoListBase(CoordinatorEntity, TodoListEntity):
 class HoplaAllTasksList(HoplaTodoListBase):
     """Hopla All Tasks List entity."""
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         """Initialize the All Tasks List."""
         super().__init__(coordinator, config_entry)
         self._attr_unique_id = f"dt_{config_entry.entry_id}_all_tasks"
-        self._attr_has_entity_name = True
         self._attr_translation_key = "all_tasks"
 
     def _filter_tasks(self, tasks):
@@ -386,12 +356,11 @@ class HoplaAllTasksList(HoplaTodoListBase):
 class HoplaAssigneeTasksList(HoplaTodoListBase):
     """Hopla Assignee-specific Tasks List entity."""
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry, member: HoplaMember) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, member: HoplaMember) -> None:
         """Initialize the Assignee Tasks List."""
         super().__init__(coordinator, config_entry)
         self._member = member
         self._attr_unique_id = f"dt_{config_entry.entry_id}_{member.user_id}_tasks"
-        self._attr_has_entity_name = True
         self._attr_translation_key = "member_tasks"
         self._attr_translation_placeholders = {"name": member.display_name or member.username}
 
@@ -416,7 +385,7 @@ class HoplaTodoListEntity(HoplaAllTasksList):
     
     """Legacy Hopla Todo List entity for backward compatibility."""
     
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         """Initialize the Todo List."""
         super().__init__(coordinator, config_entry)
         self._attr_unique_id = f"dt_{config_entry.entry_id}"

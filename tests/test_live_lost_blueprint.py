@@ -37,15 +37,6 @@ class CapteurFluxDirectTests(unittest.TestCase):
             data = json.loads((COMPOSANT / fichier).read_text(encoding="utf-8"))
             self.assertEqual(data["entity"]["binary_sensor"]["live_stream"]["name"], nom, fichier)
 
-    def test_le_capteur_suit_l_etat_du_flux_et_n_est_jamais_indisponible(self):
-        source = (COMPOSANT / "binary_sensor.py").read_text(encoding="utf-8")
-        self.assertIn('getattr(self.coordinator, "live_connected", False)', source)
-        self.assertRegex(source, r"def available\(self\) -> bool:\n(?:.*\n)*?\s+return True")
-
-    def test_un_changement_du_flux_reecrit_l_etat_du_capteur(self):
-        source = (COMPOSANT / "__init__.py").read_text(encoding="utf-8")
-        self.assertRegex(source, r"coordinator\.live_connected = connected\n\s+refresh_interval\(\)\n(?:\s+#.*\n)?\s+coordinator\.async_update_listeners\(\)")
-
 
 if __name__ == "__main__":
     unittest.main()

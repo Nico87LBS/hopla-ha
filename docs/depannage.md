@@ -9,6 +9,25 @@
 - Le jeton est refusé : recrée-en un (Gérer › Avancé › Jetons d'accès) avec un
   compte de parent.
 
+## « Hopla a refusé le jeton d'API » (réauthentification)
+
+Quand Hopla répond « non autorisé » (jeton supprimé, expiré ou remplacé),
+Home Assistant n'insiste pas : l'intégration passe en « À reconfigurer » et une
+notification apparaît dans **Paramètres › Appareils et services**.
+
+1. Crée un nouveau jeton dans Hopla (**Gérer › Avancé › Jetons d'accès**).
+2. Clique sur **Reconfigurer** à côté de Hopla et colle-le.
+
+L'intégration se recharge toute seule ; les tâches, les entités et les
+automatisations sont conservées.
+
+## Hopla a changé d'adresse
+
+**Paramètres › Appareils et services › Hopla › ⋮ › Reconfigurer** : saisis la
+nouvelle adresse (par exemple `https://hopla.example.fr`). Le jeton est gardé et
+l'intégration se recharge. Une adresse déjà utilisée par une autre entrée
+Hopla est refusée.
+
 ## Les cartes n'apparaissent pas dans la liste
 
 - Redémarre Home Assistant après l'installation par HACS.

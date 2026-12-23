@@ -53,6 +53,19 @@ tests-python:
     - python3 scripts/check-manifest.py
     - python3 -m unittest discover -s tests -v
 
+# Intégration chargée dans un vrai Home Assistant (pytest-homeassistant-custom-component).
+tests-integration:
+  stage: controles
+  image: python:3.13
+  cache:
+    key: pip-integration
+    paths: [.cache/pip]
+  variables:
+    PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  script:
+    - pip install -q -r requirements_test.txt
+    - python -m pytest -q -p no:cacheprovider
+
 # Cartes du tableau de bord (JavaScript), happy-dom gardé en cache.
 tests-cartes:
   stage: controles

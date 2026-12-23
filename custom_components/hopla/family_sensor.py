@@ -4,16 +4,14 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-)
 
-from .const import CONF_URL, DOMAIN
+from .const import CONF_URL
+from .coordinator import HoplaCoordinator
+from .data import HoplaConfigEntry
+from .entity import HoplaEntity
 from .games import RECENT_LIMIT
 from .icons import REWARD_DEFAULT, resolve_icon
 from .model import HoplaMember
@@ -50,13 +48,11 @@ def recent_completions(completed, user_id, now=None, limit=30):
 
 async def async_setup_family_sensors(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up one points sensor per member, and the approvals, rewards, bonus and games sensors."""
-    config = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator = config["coordinator"]
-    members: list[HoplaMember] = config["family_members"]
+    coordinator = config_entry.runtime_data.coordinator
 
     async_add_entities([HoplaPendingApprovalSensor(coordinator, config_entry), HoplaBriefingSensor(coordinator, config_entry)])
 
@@ -73,10 +69,10 @@ async def async_setup_family_sensors(
     @callback
     def _add_new_sensors() -> None:
         new: list[SensorEntity] = [HoplaPointsSensor(coordinator, config_entry, member.user_id)
-                                   for member in members if member.is_active and member.user_id not in known]
+                                   for member in coordinator.family_members if member.is_active and member.user_id not in known]
         known.update(sensor.user_id for sensor in new)
         for attribute, sensor_class in list(optional.items()):
-            if getattr(coordinator, attribute, None) is not None:
+            if getattr(coordinator, attribute) is not None:
                 new.append(sensor_class(coordinator, config_entry))
                 del optional[attribute]
         if new:
@@ -86,27 +82,16 @@ async def async_setup_family_sensors(
     config_entry.async_on_unload(coordinator.async_add_listener(_add_new_sensors))
 
 
-class _FamilySensor(CoordinatorEntity, SensorEntity):
+class _FamilySensor(HoplaEntity, SensorEntity):
     """Shared device and naming for the family sensors."""
 
-    _attr_has_entity_name = True
-
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         super().__init__(coordinator)
         self._config_entry = config_entry
 
     @property
     def _members(self) -> list[HoplaMember]:
-        return self.hass.data[DOMAIN][self._config_entry.entry_id]["family_members"]
-
-    @property
-    def device_info(self) -> dict[str, Any]:
-        return {
-            "identifiers": {(DOMAIN, f"family_{self._config_entry.entry_id}")},
-            "name": "Hopla",
-            "manufacturer": "Hopla",
-            "model": "Points and rewards",
-        }
+        return self.coordinator.family_members
 
 
 class HoplaPointsSensor(_FamilySensor):
@@ -116,7 +101,7 @@ class HoplaPointsSensor(_FamilySensor):
     _attr_native_unit_of_measurement = "points"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry, user_id: int) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, user_id: int) -> None:
         super().__init__(coordinator, config_entry)
         self.user_id = user_id
         self._attr_unique_id = f"dt_points_{config_entry.entry_id}_{user_id}"
@@ -158,9 +143,9 @@ class HoplaPointsSensor(_FamilySensor):
             "total_points": member.points,
             "points_redeemed": member.points_redeemed,
             "away": member.away,
-            "hops_pending": (getattr(self.coordinator, "held_hops", None) or {}).get(member.user_id, 0),
+            "hops_pending": (self.coordinator.held_hops or {}).get(member.user_id, 0),
             "recent_completions": recent_completions(
-                getattr(self.coordinator, "completed_tasks", []), member.user_id),
+                self.coordinator.completed_tasks, member.user_id),
             **self._streak(member.user_id),
             **self._progress(member.user_id),
             # The cards installed now: an open dashboard with older ones reloads.
@@ -170,21 +155,21 @@ class HoplaPointsSensor(_FamilySensor):
 
     def _timezone(self) -> dict[str, Any]:
         # The cards count the days in the family's zone, whatever the device's.
-        family = getattr(self.coordinator, "family_timezone", None)
+        family = self.coordinator.family_timezone
         if not family or not family.get("timezone"):
             return {}
         return {"family_timezone": family["timezone"], "home_timezone": family.get("server") or None,
                 "config_entry_id": self._config_entry.entry_id}
 
     def _streak(self, user_id: int) -> dict[str, Any]:
-        today = getattr(self.coordinator, "games_today", None)
+        today = self.coordinator.games_today
         if not today:
             return {}
         streak = today["streaks"].get(user_id, {"current": 0, "best": 0, "done_today": False})
         return {"streak": streak["current"], "best_streak": streak["best"], "streak_done_today": streak["done_today"]}
 
     def _progress(self, user_id: int) -> dict[str, Any]:
-        today = getattr(self.coordinator, "games_today", None)
+        today = self.coordinator.games_today
         rank = (today or {}).get("ranks", {}).get(user_id)
         if not rank:
             return {}
@@ -209,7 +194,7 @@ class HoplaPendingApprovalSensor(_FamilySensor):
     _attr_icon = "mdi:account-clock"
     _attr_translation_key = "pending_approvals"
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         super().__init__(coordinator, config_entry)
         self._attr_unique_id = f"dt_pending_approvals_{config_entry.entry_id}"
 
@@ -228,13 +213,13 @@ class HoplaBriefingSensor(_FamilySensor):
     _attr_icon = "mdi:clipboard-text-clock"
     _attr_translation_key = "briefing"
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         super().__init__(coordinator, config_entry)
         self._attr_unique_id = f"dt_briefing_{config_entry.entry_id}"
 
     @property
     def _briefing(self) -> dict[str, Any]:
-        return getattr(self.coordinator, "briefing", None) or {"count": 0, "tasks": [], "members": [], "unassigned": []}
+        return self.coordinator.briefing or {"count": 0, "tasks": [], "members": [], "unassigned": []}
 
     @property
     def native_value(self) -> int:
@@ -252,7 +237,7 @@ class HoplaRewardsSensor(_FamilySensor):
     _attr_icon = "mdi:gift"
     _attr_translation_key = "rewards"
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         super().__init__(coordinator, config_entry)
         self._attr_unique_id = f"dt_rewards_{config_entry.entry_id}"
 
@@ -289,7 +274,7 @@ class HoplaBonusSensor(_FamilySensor):
     _attr_icon = "mdi:plus-minus-variant"
     _attr_translation_key = "bonus_penalties"
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         super().__init__(coordinator, config_entry)
         self._attr_unique_id = f"hopla_bonus_penalties_{config_entry.entry_id}"
 
@@ -313,13 +298,13 @@ class HoplaGamesSensor(_FamilySensor):
     _attr_icon = "mdi:party-popper"
     _attr_translation_key = "games_today"
 
-    def __init__(self, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry) -> None:
         super().__init__(coordinator, config_entry)
         self._attr_unique_id = f"hopla_games_today_{config_entry.entry_id}"
 
     @property
     def _today(self) -> dict[str, Any]:
-        return getattr(self.coordinator, "games_today", None) or {}
+        return self.coordinator.games_today or {}
 
     @property
     def native_value(self) -> str | None:
@@ -336,7 +321,7 @@ class HoplaGamesSensor(_FamilySensor):
             "streak_every": today.get("streak_every", 0),
             "streak_bonus": today.get("streak_bonus", 0),
             "challenges": today.get("challenges", []),
-            "rated_challenges": getattr(self.coordinator, "challenge_board", None) or [],
+            "rated_challenges": self.coordinator.challenge_board or [],
             "ranks": today.get("rank_ladder", []),
             "parents_on_podium": today.get("parents_on_podium", False),
             # The cards name what the family earns with it.

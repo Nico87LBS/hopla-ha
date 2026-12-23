@@ -3,32 +3,30 @@ import logging
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-)
 
 from .approval import STATUS_PENDING_APPROVAL, slot_attributes
 from .games import chrono_attributes
 from .const import DOMAIN
+from .coordinator import HoplaCoordinator
+from .data import HoplaConfigEntry
+from .entity import HoplaEntity
 from .icons import TASK_DEFAULT, resolve_icon
-from .model import HoplaMember, HoplaTask
+from .model import HoplaTask
 
 _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_chore_sensors(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Hopla chore sensor entities."""
-    config = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator = config["coordinator"]
+    coordinator = config_entry.runtime_data.coordinator
     _rename_old_unique_ids(hass, config_entry)
 
     entities = []
@@ -50,12 +48,12 @@ UNIQUE_ID_PREFIX = "hopla_chore_"
 _OLD_UNIQUE_ID_PREFIX = "dt_chore_"
 
 
-def chore_unique_id(config_entry: ConfigEntry, task_id: int) -> str:
+def chore_unique_id(config_entry: HoplaConfigEntry, task_id: int) -> str:
     """The unique id of the sensor of a task."""
     return f"{UNIQUE_ID_PREFIX}{config_entry.entry_id}_{task_id}"
 
 
-def _rename_old_unique_ids(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+def _rename_old_unique_ids(hass: HomeAssistant, config_entry: HoplaConfigEntry) -> None:
     """Give the task sensors made before 0.25.0 their unique id of today.
 
     The entity ids stay, and with them the sensors' history and the
@@ -71,13 +69,13 @@ def _rename_old_unique_ids(hass: HomeAssistant, config_entry: ConfigEntry) -> No
 
 def _all_tasks(coordinator) -> list:
     """Every task, with those of a child who is away (the cards hide them)."""
-    return getattr(coordinator, "all_tasks", None) or coordinator.data or []
+    return coordinator.all_tasks or coordinator.data or []
 
 
 def _track_new_chores(
     hass: HomeAssistant,
-    coordinator: DataUpdateCoordinator,
-    config_entry: ConfigEntry,
+    coordinator: HoplaCoordinator,
+    config_entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Track coordinator updates and add sensors for new chores."""
@@ -116,13 +114,16 @@ def _track_new_chores(
     coordinator.async_add_listener(_on_coordinator_update)
 
 
-class HoplaChoreSensor(CoordinatorEntity, SensorEntity):
+class HoplaChoreSensor(HoplaEntity, SensorEntity):
     """Sensor entity for a single Hopla chore."""
+
+    # Le nom est celui de la tâche, tel quel : l'identifiant d'entité ne porte pas le nom de l'appareil.
+    _attr_has_entity_name = False
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
-        config_entry: ConfigEntry,
+        coordinator: HoplaCoordinator,
+        config_entry: HoplaConfigEntry,
         task_id: int,
     ) -> None:
         """Initialize the chore sensor."""
@@ -130,12 +131,19 @@ class HoplaChoreSensor(CoordinatorEntity, SensorEntity):
         self._task_id = task_id
         self._config_entry = config_entry
         self._attr_unique_id = chore_unique_id(config_entry, task_id)
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"chores_{config_entry.entry_id}")},
+            name="Hopla Chores",
+            manufacturer="Hopla",
+            model="Chores",
+            via_device=(DOMAIN, f"family_{config_entry.entry_id}"),
+        )
 
     @property
     def _task(self) -> HoplaTask | None:
         """Find this sensor's task in the coordinator data."""
         # Every task, with those of a child who is away (the cards hide them).
-        for task in getattr(self.coordinator, "all_tasks", None) or self.coordinator.data or []:
+        for task in self.coordinator.all_tasks or self.coordinator.data or []:
             if task.id == self._task_id:
                 return task
         return None
@@ -196,19 +204,8 @@ class HoplaChoreSensor(CoordinatorEntity, SensorEntity):
         """Resolve a user ID to a display name using family members."""
         if user_id is None:
             return None
-        config = self.hass.data[DOMAIN].get(self._config_entry.entry_id, {})
-        members: list[HoplaMember] = config.get("family_members", [])
-        for member in members:
+        for member in self.coordinator.family_members:
             if member.user_id == user_id:
                 return member.display_name or member.username
         return str(user_id)
 
-    @property
-    def device_info(self) -> dict[str, Any]:
-        """Return device information."""
-        return {
-            "identifiers": {(DOMAIN, f"chores_{self._config_entry.entry_id}")},
-            "name": "Hopla Chores",
-            "manufacturer": "Hopla",
-            "model": "Chores",
-        }

@@ -2,27 +2,27 @@
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .coordinator import HoplaCoordinator
+from .data import HoplaConfigEntry
+from .entity import HoplaEntity
 from .model import HoplaMember
 
 PARENT_ROLES = ("admin", "manager")
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: HoplaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add a home switch for each child, including those who join later."""
-    config = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator = config["coordinator"]
-    members: list[HoplaMember] = config["family_members"]
+    coordinator = config_entry.runtime_data.coordinator
+    members = coordinator.family_members
     known: set[int] = set()
 
     @callback
@@ -37,13 +37,12 @@ async def async_setup_entry(
     config_entry.async_on_unload(coordinator.async_add_listener(_add_new_switches))
 
 
-class HoplaHomeSwitch(CoordinatorEntity, SwitchEntity):
+class HoplaHomeSwitch(HoplaEntity, SwitchEntity):
     """On while the child is home. Turned off, her tasks, streak and quests wait for her."""
 
-    _attr_has_entity_name = True
     _attr_translation_key = "member_home"
 
-    def __init__(self, coordinator, config_entry: ConfigEntry, member: HoplaMember) -> None:
+    def __init__(self, coordinator: HoplaCoordinator, config_entry: HoplaConfigEntry, member: HoplaMember) -> None:
         super().__init__(coordinator)
         self._config_entry = config_entry
         self.user_id = member.user_id
@@ -52,17 +51,8 @@ class HoplaHomeSwitch(CoordinatorEntity, SwitchEntity):
 
     @property
     def _member(self) -> HoplaMember | None:
-        members = self.hass.data[DOMAIN][self._config_entry.entry_id]["family_members"]
+        members = self.coordinator.family_members
         return next((m for m in members if m.user_id == self.user_id), None)
-
-    @property
-    def device_info(self) -> dict[str, Any]:
-        return {
-            "identifiers": {(DOMAIN, f"family_{self._config_entry.entry_id}")},
-            "name": "Hopla",
-            "manufacturer": "Hopla",
-            "model": "Points and rewards",
-        }
 
     @property
     def available(self) -> bool:
@@ -88,7 +78,7 @@ class HoplaHomeSwitch(CoordinatorEntity, SwitchEntity):
         await self._set_away(True)
 
     async def _set_away(self, away: bool) -> None:
-        client = self.hass.data[DOMAIN][self._config_entry.entry_id]["client"]
+        client = self.coordinator.client
         try:
             await client.async_set_member_away(self.user_id, away)
         except ValueError as err:

@@ -6,7 +6,7 @@ family chooses, this module lists those tasks so an automation can say them
 on a speaker, for instance "Elena, aujourd'hui : ranger ta chambre".
 Each task is listed for its own person; a task for nobody is listed apart.
 """
-from datetime import datetime, timezone
+from datetime import timezone
 
 EVENT_DAILY_BRIEFING = "hopla_daily_briefing"
 
