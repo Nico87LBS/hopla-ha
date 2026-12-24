@@ -68,6 +68,8 @@ export default {
     slot_state: {done: 'fait', pending: "attend un parent", missed: 'oublié', open: 'à faire maintenant', upcoming: 'à venir', taken: 'fait par un autre'},
     slot_tick: 'Cocher',
     slot_tick_named: 'cocher {slot}',
+    validate_late: 'Valider',
+    validated_late: 'Tâche validée après coup : les hops, la routine et la série sont mis à jour.',
     catch_up: 'Rattraper',
     to_approve_one: '{count} à valider',
     to_approve_other: '{count} à valider',

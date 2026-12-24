@@ -96,6 +96,7 @@ async def test_a_failure_reaches_the_automation(hass, loaded) -> None:
     ("stop_chrono", {"task_id": 1}),
     ("start_routine", {"routine_id": 4}),
     ("catch_up_slot", {"task_id": 1, "slot": 0}),
+    ("validate_missed", {"task_id": 1, "history_id": 9}),
     ("set_family_timezone", {"timezone": "Europe/Paris"}),
     ("approve_challenge_result", {"result_id": 1}),
     ("reject_challenge_result", {"result_id": 1}),

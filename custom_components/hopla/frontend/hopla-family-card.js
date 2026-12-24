@@ -575,6 +575,8 @@ export function zoneProposal(hass, device = deviceZone()) {
 const zoneIgnoreKey = (device, family) => `hoplaZoneIgnored:${device}:${family}`;
 const zoneIgnored = key => { try { return globalThis.localStorage?.getItem(key) === '1'; } catch { return false; } };
 
+// Days during which a parent can still validate a missed task (as Hopla).
+const LATE_DAYS = 7;
 const RESPONDING = ['complete_task', 'redeem_reward', 'unlock_parent_mode', 'adjust_points', 'get_points_history', 'start_chrono', 'open_games'];
 const CHRONO_POINTS = [2, 5, 10, 20];
 const CHRONO_MINUTES = [5, 10, 15, 30];
@@ -755,6 +757,16 @@ class HoplaFamilyCard extends HTMLElement {
       await this.call(action === 'slot-approve' ? 'approve_task' : 'reject_task', {task_id: Number(task), slot: Number(slot)}, Number(task), null);
     } else if (action === 'slot-catchup') {
       await this.call('catch_up_slot', {task_id: Number(task), slot: Number(slot), completed_by: Number(member)}, Number(task), Number(member));
+    } else if (action === 'validate-missed') {
+      // A task missed in the last days, counted done by a parent: hops, routine and streak follow.
+      const entry = Number(button.dataset.entry);
+      const memberId = Number(member);
+      const response = await this.call('validate_missed', {task_id: Number(task), history_id: entry}, `late-${entry}`, memberId);
+      if (response) {
+        if (this._sheet) this._sheet = {...this._sheet, notice: this.t('validated_late')};
+        this.render();
+        await this.loadHistory(memberId);
+      }
     } else if (action === 'approve-all') {
       // Each child's copy: approving the task approves its waiting slots.
       for (const id of tasks.split(',').map(Number)) {
@@ -1639,6 +1651,14 @@ class HoplaFamilyCard extends HTMLElement {
       <div class="sheet-head">${menu}${tools}${adjustTool}<button class="round" data-action="sheet-close" aria-label="${escape(this.t('close'))}">${svg('cross', 16)}</button></div>
       ${body}${this._error ? `<div class="error">${escape(this._error)}</div>` : ''}</div></div>`;
   }
+  // The button that counts a task missed in the last days as done: for a parent only.
+  lateButton(entry, member, now) {
+    if (entry.action !== 'missed' || !entry.task_id || !parentAccess(this._hass).parent) return '';
+    if (now - new Date(entry.created_at) >= LATE_DAYS * 86400000) return '';
+    const busy = this._busy.has(`late-${entry.id}`) ? 'disabled' : '';
+    const label = this.t('common.on_task', {action: this.t('validate_late'), task: this.historyName(entry)});
+    return `<button class="catchup" data-action="validate-missed" data-task="${entry.task_id}" data-entry="${entry.id}" data-member="${member.id}" ${busy} aria-label="${escape(label)}">${svg('check', 15)}${escape(this.t('validate_late'))}</button>`;
+  }
   renderHistorySheet(data, member) {
     const sheet = this._sheet;
     const loaded = this._history.get(member.id);
@@ -1657,6 +1677,7 @@ class HoplaFamilyCard extends HTMLElement {
       ${day.entries.map(entry => {
         const look = this.historyLook(entry);
         return `<div class="hrow"><span class="hic ${look.cls}">${svg(look.icon, 18)}</span><span class="lname"><span>${escape(this.historyName(entry))}</span><small>${escape([this.historySub(entry, false), this.clock(new Date(entry.created_at))].join(' · '))}</small></span>
+          ${this.lateButton(entry, member, now)}
           <span class="amount ${look.cls}">${escape(look.text)}${entry.action === 'redeem' ? `<small>${escape(this.t('on_balance'))}</small>` : ''}</span></div>`;
       }).join('')}`).join('');
     const status = !loaded || (loaded.loading && !loaded.entries.length) ? this.t('history_loading')
@@ -2123,6 +2144,7 @@ class HoplaFamilyCard extends HTMLElement {
       .day span:first-child { display: inline-flex; align-items: center; gap: 6px; } .day.now { color: var(--dt-green); }
       .day span + span { letter-spacing: 0; text-transform: none; font-size: 13px; color: var(--hp-green-text); } .day span.down { color: var(--hp-red); }
       .hrow { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--dt-line); }
+      .hrow .catchup { min-height: 34px; padding: 0 12px; background: rgba(30,142,62,.14); color: var(--hp-green-text, #137333); }
       .hic { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; }
       .hic.task { background: rgba(59,111,216,.12); color: var(--dt-blue); } .hic.plus { background: rgba(30,142,62,.12); color: var(--dt-green); }
       .hic.minus { background: rgba(217,48,37,.1); color: var(--hp-red); } .hic.gift { background: rgba(245,180,0,.18); color: var(--hp-gold-text); } .hic.game { background: rgba(255,122,47,.14); color: var(--hp-carrot-text); } .hic.missed { background: rgba(217,48,37,.1); color: var(--hp-red); } .hic.undo { background: rgba(127,127,127,.12); color: var(--secondary-text-color); }

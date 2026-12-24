@@ -176,6 +176,12 @@ class HoplaApiClient:
         data = await self._post_action(f"/eapi/v1/chore/{task_id}/slots/{slot}/{action}", operations[action], payload)
         return HoplaTask.from_json(data["res"])
 
+    async def async_validate_missed(self, task_id: int, history_id: int) -> HoplaTask:
+        """Count as done, as a parent, a task missed in the last 7 days (its history row)."""
+        data = await self._post_action(f"/eapi/v1/chore/{task_id}/history/{history_id}/validate",
+                                       "validate the missed task")
+        return HoplaTask.from_json(data["res"])
+
     async def async_get_rewards(self) -> Optional[List[HoplaReward]]:
         """Get the reward catalog, or None when the server has no rewards API."""
         async with self._session.get(

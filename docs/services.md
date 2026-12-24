@@ -20,6 +20,7 @@ de Hopla : tu les lis dans les attributs des capteurs (`task_id`,
 | `hopla.redeem_reward` | Échanger une récompense pour un membre (`user_id`). Venant d'un parent, c'est validé tout de suite ; sinon c'est une demande (`pending: true`) | |
 | `hopla.approve_task` / `hopla.reject_task` | Valider ou refuser une tâche en attente. Pour une tâche à créneaux, `slot` (0 pour le premier) vise un seul créneau du jour ; sans `slot`, la validation couvre tous ceux en attente | ✓ |
 | `hopla.catch_up_slot` | Cocher pour un enfant (`completed_by`) un créneau du jour (`slot`) : celui en cours, ou un créneau oublié jusqu'à minuit | ✓ |
+| `hopla.validate_missed` | Valider après coup une tâche manquée depuis 7 jours au plus : `task_id` et `history_id` (l'`id` de sa ligne `missed` dans `hopla.get_points_history`). L'enfant reçoit les hops (sans bonus chrono) et la routine de ce jour-là, la série, les quêtes et les défis suivent, comme la validation du Bilan sur le web. Demande Hopla 1.274.0 ou plus | ✓ |
 | `hopla.start_routine` | Lancer une routine réglée « Démarrer seulement sur un signal » (`routine_id`) pour un ou plusieurs enfants (`user_id`, un ID ou une liste). Hors de ses heures ou un jour où elle ne passe pas, Hopla refuse et l'automatisation reçoit l'erreur | ✓ |
 | `hopla.approve_reward` / `hopla.reject_reward` | Valider ou refuser une demande de récompense (`redemption_id`) | ✓ |
 | `hopla.submit_challenge_result` | Donner le résultat d'un membre (`user_id`) dans un défi noté en cours (`challenge_id`) : un niveau de l'échelle (`level_key`) ou un nombre (`value`). Un parent le valide ensuite. Une touche sur une tête sur la carte appelle ce service | |
@@ -76,6 +77,20 @@ actions:
 | `hopla.approve_task` | `task_id`, `slot` | `slot` (0 à 5) : un seul créneau du jour ; sans `slot`, tous ceux en attente |
 | `hopla.reject_task` | `task_id`, `slot`, `note` | `note` : le motif du refus |
 | `hopla.catch_up_slot` | `task_id`, `slot` (obligatoires), `completed_by` | Coche un créneau oublié jusqu'à minuit |
+| `hopla.validate_missed` | `task_id`, `history_id` (obligatoires) | Compte faite une tâche manquée depuis 7 jours au plus (voir l'exemple ci-dessous) |
+
+Exemple : valider après coup, depuis une automatisation ou un script, la tâche manquée
+dont la ligne du journal (`hopla.get_points_history`) porte l'`id` 214 :
+
+```yaml
+action: hopla.validate_missed
+data:
+  task_id: 5
+  history_id: 214
+```
+
+Le service est réservé aux parents (compte parent ou mode parent). Au-delà de 7 jours, Hopla
+le refuse (`too_old`) ; une ligne qui n'est pas « manquée » aussi (`not_missed`).
 
 ### Routines
 

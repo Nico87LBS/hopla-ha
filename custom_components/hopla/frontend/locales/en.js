@@ -68,6 +68,8 @@ export default {
     slot_state: {done: 'done', pending: 'waiting for a parent', missed: 'missed', open: 'to do now', upcoming: 'upcoming', taken: 'done by someone else'},
     slot_tick: 'Tick',
     slot_tick_named: 'tick {slot}',
+    validate_late: 'Validate',
+    validated_late: 'Task validated afterwards: hops, routine and streak are updated.',
     catch_up: 'Catch up',
     to_approve_one: '{count} to approve',
     to_approve_other: '{count} to approve',

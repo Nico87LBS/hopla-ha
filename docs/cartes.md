@@ -135,6 +135,11 @@ historique des points (tâches, bonus, pénalités, récompenses, jour par jour)
 cas d'égalité, la marche ouvre le premier enfant ; les têtes en haut de la
 fenêtre passent d'un enfant à l'autre. Le rang ouvre toujours son détail.
 
+Dans l'historique, une tâche manquée depuis moins de 7 jours porte, pour un parent, un
+bouton **Valider** : elle est comptée faite le jour où elle était due (hops complets, sans
+bonus chrono ; la routine de ce jour-là, la série, les quêtes et les défis suivent), comme
+le bouton « Valider » du Bilan sur le web. Il demande Hopla 1.274.0 ou plus.
+
 Le bouton ± de l'historique donne un bonus ou une pénalité : un bonus préparé de
 Hopla (Gérer › Récompenses › Bonus préparés) ou un autre montant, avec une raison si tu
 veux. Sur la tablette, il demande le code parent. En mode parent, ou pour un

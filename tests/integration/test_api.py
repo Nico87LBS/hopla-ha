@@ -127,6 +127,11 @@ async def test_approve_and_slots(client: HoplaApiClient, aioclient_mock: Any) ->
     assert (await client.async_slot_action(7, 2, "catchup", {"x": 1})).id == 7
 
 
+async def test_validate_missed(client: HoplaApiClient, aioclient_mock: Any) -> None:
+    aioclient_mock.post(f"{URL}/eapi/v1/chore/7/history/9/validate", json={"res": TASK})
+    assert (await client.async_validate_missed(7, 9)).id == 7
+
+
 async def test_rewards(client: HoplaApiClient, aioclient_mock: Any) -> None:
     aioclient_mock.get(f"{URL}/eapi/v1/rewards", json=[REWARD])
     aioclient_mock.get(f"{URL}/eapi/v1/rewards/redemptions", json=[REDEMPTION])
