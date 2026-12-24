@@ -43,7 +43,8 @@ assert.ok(root.querySelector('.tribe-gauge .gauge i').getAttribute('style').incl
 const medals = [...root.querySelectorAll('.podium-medals .medal')];
 assert.equal(medals.length, 2, 'the best medal of each series, under the rank');
 assert.equal(medals[0].getAttribute('title'), '7 jours de suite', 'a badge of Hopla is named from what it counts');
-assert.equal(medals[0].querySelector('.step').textContent, '7', 'the step is written in the medal');
+assert.equal(medals[0].querySelector('.mstep').textContent, '7', 'the step is written in the medal');
+assert.equal(medals[0].querySelector('.step'), null, 'the pill must not take the podium step class');
 assert.notEqual(medals[0].innerHTML.replace(/<i.*$/, ''), medals[1].innerHTML.replace(/<i.*$/, ''), 'one icon per series');
 assert.equal(root.querySelector('.shelf-name'), null);
 medals[0].click();

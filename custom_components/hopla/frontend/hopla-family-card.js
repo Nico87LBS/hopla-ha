@@ -292,16 +292,16 @@ export function routineScene(progress) {
 }
 
 // The plants of the rabbit's garden: a seed, or the grown plant of its kind.
-const STEM = '#3C8D4F';
+const STEM = '#2E7D32';
 const PLANTS = {
-  seed: `<path d="M18 33V27M18 27c-4 0-6-3-6-5 4 0 6 2 6 5zm0 0c4 0 6-3 6-5-4 0-6 2-6 5z" fill="${STEM}" stroke="${STEM}" stroke-linecap="round"/>`,
+  seed: `<path d="M18 33V24" stroke="#5CB85C" stroke-width="3" stroke-linecap="round"/><path d="M18 25c-6 0-9-4-9-8 6 0 9 3 9 8zm0 0c6 0 9-4 9-8-6 0-9 3-9 8z" fill="#6FCF62" stroke="#3E9B3E" stroke-width="1.2" stroke-linejoin="round"/>`,
   carrot: `<path d="M18 33l-6-14h12z" fill="#e07a2e"/><path d="M18 19c-5-1-6-6-5-9 3 1 5 4 5 9zm0 0c5-1 6-6 5-9-3 1-5 4-5 9z" fill="${STEM}"/>`,
   sunflower: `<path d="M18 33V18" stroke="${STEM}" stroke-width="3" stroke-linecap="round"/>${[0, 60, 120, 180, 240, 300].map(angle => `<ellipse cx="18" cy="9" rx="3" ry="6" fill="#F5B400" transform="rotate(${angle} 18 15)"/>`).join('')}<circle cx="18" cy="15" r="4" fill="#6B3E1D"/>`,
   tulip: `<path d="M18 33V18" stroke="${STEM}" stroke-width="3" stroke-linecap="round"/><path d="M10 8c0 8 4 12 8 12s8-4 8-12l-4 3-4-5-4 5z" fill="#E5547A"/>`,
   tree: `<rect x="15.5" y="20" width="5" height="14" rx="2" fill="#8A5A3B"/><circle cx="18" cy="13" r="10" fill="${STEM}"/><circle cx="14" cy="11" r="2" fill="#e07a2e"/><circle cx="22" cy="15" r="2" fill="#e07a2e"/>`,
 };
-const GARDEN_RABBIT = '<svg class="garden-rabbit" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="44" rx="17" ry="12" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><ellipse cx="22" cy="14" rx="5" ry="14" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><ellipse cx="36" cy="14" rx="5" ry="14" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><circle cx="30" cy="30" r="11" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><circle cx="26" cy="29" r="1.8" fill="#2b2340"/><circle cx="34" cy="29" r="1.8" fill="#2b2340"/><ellipse cx="30" cy="34" rx="2" ry="1.3" fill="#e58aa3"/></svg>';
-export const gardenPlant = plant => `<svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><ellipse cx="18" cy="36" rx="13" ry="4" fill="#8A5A3B"/>${plant.grown ? (PLANTS[plant.kind] || PLANTS.carrot) : PLANTS.seed}</svg>`;
+const GARDEN_RABBIT = '<svg class="garden-rabbit" viewBox="-3 -3 66 66" aria-hidden="true"><circle cx="47" cy="46" r="5" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="30" cy="45" rx="17" ry="12" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="22" cy="13" rx="5.5" ry="13" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="22" cy="14" rx="2.4" ry="9" fill="#f6b8cb"/><ellipse cx="38" cy="13" rx="5.5" ry="13" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="38" cy="14" rx="2.4" ry="9" fill="#f6b8cb"/><circle cx="30" cy="31" r="12" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><circle cx="25.500" cy="30" r="2" fill="#2b2340"/><circle cx="34.500" cy="30" r="2" fill="#2b2340"/><circle cx="24" cy="35" r="2.600" fill="#f9d3df"/><circle cx="36" cy="35" r="2.600" fill="#f9d3df"/><ellipse cx="30" cy="34" rx="2.200" ry="1.500" fill="#e58aa3"/></svg>';
+export const gardenPlant = plant => `<svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><ellipse cx="18" cy="36" rx="14" ry="4.5" fill="#7a4a2b"/><ellipse cx="18" cy="35.2" rx="12" ry="3" fill="#9a6a45"/>${plant.grown ? (PLANTS[plant.kind] || PLANTS.carrot) : PLANTS.seed}</svg>`;
 
 const RABBIT = '<svg class="rb-rabbit" width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><ellipse cx="8" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><ellipse cx="18" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><circle cx="13" cy="18" r="8" fill="#fff" stroke="#2b2118"/><circle cx="10" cy="17" r="1.3" fill="#2b2118"/><circle cx="16" cy="17" r="1.3" fill="#2b2118"/><ellipse cx="13" cy="21" rx="1.6" ry="1.1" fill="#e07a2e"/></svg>';
 
@@ -1194,8 +1194,8 @@ class HoplaFamilyCard extends HTMLElement {
     const label = this.t('garden_label', {grown: garden.grown, seeds});
     return `<section class="garden" title="${escape(this.t('garden_help'))}">
       <div class="garden-head"><h2>${svg('sprout', 20)}<span>${escape(this.t('garden_title'))}</span></h2><span class="garden-count">${escape(this.t('garden_progress', {grown: garden.grown, total: garden.plants.length}))}</span></div>
-      <div class="garden-scene"><div class="garden-bed" role="img" aria-label="${escape(label)}">${garden.plants.map(gardenPlant).join('')}</div>${GARDEN_RABBIT}</div>
-      <div class="garden-chips"><span>${escape(this.t('garden_tasks', {count: garden.tasks}))}</span><span>${escape(this.t('garden_games', {count: garden.games}))}</span></div></section>`;
+      <div class="garden-bed" role="img" aria-label="${escape(label)}">${garden.plants.map(gardenPlant).join('')}</div>
+      <div class="garden-foot"><div class="garden-chips"><span>${escape(this.t('garden_tasks', {count: garden.tasks}))}</span><span>${escape(this.t('garden_games', {count: garden.games}))}</span></div>${GARDEN_RABBIT}</div></section>`;
   }
   renderTribe(tribe, household) {
     if (!tribe) return '';
@@ -1230,7 +1230,7 @@ class HoplaFamilyCard extends HTMLElement {
     const list = badges.best && badges.best.length ? badges.best : badges.recent || [];
     const medals = list.map(b => {
       const key = `${member.id}:${b.code}`;
-      return `<button class="medal ${escape(b.color || 'violet')}${b.is_new ? ' is-new' : ''}${this._badgeOpen === key ? ' open' : ''}" data-action="badge" data-badge="${escape(key)}" title="${escape(this.badgeName(b))}" aria-label="${escape(this.badgeName(b))}">${svg(icon[b.icon] ? b.icon : 'star', 20)}${b.threshold ? `<i class="step">${b.threshold}</i>` : ''}</button>`;
+      return `<button class="medal ${escape(b.color || 'violet')}${b.is_new ? ' is-new' : ''}${this._badgeOpen === key ? ' open' : ''}" data-action="badge" data-badge="${escape(key)}" title="${escape(this.badgeName(b))}" aria-label="${escape(this.badgeName(b))}">${svg(icon[b.icon] ? b.icon : 'star', 20)}${b.threshold ? `<i class="mstep">${b.threshold}</i>` : ''}</button>`;
     }).join('');
     const open = list.find(b => this._badgeOpen === `${member.id}:${b.code}`);
     return `<div class="podium-medals">${medals}</div>${open ? `<div class="shelf-name">${escape(this.badgeName(open))}</div>` : ''}`;
@@ -2028,19 +2028,23 @@ class HoplaFamilyCard extends HTMLElement {
       .period { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px;
         background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 15px; }
       .period-end { margin-left: auto; font-size: 13px; white-space: nowrap; }
-      .garden { margin: 0 12px 18px; padding: 12px 14px 10px; border-radius: 16px; background: linear-gradient(#dff2fb 0, #dff2fb 30%, #b9e0a6 30%, #9fd48a 100%); }
-      .garden-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .garden { margin: 0 0 18px; padding: 12px 14px 10px; border-radius: 16px; background: linear-gradient(#dff2fb 0, #dff2fb 34px, #b9e0a6 34px, #8fcf7a 100%); }
+      .garden-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
       .garden-head h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 17px; color: #25502f; }
-      .garden-count { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.85); font-size: 13px; font-weight: 800; color: #25502f; }
-      .garden-scene { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; }
-      .garden-bed { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(12, 1fr); padding: 2px 6px 0; border-radius: 10px; background: #8a5a3b; }
+      .garden-count { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 800; color: #25502f; white-space: nowrap; }
+      .garden-bed { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 56px)); justify-content: center; gap: 4px 2px; }
       .garden-bed svg { width: 100%; height: auto; display: block; }
-      .garden-rabbit { width: 72px; height: 72px; flex: none; }
-      .garden-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-      .garden-chips span { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.85); font-size: 13px; font-weight: 700; color: #25502f; }
-      .recre-pin { position: absolute; left: -14px; bottom: -4px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; background: #e9f1ff; color: #1d5db0; font-size: 12px; font-weight: 800; line-height: 1.2; box-shadow: 0 0 0 1px rgba(29,93,176,.2); white-space: nowrap; }
-      .podium-medals { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
-      .podium-medals .medal { width: 34px; height: 34px; }
+      .garden-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 6px; }
+      .garden-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .garden-chips span { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 700; color: #25502f; }
+      .garden-rabbit { width: 64px; height: 64px; flex: none; margin-bottom: -4px; }
+      .recre-pin { position: absolute; left: -36px; top: -2px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 999px; background: #e9f1ff; color: #1d5db0; font-size: 11px; font-weight: 800; line-height: 1.2; border: 2px solid var(--card-background-color, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); white-space: nowrap; }
+      .podium-medals { display: flex; justify-content: center; gap: 4%; margin: 10px 0 0; width: 100%; max-width: 150px; }
+      .podium-medals .medal { flex: none; width: clamp(26px, 28%, 38px); height: auto; aspect-ratio: 1; }
+      .podium-medals { padding-bottom: 12px; }
+      .podium-medals .medal .mstep { left: 50%; right: auto; transform: translateX(-50%); bottom: -12px; font-size: 10px; line-height: 13px; min-width: 16px; padding: 0 3px; }
+      .podium-col .rank { max-width: 100%; }
+      .podium-col .rank-chip { min-width: 0; justify-content: center; text-align: center; }
       .tribe { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(34,160,90,.1); }
       .tribe-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; }
       .tribe-gauge .gauge { display: block; height: 14px; border-radius: 7px; }
@@ -2058,7 +2062,8 @@ class HoplaFamilyCard extends HTMLElement {
       .shelf-row { display: flex; align-items: center; gap: 12px; }
       .medals { display: flex; gap: 14px; flex: 1; flex-wrap: wrap; }
       .medal { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: #fff; background: #6D4BD8; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); }
-      .medal .step { position: absolute; right: -6px; bottom: -4px; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: #fff; color: #3b2a66; font-size: 12px; line-height: 16px; font-weight: 800; font-style: normal; text-align: center; box-shadow: 0 0 0 2px rgba(0,0,0,.12); }
+      .medal { flex: none; }
+      .medal .mstep { position: absolute; right: -6px; bottom: -4px; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: #fff; color: #3b2a66; font-size: 12px; line-height: 16px; font-weight: 800; font-style: normal; text-align: center; box-shadow: 0 0 0 2px rgba(0,0,0,.12); }
       .medal.open { box-shadow: 0 0 0 3px #6D4BD8, inset 0 -4px 0 rgba(0,0,0,.2); }
       .podium-member .shelf-name { margin: 4px 0 0; text-align: center; }
       .shelf-name { margin: -2px 0 2px 48px; font-size: 13px; font-weight: 700; }
@@ -2073,7 +2078,7 @@ class HoplaFamilyCard extends HTMLElement {
       .rank-img.next { opacity: .4; filter: grayscale(.6); }
       .rank-prog { display: flex; align-items: center; gap: 5px; }
       .bar { display: block; height: 8px; border-radius: 4px; background: var(--dt-line); overflow: hidden; }
-      .rank-prog .bar { width: 92px; }
+      .rank-prog .bar { width: clamp(44px, 20vw, 92px); }
       .bar i, .gauge i { display: block; height: 100%; background: var(--dt-ring); border-radius: inherit; }
       /* Fixed like HA's own dialogs: the card may be shorter than the details. */
       .rank-scrim { position: fixed; inset: 0; z-index: 10; background: rgba(20,18,30,.45); display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; }
@@ -2189,7 +2194,7 @@ class HoplaFamilyCard extends HTMLElement {
       .podium-face:active { transform: scale(.95); }
       button.step { position: relative; touch-action: manipulation; }
       button.step:active { filter: brightness(.95); }
-      .step-icon { position: absolute; right: 10px; bottom: 8px; line-height: 0; opacity: .55; }
+      .step-icon { position: absolute; right: 8px; top: 6px; line-height: 0; opacity: .55; }
       button.head { width: 100%; text-align: left; touch-action: manipulation; }
       .chev { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(127,127,127,.1); color: var(--secondary-text-color); transition: transform .15s; }
       .head.fold .count { margin-left: auto; }
