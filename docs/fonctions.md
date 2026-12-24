@@ -7,7 +7,7 @@ ce qui reste volontairement dans Hopla.
 | Fonction de Hopla | Dans Home Assistant | Page |
 | --- | --- | --- |
 | Tâches (liste, créneaux, échéances, assignation) | Listes de tâches, capteur par tâche, calendrier des échéances, cartes, actions `complete_task`, `create_task`, `update_task`, `delete_task`, `skip_task`, `postpone_task`, `undo_task` | [entites.md](entites.md), [services.md](services.md) |
-| Validation par un parent (tâches, créneaux, hops d'un enfant) | Actions `approve_task`, `reject_task`, `catch_up_slot`, `validate_points` ; événements ; blueprint « Demandes à valider » | [services.md](services.md), [blueprints.md](blueprints.md) |
+| Validation par un parent (tâches, créneaux, hops d'un enfant) | Actions `approve_task`, `reject_task`, `catch_up_slot`, `validate_missed` (tâche manquée, 7 jours), `validate_points` ; événements ; blueprint « Demandes à valider » | [services.md](services.md), [blueprints.md](blueprints.md) |
 | Routines et moments | Rappels (`hopla_routine_reminder`), action `start_routine`, état du jour dans la carte | [evenements.md](evenements.md) |
 | Projets | Avancement dans la carte famille | [cartes.md](cartes.md) |
 | Agenda de la famille (école, vacances, jours fériés, activités, calendriers suivis) | Capteurs « Jour d'école » et « Jour de congé », calendrier « Agenda de la famille » | [entites.md](entites.md) |

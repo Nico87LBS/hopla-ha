@@ -483,6 +483,24 @@
         }
       }
     },
+    "validate_missed": {
+      "name": "Valider une tâche manquée",
+      "description": "Compte faite, en tant que parent, une tâche manquée depuis moins de 7 jours : l'enfant reçoit les hops (sans bonus chrono), puis la routine de ce jour-là, la série, les quêtes et les défis suivent, comme une validation sur le web. Réservé aux parents.",
+      "fields": {
+        "task_id": {
+          "name": "ID de la tâche",
+          "description": "L'ID de la tâche"
+        },
+        "history_id": {
+          "name": "Ligne d'historique",
+          "description": "L'ID de la tâche manquée dans le journal (l'« id » de sa ligne « missed »)"
+        },
+        "config_entry_id": {
+          "name": "Intégration Hopla",
+          "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"
+        }
+      }
+    },
     "catch_up_slot": {
       "name": "Rattraper un créneau",
       "description": "Coche pour un enfant un créneau du jour d'une tâche faite plusieurs fois par jour : le créneau en cours, ou un créneau oublié jusqu'à minuit. Ses points vont à l'enfant. Réservé aux parents.",

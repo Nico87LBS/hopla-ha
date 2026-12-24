@@ -305,6 +305,24 @@ stop_chrono:
       required: false
       selector:
         text:
+validate_missed:
+  fields:
+    task_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    history_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        text:
 catch_up_slot:
   fields:
     task_id:

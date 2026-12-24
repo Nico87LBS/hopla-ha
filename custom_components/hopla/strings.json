@@ -483,6 +483,24 @@
         }
       }
     },
+    "validate_missed": {
+      "name": "Validate a missed task",
+      "description": "Count as done, as a parent, a task missed in the last 7 days: the child gets the hops (no speed bonus), and the routine of that day, the streak, the quests and the challenges follow, as when it is validated on the web. Parents only.",
+      "fields": {
+        "task_id": {
+          "name": "Task ID",
+          "description": "The ID of the task"
+        },
+        "history_id": {
+          "name": "History row",
+          "description": "The ID of the missed task in the journal (the \"id\" of its \"missed\" row)"
+        },
+        "config_entry_id": {
+          "name": "Hopla integration",
+          "description": "The Hopla integration to use (optional, the first one by default)"
+        }
+      }
+    },
     "catch_up_slot": {
       "name": "Catch up a slot",
       "description": "Tick a slot of today of a task done several times a day for a child: the slot open now, or a missed one until midnight. Its points go to the child. Parents only.",

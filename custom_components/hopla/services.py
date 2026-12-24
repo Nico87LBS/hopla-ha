@@ -42,6 +42,7 @@ SERVICE_UNLOCK_PARENT_MODE = "unlock_parent_mode"
 SERVICE_LOCK_PARENT_MODE = "lock_parent_mode"
 SERVICE_ADJUST_POINTS = "adjust_points"
 SERVICE_CATCH_UP_SLOT = "catch_up_slot"
+SERVICE_VALIDATE_MISSED = "validate_missed"
 SERVICE_GET_POINTS_HISTORY = "get_points_history"
 SERVICE_SET_FAMILY_TIMEZONE = "set_family_timezone"
 SERVICE_START_CHRONO = "start_chrono"
@@ -57,7 +58,7 @@ SERVICE_UNDO_TASK = "undo_task"
 SERVICES = [SERVICE_COMPLETE_TASK, SERVICE_CREATE_TASK, SERVICE_UPDATE_TASK, SERVICE_DELETE_TASK, SERVICE_SKIP_TASK,
             SERVICE_COMPLETE_ASSIGNED_TASK, SERVICE_POSTPONE_TASK, SERVICE_APPROVE_TASK, SERVICE_REJECT_TASK,
             SERVICE_REDEEM_REWARD, SERVICE_APPROVE_REWARD, SERVICE_REJECT_REWARD,
-            SERVICE_UNLOCK_PARENT_MODE, SERVICE_LOCK_PARENT_MODE, SERVICE_ADJUST_POINTS, SERVICE_CATCH_UP_SLOT,
+            SERVICE_UNLOCK_PARENT_MODE, SERVICE_LOCK_PARENT_MODE, SERVICE_ADJUST_POINTS, SERVICE_CATCH_UP_SLOT, SERVICE_VALIDATE_MISSED,
             SERVICE_GET_POINTS_HISTORY, SERVICE_SET_FAMILY_TIMEZONE, SERVICE_START_CHRONO, SERVICE_STOP_CHRONO,
             SERVICE_OPEN_GAMES, SERVICE_START_ROUTINE, SERVICE_SUBMIT_CHALLENGE_RESULT, SERVICE_APPROVE_CHALLENGE_RESULT,
             SERVICE_REJECT_CHALLENGE_RESULT]
@@ -117,6 +118,12 @@ CATCH_UP_SLOT_SCHEMA = vol.Schema({
     vol.Required("task_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
     vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=0)),
     vol.Optional("completed_by"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    vol.Optional("config_entry_id"): cv.string,
+})
+
+VALIDATE_MISSED_SCHEMA = vol.Schema({
+    vol.Required("task_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    vol.Required("history_id"): vol.All(vol.Coerce(int), vol.Range(min=1)),
     vol.Optional("config_entry_id"): cv.string,
 })
 
@@ -396,6 +403,19 @@ async def async_catch_up_slot_service(hass: HomeAssistant, call: ServiceCall) ->
     async with _acting(config):
         await config.client.async_slot_action(call.data["task_id"], call.data["slot"], "catchup",
                                                  {"completedBy": completed_by} if completed_by else None)
+
+
+async def async_validate_missed_service(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Count as done, as a parent, a task missed in the last 7 days.
+
+    The child gets the hops (no speed bonus), and the routine of that day,
+    the quests and the challenges follow, as when it is validated on the web.
+    """
+    entry = _get_entry(hass, call.data.get("config_entry_id"))
+    config = entry.runtime_data
+    require_parent(config, call)
+    async with _acting(config):
+        await config.client.async_validate_missed(call.data["task_id"], call.data["history_id"])
 
 
 async def async_redeem_reward_service(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
@@ -723,6 +743,7 @@ _ACTIONS: dict[str, tuple[Any, Any, SupportsResponse, dict[str, Any]]] = {
     SERVICE_REJECT_TASK: (async_resolve_approval_service, REJECT_TASK_SCHEMA, SupportsResponse.NONE,
                           {"approve": False}),
     SERVICE_CATCH_UP_SLOT: (async_catch_up_slot_service, CATCH_UP_SLOT_SCHEMA, SupportsResponse.NONE, {}),
+    SERVICE_VALIDATE_MISSED: (async_validate_missed_service, VALIDATE_MISSED_SCHEMA, SupportsResponse.NONE, {}),
     SERVICE_REDEEM_REWARD: (async_redeem_reward_service, REDEEM_REWARD_SCHEMA, SupportsResponse.OPTIONAL, {}),
     SERVICE_APPROVE_REWARD: (async_resolve_reward_service, REWARD_REQUEST_SCHEMA, SupportsResponse.NONE,
                              {"approve": True}),
