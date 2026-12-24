@@ -53,4 +53,20 @@ assert.match(root.querySelector('.shelf-row .badge-count').textContent, /Playtim
   assert.match(section.textContent, /3 tâches faites · 1 parties d’Apprendre/);
 }
 
+// Les défis croisés : à relever par la personne, à valider pour un parent.
+{
+  const states = {
+    'sensor.hopla_points_anna': {state: '2', attributes: {hopla_member_id: 3, display_name: 'Anna', role: 'member', total_points: 2, word_challenges: 2}},
+    'sensor.hopla_games_today': {state: 'x', attributes: {hopla_games: true, household: 'family', family_currency: 'hops', ranks: [], pending_word_challenges: 1}},
+  };
+  const card = document.createElement('hopla-family-card');
+  card.setConfig({show_goals: true});
+  card.hass = {user: {id: 'tablet'}, locale: {language: 'fr'}, states, callService: async () => ({})};
+  document.body.append(card);
+  cards.push(card);
+  await settle();
+  const texts = [...card.shadowRoot.querySelectorAll('.shelf-row .badge-count')].map(el => el.textContent);
+  assert.ok(texts.some(text => /2 défis à relever/.test(text)), texts.join('|'));
+}
+
 for (const card of cards) card.remove();

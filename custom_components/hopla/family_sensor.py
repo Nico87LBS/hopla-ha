@@ -184,6 +184,7 @@ class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
             "quests": (today or {}).get("quests", {}).get(user_id, []),
             "badges": (today or {}).get("badges", {}).get(user_id),
             "recre": (today or {}).get("recre", {}).get(user_id),
+            "word_challenges": (today or {}).get("word_challenges", {}).get(user_id, 0),
         }
 
 
@@ -324,6 +325,7 @@ class HoplaGamesSensor(_FamilySensor):
             "projects": today.get("projects", []),
             "tribe": today.get("tribe"),
             "garden": today.get("garden"),
+            "pending_word_challenges": today.get("pending_word_challenges", 0),
             "household": today.get("household", "family"),
             "config_entry_id": self._config_entry.entry_id,
         }
