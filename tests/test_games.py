@@ -473,3 +473,11 @@ class WordChallengeTests(unittest.TestCase):
         today = games.games_today(progress())
         self.assertEqual(today["word_challenges"][2], 0)
         self.assertEqual(today["pending_word_challenges"], 0)
+
+
+class BadgeBestTests(unittest.TestCase):
+    def test_best_medal_of_each_series_is_kept(self):
+        summary = games._badges({"obtained": 2, "best": [
+            {"code": "auto.streak_14", "icon": "flame", "color": "orange", "metric": "bestStreak", "threshold": 14}]})
+        self.assertEqual(summary["best"][0]["threshold"], 14)
+        self.assertEqual(games._badges(None)["best"], [])

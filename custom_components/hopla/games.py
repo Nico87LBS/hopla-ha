@@ -308,6 +308,15 @@ def _badges(summary: dict[str, Any] | None) -> dict[str, Any]:
             "awarded_at": badge.get("awardedAt"),
             "is_new": bool(badge.get("isNew")),
         } for badge in summary.get("recent") or []],
+        # The best medal of each series (a flame, a carrot, a book): one
+        # different icon per series, for the podium.
+        "best": [{
+            "code": badge["code"],
+            "icon": badge.get("icon"),
+            "color": badge.get("color"),
+            "metric": badge.get("metric") or None,
+            "threshold": badge.get("threshold") or None,
+        } for badge in summary.get("best") or []],
     }
 
 

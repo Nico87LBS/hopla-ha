@@ -26,12 +26,13 @@ const make = async (elena, anna, language = 'fr') => {
 };
 
 let root = await make({bank: 750, on: true, task_minutes: 1, task_cap: 15}, {bank: 0, on: true, task_minutes: 1, task_cap: 15});
-const rows = [...root.querySelectorAll('.shelf-row .badge-count')];
-assert.equal(rows.length, 1, 'only the member with time left is shown');
-assert.match(rows[0].textContent, /Récré : 12 min/);
+const rows = [...root.querySelectorAll('.recre-pin')];
+assert.equal(rows.length, 1, 'only the member with time left is shown, on their face');
+assert.match(rows[0].getAttribute('title'), /Récré : 12 min/);
+assert.match(rows[0].textContent, /12 min/);
 
 root = await make({bank: 30, on: true}, {bank: 0}, 'en');
-assert.match(root.querySelector('.shelf-row .badge-count').textContent, /Playtime: under a minute/);
+assert.match(root.querySelector('.recre-pin').getAttribute('title'), /Playtime: under a minute/);
 
 // Le jardin du lapin de la semaine, commun à la famille.
 {
@@ -48,9 +49,11 @@ assert.match(root.querySelector('.shelf-row .badge-count').textContent, /Playtim
   await settle();
   const section = card.shadowRoot.querySelector('.garden');
   assert.ok(section, 'la carte du jardin');
-  assert.equal(section.querySelectorAll('.garden-plants svg').length, 3);
-  assert.match(section.querySelector('.garden-plants').getAttribute('aria-label'), /1 plantes poussées et 2 graines/);
-  assert.match(section.textContent, /3 tâches faites · 1 parties d’Apprendre/);
+  assert.equal(section.querySelectorAll('.garden-bed svg').length, 3);
+  assert.match(section.querySelector('.garden-bed').getAttribute('aria-label'), /1 plantes poussées et 2 graines/);
+  assert.match(section.querySelector('.garden-count').textContent, /1 \/ 3 poussées/);
+  assert.match(section.querySelector('.garden-chips').textContent, /3 tâches faites.*1 partie d’Apprendre/);
+  assert.ok(section.querySelector('.garden-rabbit'), 'le lapin garde le jardin');
 }
 
 // Les défis croisés : à relever par la personne, à valider pour un parent.

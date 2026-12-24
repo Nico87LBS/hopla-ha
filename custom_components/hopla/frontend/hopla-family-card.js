@@ -300,6 +300,7 @@ const PLANTS = {
   tulip: `<path d="M18 33V18" stroke="${STEM}" stroke-width="3" stroke-linecap="round"/><path d="M10 8c0 8 4 12 8 12s8-4 8-12l-4 3-4-5-4 5z" fill="#E5547A"/>`,
   tree: `<rect x="15.5" y="20" width="5" height="14" rx="2" fill="#8A5A3B"/><circle cx="18" cy="13" r="10" fill="${STEM}"/><circle cx="14" cy="11" r="2" fill="#e07a2e"/><circle cx="22" cy="15" r="2" fill="#e07a2e"/>`,
 };
+const GARDEN_RABBIT = '<svg class="garden-rabbit" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="44" rx="17" ry="12" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><ellipse cx="22" cy="14" rx="5" ry="14" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><ellipse cx="36" cy="14" rx="5" ry="14" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><circle cx="30" cy="30" r="11" fill="#fff" stroke="#cdbfe8" stroke-width="2"/><circle cx="26" cy="29" r="1.8" fill="#2b2340"/><circle cx="34" cy="29" r="1.8" fill="#2b2340"/><ellipse cx="30" cy="34" rx="2" ry="1.3" fill="#e58aa3"/></svg>';
 export const gardenPlant = plant => `<svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><ellipse cx="18" cy="36" rx="13" ry="4" fill="#8A5A3B"/>${plant.grown ? (PLANTS[plant.kind] || PLANTS.carrot) : PLANTS.seed}</svg>`;
 
 const RABBIT = '<svg class="rb-rabbit" width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><ellipse cx="8" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><ellipse cx="18" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><circle cx="13" cy="18" r="8" fill="#fff" stroke="#2b2118"/><circle cx="10" cy="17" r="1.3" fill="#2b2118"/><circle cx="16" cy="17" r="1.3" fill="#2b2118"/><ellipse cx="13" cy="21" rx="1.6" ry="1.1" fill="#e07a2e"/></svg>';
@@ -556,7 +557,12 @@ export function boardData(hass, config, now = new Date()) {
     rated: rated.filter(c => (!c.ends_at || new Date(c.ends_at) > now) && c.members.some(p => shown.some(m => m.id === p.id)))};
 }
 
+// The sections that `show_goals` used to switch all together.
+const GOAL_SECTIONS = ['badges', 'recre', 'tribe', 'garden', 'challenges', 'quests'];
+
 const icon = {
+  sprout: '<path d="M12 21V11M12 11c-5 0-7-3-7-6 5 0 7 2 7 6zm0 0c4 0 6-2 6-5-4 0-6 2-6 5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  gamepad: '<path d="M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.5 1.7L15.5 14h-7l-1 .7A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4z" fill="currentColor"/>',
   star: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z" fill="currentColor"/>',
   crown: '<path d="M3 19h18l1.5-11-5.5 4.5L12 5l-5 7.5L1.5 8z" fill="#f5b400" stroke="#d99a00" stroke-width="1.2" stroke-linejoin="round"/>',
   todo: '<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -941,6 +947,13 @@ class HoplaFamilyCard extends HTMLElement {
       ? `<img class="face${extra}" style="width:${size}px;height:${size}px" src="${escape(member.picture)}" alt="">`
       : `<span class="face initial${extra}" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.4)}px">${initial}</span>`;
   }
+  // A section of the card: its own switch, else the old `show_goals` for the
+  // goals, else shown.
+  shows(key) {
+    const own = this._config[`show_${key}`];
+    if (own !== undefined) return own !== false;
+    return GOAL_SECTIONS.includes(key) ? this._config.show_goals !== false : true;
+  }
   badge(kind, iconName, text = '') {
     return `<span class="badge ${kind}${text ? ' wide' : ''}">${svg(iconName, 11)}${escape(text)}</span>`;
   }
@@ -970,7 +983,7 @@ class HoplaFamilyCard extends HTMLElement {
     const step = (group, rank) => {
       const size = rank === 0 ? 76 : 60;
       const faces = group.length
-        ? group.map(m => `<div class="podium-member">${rank === 0 && podiumScore(m) > 0 ? `<span class="crown">${svg('crown', 30)}</span>` : ''}<button class="podium-face" data-action="sheet-rewards" data-member="${m.id}" aria-label="${escape(this.t('common.on_task', {action: this.t('rewards'), task: m.name}))}">${this.face(m, size, `${rank === 0 && podiumScore(m) > 0 ? ' leader' : ''}${m.away ? ' away' : ''}`)}${this.coin(m)}${this.held(m)}${this.away(m)}</button><div class="podium-name">${escape(m.name)}${this.streak(m)}</div>${this.rank(m)}</div>`).join('')
+        ? group.map(m => `<div class="podium-member">${rank === 0 && podiumScore(m) > 0 ? `<span class="crown">${svg('crown', 30)}</span>` : ''}<button class="podium-face" data-action="sheet-rewards" data-member="${m.id}" aria-label="${escape(this.t('common.on_task', {action: this.t('rewards'), task: m.name}))}">${this.face(m, size, `${rank === 0 && podiumScore(m) > 0 ? ' leader' : ''}${m.away ? ' away' : ''}`)}${this.coin(m)}${this.recrePin(m)}${this.held(m)}${this.away(m)}</button><div class="podium-name">${escape(m.name)}${this.shows('streak') ? this.streak(m) : ''}</div>${this.rank(m)}${this.podiumBadges(m)}</div>`).join('')
         : `<div class="podium-member"><span class="face empty" style="width:${size}px;height:${size}px"></span><div class="podium-name">&nbsp;</div></div>`;
       const score = group.length ? `<span class="score">${podiumScore(group[0])}</span><span class="unit">${escape(this.t('earned', {count: podiumScore(group[0])}))}</span>` : '';
       // The step opens its first member's history; with a tie, the window's menu switches to the others.
@@ -1173,17 +1186,17 @@ class HoplaFamilyCard extends HTMLElement {
   }
   // The goal everyone fills together over the week or the month: a gauge,
   // what comes next and the tiers already won.
-  // The rabbit's garden of the week, shared by the family (the web's card).
+  // The rabbit's garden of the week, shared by the family: a bed of grown and
+  // young plants under the sky, the rabbit looking after it.
   renderGarden(garden) {
     if (!garden) return '';
     const seeds = garden.plants.length - garden.grown;
     const label = this.t('garden_label', {grown: garden.grown, seeds});
-    return `<section class="garden"><h2 class="tribe-title"><span>${escape(this.t('garden_title'))}</span></h2>
-      <div class="garden-plants" role="img" aria-label="${escape(label)}">${garden.plants.map(gardenPlant).join('')}</div>
-      <div class="tribe-value">${escape(this.t('garden_counts', {tasks: garden.tasks, games: garden.games}))}</div>
-      <div class="tribe-next">${escape(this.t('garden_help'))}</div></section>`;
+    return `<section class="garden" title="${escape(this.t('garden_help'))}">
+      <div class="garden-head"><h2>${svg('sprout', 20)}<span>${escape(this.t('garden_title'))}</span></h2><span class="garden-count">${escape(this.t('garden_progress', {grown: garden.grown, total: garden.plants.length}))}</span></div>
+      <div class="garden-scene"><div class="garden-bed" role="img" aria-label="${escape(label)}">${garden.plants.map(gardenPlant).join('')}</div>${GARDEN_RABBIT}</div>
+      <div class="garden-chips"><span>${escape(this.t('garden_tasks', {count: garden.tasks}))}</span><span>${escape(this.t('garden_games', {count: garden.games}))}</span></div></section>`;
   }
-
   renderTribe(tribe, household) {
     if (!tribe) return '';
     const top = tribe.tiers[tribe.tiers.length - 1].target;
@@ -1203,30 +1216,33 @@ class HoplaFamilyCard extends HTMLElement {
   badgeName(badge) {
     return badge.name || this.t(`badge_${badge.metric}`, {count: badge.threshold});
   }
-  // The latest badges of each member, under the podium: big medals, apart from
-  // each other, each with its step (3 days, 10 tasks...) in a pill; a touch
-  // names the badge.
-  renderBadges(members) {
-    const rows = members.filter(m => m.badges && m.badges.obtained > 0);
-    if (!rows.length) return '';
-    return `<section class="shelf">${rows.map(m => {
-      const badges = m.badges;
-      const medals = badges.recent.map(b => {
-        const key = `${m.id}:${b.code}`;
-        return `<button class="medal ${escape(b.color || 'violet')}${b.is_new ? ' is-new' : ''}${this._badgeOpen === key ? ' open' : ''}" data-action="badge" data-badge="${escape(key)}" title="${escape(this.badgeName(b))}" aria-label="${escape(this.badgeName(b))}">${svg(icon[b.icon] ? b.icon : 'star', 22)}${b.threshold ? `<i class="step">${b.threshold}</i>` : ''}</button>`;
-      }).join('');
-      const open = badges.recent.find(b => this._badgeOpen === `${m.id}:${b.code}`);
-      return `<div class="shelf-row">${this.face(m, 36)}<span class="medals">${medals}</span><span class="badge-count">${escape(this.t('badges_count', {done: badges.obtained, total: badges.total}))}</span>${badges.new_count ? `<span class="badge-new">${escape(this.t('badge_new', {count: badges.new_count}))}</span>` : ''}</div>${open ? `<div class="shelf-name">${escape(this.badgeName(open))}</div>` : ''}`;
-    }).join('')}</section>`;
+  // The free play time of a member, on their face.
+  recrePin(member) {
+    if (!this.shows('recre') || !member.recre || !(member.recre.bank > 0)) return '';
+    const label = this.t('recre_bank', {time: this.recreTime(member.recre.bank)});
+    return `<span class="recre-pin" title="${escape(label)}" aria-label="${escape(label)}">${svg('gamepad', 14)}${escape(this.recreTime(member.recre.bank))}</span>`;
   }
-  // The free play time left of each member (a reward, tasks done), under the
-  // badges: the same line as the home of Apprendre on the web.
+  // The best medal of each series under the rank: a flame, a carrot, a book,
+  // each with its step in a pill; a touch names it.
+  podiumBadges(member) {
+    const badges = member.badges;
+    if (!this.shows('badges') || !badges || !(badges.obtained > 0)) return '';
+    const list = badges.best && badges.best.length ? badges.best : badges.recent || [];
+    const medals = list.map(b => {
+      const key = `${member.id}:${b.code}`;
+      return `<button class="medal ${escape(b.color || 'violet')}${b.is_new ? ' is-new' : ''}${this._badgeOpen === key ? ' open' : ''}" data-action="badge" data-badge="${escape(key)}" title="${escape(this.badgeName(b))}" aria-label="${escape(this.badgeName(b))}">${svg(icon[b.icon] ? b.icon : 'star', 20)}${b.threshold ? `<i class="step">${b.threshold}</i>` : ''}</button>`;
+    }).join('');
+    const open = list.find(b => this._badgeOpen === `${member.id}:${b.code}`);
+    return `<div class="podium-medals">${medals}</div>${open ? `<div class="shelf-name">${escape(this.badgeName(open))}</div>` : ''}`;
+  }
+  // The word challenges waiting for each member (the minutes of Récré are on
+  // their face, in the podium).
   renderRecre(members, pendingWords = 0) {
-    const rows = members.filter(m => (m.recre && m.recre.bank > 0) || m.wordChallenges > 0);
+    const rows = members.filter(m => m.wordChallenges > 0);
     const toCheck = this._access.parent && pendingWords > 0
       ? `<div class="shelf-row"><span class="badge-count">${escape(this.t('word_challenges_to_check', {count: pendingWords}))}</span></div>` : '';
     if (!rows.length && !toCheck) return '';
-    return `<section class="shelf">${rows.map(m => `<div class="shelf-row">${this.face(m, 36)}${m.recre && m.recre.bank > 0 ? `<span class="badge-count">${escape(this.t('recre_bank', {time: this.recreTime(m.recre.bank)}))}</span>` : ''}${m.wordChallenges > 0 ? `<span class="badge-count">${escape(this.t('word_challenges_to_take', {count: m.wordChallenges}))}</span>` : ''}</div>`).join('')}${toCheck}</section>`;
+    return `<section class="shelf">${rows.map(m => `<div class="shelf-row">${this.face(m, 36)}${m.wordChallenges > 0 ? `<span class="badge-count">${escape(this.t('word_challenges_to_take', {count: m.wordChallenges}))}</span>` : ''}</div>`).join('')}${toCheck}</section>`;
   }
   recreTime(seconds) {
     const minutes = Math.floor(seconds / 60);
@@ -2012,8 +2028,19 @@ class HoplaFamilyCard extends HTMLElement {
       .period { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px;
         background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 15px; }
       .period-end { margin-left: auto; font-size: 13px; white-space: nowrap; }
-      .garden { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(60,141,79,.1); }
-      .garden-plants { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 8px; }
+      .garden { margin: 0 12px 18px; padding: 12px 14px 10px; border-radius: 16px; background: linear-gradient(#dff2fb 0, #dff2fb 30%, #b9e0a6 30%, #9fd48a 100%); }
+      .garden-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .garden-head h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 17px; color: #25502f; }
+      .garden-count { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.85); font-size: 13px; font-weight: 800; color: #25502f; }
+      .garden-scene { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; }
+      .garden-bed { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(12, 1fr); padding: 2px 6px 0; border-radius: 10px; background: #8a5a3b; }
+      .garden-bed svg { width: 100%; height: auto; display: block; }
+      .garden-rabbit { width: 72px; height: 72px; flex: none; }
+      .garden-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .garden-chips span { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.85); font-size: 13px; font-weight: 700; color: #25502f; }
+      .recre-pin { position: absolute; left: -14px; bottom: -4px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; background: #e9f1ff; color: #1d5db0; font-size: 12px; font-weight: 800; line-height: 1.2; box-shadow: 0 0 0 1px rgba(29,93,176,.2); white-space: nowrap; }
+      .podium-medals { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+      .podium-medals .medal { width: 34px; height: 34px; }
       .tribe { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(34,160,90,.1); }
       .tribe-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; }
       .tribe-gauge .gauge { display: block; height: 14px; border-radius: 7px; }
@@ -2033,6 +2060,7 @@ class HoplaFamilyCard extends HTMLElement {
       .medal { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: #fff; background: #6D4BD8; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); }
       .medal .step { position: absolute; right: -6px; bottom: -4px; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: #fff; color: #3b2a66; font-size: 12px; line-height: 16px; font-weight: 800; font-style: normal; text-align: center; box-shadow: 0 0 0 2px rgba(0,0,0,.12); }
       .medal.open { box-shadow: 0 0 0 3px #6D4BD8, inset 0 -4px 0 rgba(0,0,0,.2); }
+      .podium-member .shelf-name { margin: 4px 0 0; text-align: center; }
       .shelf-name { margin: -2px 0 2px 48px; font-size: 13px; font-weight: 700; }
       .medal.orange { background: #F08A24; } .medal.green { background: #3A9D5D; } .medal.blue { background: #2F7FD8; } .medal.pink { background: #D8509A; }
       .medal.is-new { outline: 2px solid #22a05a; outline-offset: 2px; }
@@ -2279,10 +2307,9 @@ class HoplaFamilyCard extends HTMLElement {
     </style><ha-card>
       ${this.renderParentButton()}${this.renderPinPad()}${this._config.show_points ? this.renderRankDetails(data.members, data.ladder) : ''}${this.renderSheet(data)}${this.renderChronoSheet(data)}${this.renderResultSheet(data)}
       ${this._config.show_points && data.podium.length ? this.renderPodium(data.podium) : ''}
-      ${this._config.show_goals ? this.renderBadges(data.members) : ''}
-      ${this._config.show_goals ? this.renderRecre(data.members, data.pendingWordChallenges) : ''}
-      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${this._config.show_goals ? this.renderTribe(data.tribe, data.household) + this.renderGarden(data.garden) : ''}
-      ${this._config.show_goals ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
+      ${this.shows('recre') ? this.renderRecre(data.members, data.pendingWordChallenges) : ''}
+      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${(this.shows('tribe') ? this.renderTribe(data.tribe, data.household) : '') + (this.shows('garden') ? this.renderGarden(data.garden) : '')}
+      ${this.shows('challenges') ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
       ${this._config.show_todo ? this.section('todo', this.header('todo', 'todo', title,
         data.rows.length + data.routineBlocks.reduce((count, block) => count + block.rows.length, 0)
           + data.projectBlocks.reduce((count, block) => count + block.tasks.length, 0), 'todo'),
@@ -2291,7 +2318,7 @@ class HoplaFamilyCard extends HTMLElement {
         + (data.rows.length ? data.rows.map(row => this.renderTask(row)).join('')
           : data.routineBlocks.length || data.projectBlocks.length ? '' : `<div class="empty-text">${escape(empty)}</div>`)
         + this.renderHiddenByLabels(data.hiddenByLabels)) : ''}
-      ${this._config.show_goals ? this.renderQuests(data.members) : ''}
+      ${this.shows('quests') ? this.renderQuests(data.members) : ''}
       ${done.length ? this.section('done', this.header('check', 'done', this.t('done'), done.length, 'done'), done.map(item => this.renderDone(item)).join('')) : ''}
       ${this._config.show_history && data.adjustable && data.members.length ? this.section('history', this.header('history', 'hist', this.t('history_title'),
         this.t('history_today', {count: data.ledger.filter(entry => sameDay(new Date(entry.created_at), now)).length}), 'history'), this.renderLedger(data.ledger, data.members)) : ''}
@@ -2347,8 +2374,12 @@ class HoplaFamilyCardEditor extends HTMLElement {
       {name: 'show_approval', selector: {boolean: {}}},
       {name: 'allow_redeem', selector: {boolean: {}}},
       {name: 'show_bonus', selector: {boolean: {}}},
-      {name: 'show_goals', selector: {boolean: {}}},
+      // One switch per element: a card can hold only the garden, for example.
+      ...['streak', 'badges', 'recre', 'tribe', 'garden', 'challenges', 'quests'].map(section => ({name: `show_${section}`, selector: {boolean: {}}})),
     ];
+    const goals = this._config.show_goals !== false;
+    const own = {streak: true, badges: goals, recre: goals, tribe: goals, garden: goals, challenges: goals, quests: goals};
+    for (const [section, value] of Object.entries(own)) if (this._config[`show_${section}`] === undefined) this._config[`show_${section}`] = value;
     this._form.data = {due: 'today', show_points: true, show_todo: true, show_done: true, show_history: false, show_rewards: true, show_approval: false, allow_redeem: false, show_bonus: true, show_goals: true,
       todo_open: true, done_open: false, history_open: false, rewards_open: true,
       ...this._config, members: (this._config.members || []).map(String)};
