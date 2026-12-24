@@ -245,7 +245,7 @@ export default {
     tribe_next_other: 'Encore {count} pour : {reward}',
     garden_title: 'Le jardin du lapin',
     garden_label: '{grown} plantes poussées et {seeds} graines',
-    garden_progress: '{grown} / {total} poussées',
+    garden_progress: '{grown} / {total}',
     garden_tasks_one: '{count} tâche faite',
     garden_tasks_other: '{count} tâches faites',
     garden_games_one: '{count} partie d’Apprendre',

@@ -245,7 +245,7 @@ export default {
     tribe_next_other: '{count} more for: {reward}',
     garden_title: "The rabbit's garden",
     garden_label: '{grown} grown plants and {seeds} seeds',
-    garden_progress: '{grown} / {total} grown',
+    garden_progress: '{grown} / {total}',
     garden_tasks_one: '{count} task done',
     garden_tasks_other: '{count} tasks done',
     garden_games_one: '{count} Learn game',
