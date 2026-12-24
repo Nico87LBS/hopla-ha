@@ -167,6 +167,7 @@ class HoplaTask:
     # Games of Apprendre that tick the task, and the minutes of récré it gives
     # (None: what the person's settings give).
     learn_games: Optional[int] = None
+    learn_theme: Optional[str] = None
     recre_minutes: Optional[int] = None
     # Id of the task's icon in the Hopla catalogue.
     icon: Optional[str] = None
@@ -270,6 +271,7 @@ class HoplaTask:
             flash=data.get("flash") if isinstance(data.get("flash"), dict) else None,
             deadline_minutes=data.get("deadlineMinutes") if isinstance(data.get("deadlineMinutes"), int) else None,
             learn_games=data.get("learnGames") if isinstance(data.get("learnGames"), int) else None,
+            learn_theme=data.get("learnTheme") if isinstance(data.get("learnTheme"), str) and data.get("learnTheme") else None,
             recre_minutes=data.get("recreMinutes") if isinstance(data.get("recreMinutes"), int) else None,
             icon=data.get("icon") or None,
             points_pending=data.get("pointsPending") is True,
