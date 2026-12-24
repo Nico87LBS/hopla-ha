@@ -38,11 +38,16 @@ assert.match(root.querySelector('.tribe-next').textContent, /Encore 80 pour : Ga
 assert.equal(root.querySelectorAll('.tribe-tiers li.reached').length, 1, 'the first tier is won');
 assert.ok(root.querySelector('.tribe-gauge .gauge i').getAttribute('style').includes('60%'), 'the gauge leads to the last tier');
 
-const medals = [...root.querySelectorAll('.badges-row .medal')];
+const medals = [...root.querySelectorAll('.shelf-row .medal')];
 assert.equal(medals.length, 2);
 assert.equal(medals[0].getAttribute('title'), '7 jours de suite', 'a badge of Hopla is named from what it counts');
 assert.equal(medals[1].getAttribute('title'), 'A aidé', 'a badge made by a parent has its own name');
-assert.match(root.querySelector('.badges-row .badge-count').textContent, /2 \/ 15/);
+assert.equal(medals[0].querySelector('.step').textContent, '7', 'the step is written in the medal');
+assert.equal(root.querySelector('.shelf-name'), null);
+medals[0].click();
+await settle();
+assert.equal(root.querySelector('.shelf-name').textContent, '7 jours de suite', 'a touch names the badge');
+assert.match(root.querySelector('.shelf-row .badge-count').textContent, /2 \/ 15/);
 assert.match(root.querySelector('.badge-new').textContent, /1 nouveau/);
 
 root = await make('adults', 'en');

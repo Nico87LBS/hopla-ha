@@ -545,8 +545,8 @@ const icon = {
   sparkle: '<path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor"/>',
   steps: '<path d="M10 6h11M10 12h11M10 18h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 5l1.5-1v5M3.5 14.5a1.5 1.5 0 0 1 3 0c0 1.5-3 2.5-3 4h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/>',
-  carrot: '<path d="M15 3l-1 4 4-1 1 2-4 1 1 3L4 21l4-12 3 1 1-4-3-2z" fill="currentColor"/>',
-  book: '<path d="M4 4h7a2 2 0 0 1 2 2v14a3 3 0 0 0-3-2H4zm16 0h-7v14a3 3 0 0 1 3-2h4z" fill="currentColor"/>',
+  carrot: '<path d="M13 8l3 3c-1.5 5-6 9.5-12 10 .5-6 5-10.5 9-13z" fill="currentColor"/><path d="M14 7c0-2.5 1-4 3-5M15 8c1.5-1.5 3.5-2 6-1.5M13.5 6.5C12 5 11.500 3.5 12 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  book: '<path d="M2.5 5.5c3.200-1.200 6.500-1 9.500 1v13c-3-2-6.300-2.200-9.500-1zM21.500 5.500c-3.200-1.200-6.500-1-9.500 1v13c3-2 6.300-2.200 9.500-1z" fill="currentColor"/>',
   sun: '<circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   heart: '<path d="M12 21S3 14 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14 12 21 12 21z" fill="currentColor"/>',
   gamepad: '<path d="M7 7h10a5 5 0 0 1 4.9 6l-.7 3.6a2.6 2.6 0 0 1-4.6 1.1L14.8 15H9.2l-1.8 2.7a2.6 2.6 0 0 1-4.6-1.1L2.1 13A5 5 0 0 1 7 7z" fill="currentColor"/><path d="M8 9.5v3M6.5 11h3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.5" cy="10.3" r="1.1" fill="#fff"/><circle cx="17.3" cy="12.2" r="1.1" fill="#fff"/>',
@@ -716,6 +716,7 @@ class HoplaFamilyCard extends HTMLElement {
     }
     // The rank details only show things: no parent code needed.
     if (action === 'rank') { this._rankFor = Number(member); this.render(); return; }
+    if (action === 'badge') { const key = button.dataset.badge; this._badgeOpen = this._badgeOpen === key ? null : key; this.render(); return; }
     if (action === 'rank-close') { this._rankFor = null; this.render(); return; }
     if (action === 'pin-cancel') { this._pin = null; this._afterPin = null; this.render(); return; }
     if (action === 'pin-back') { this._pin = this._pin.slice(0, -1); this.render(); return; }
@@ -1147,14 +1148,20 @@ class HoplaFamilyCard extends HTMLElement {
   badgeName(badge) {
     return badge.name || this.t(`badge_${badge.metric}`, {count: badge.threshold});
   }
-  // The latest badges of each member, with how many they have.
+  // The latest badges of each member, under the podium: big medals, apart from
+  // each other, each with its step (3 days, 10 tasks...) in a pill; a touch
+  // names the badge.
   renderBadges(members) {
     const rows = members.filter(m => m.badges && m.badges.obtained > 0);
     if (!rows.length) return '';
-    return `<section>${this.header('trophy', 'badges', this.t('badges'), '')}${rows.map(m => {
+    return `<section class="shelf">${rows.map(m => {
       const badges = m.badges;
-      const medals = badges.recent.map(b => `<span class="medal ${escape(b.color || 'violet')}${b.is_new ? ' is-new' : ''}" title="${escape(this.badgeName(b))}">${svg(icon[b.icon] ? b.icon : 'star', 18)}</span>`).join('');
-      return `<div class="row badges-row">${this.face(m, 32)}<span class="medals">${medals}</span><span class="badge-count">${escape(this.t('badges_count', {done: badges.obtained, total: badges.total}))}</span>${badges.new_count ? `<span class="badge-new">${escape(this.t('badge_new', {count: badges.new_count}))}</span>` : ''}</div>`;
+      const medals = badges.recent.map(b => {
+        const key = `${m.id}:${b.code}`;
+        return `<button class="medal ${escape(b.color || 'violet')}${b.is_new ? ' is-new' : ''}${this._badgeOpen === key ? ' open' : ''}" data-action="badge" data-badge="${escape(key)}" title="${escape(this.badgeName(b))}" aria-label="${escape(this.badgeName(b))}">${svg(icon[b.icon] ? b.icon : 'star', 22)}${b.threshold ? `<i class="step">${b.threshold}</i>` : ''}</button>`;
+      }).join('');
+      const open = badges.recent.find(b => this._badgeOpen === `${m.id}:${b.code}`);
+      return `<div class="shelf-row">${this.face(m, 36)}<span class="medals">${medals}</span><span class="badge-count">${escape(this.t('badges_count', {done: badges.obtained, total: badges.total}))}</span>${badges.new_count ? `<span class="badge-new">${escape(this.t('badge_new', {count: badges.new_count}))}</span>` : ''}</div>${open ? `<div class="shelf-name">${escape(this.badgeName(open))}</div>` : ''}`;
     }).join('')}</section>`;
   }
   renderPeriod(period) {
@@ -1926,8 +1933,13 @@ class HoplaFamilyCard extends HTMLElement {
       .reached .tier-mark { background: #22a05a; border-color: #22a05a; }
       .tier-reward { flex: 1; }
       .tier-target { font-size: 12px; }
-      .medals { display: flex; gap: 6px; flex: 1; }
-      .medal { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; background: #6D4BD8; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+      .shelf { display: grid; gap: 8px; margin: 10px 12px; padding: 10px 12px; border-radius: 16px; background: var(--secondary-background-color, #f5f1ec); }
+      .shelf-row { display: flex; align-items: center; gap: 12px; }
+      .medals { display: flex; gap: 14px; flex: 1; flex-wrap: wrap; }
+      .medal { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: #fff; background: #6D4BD8; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); }
+      .medal .step { position: absolute; right: -6px; bottom: -4px; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: #fff; color: #3b2a66; font-size: 12px; line-height: 16px; font-weight: 800; font-style: normal; text-align: center; box-shadow: 0 0 0 2px rgba(0,0,0,.12); }
+      .medal.open { box-shadow: 0 0 0 3px #6D4BD8, inset 0 -4px 0 rgba(0,0,0,.2); }
+      .shelf-name { margin: -2px 0 2px 48px; font-size: 13px; font-weight: 700; }
       .medal.orange { background: #F08A24; } .medal.green { background: #3A9D5D; } .medal.blue { background: #2F7FD8; } .medal.pink { background: #D8509A; }
       .medal.is-new { outline: 2px solid #22a05a; outline-offset: 2px; }
       .badge-count { font-size: 13px; color: var(--secondary-text-color); }
@@ -2172,6 +2184,7 @@ class HoplaFamilyCard extends HTMLElement {
     </style><ha-card>
       ${this.renderParentButton()}${this.renderPinPad()}${this._config.show_points ? this.renderRankDetails(data.members, data.ladder) : ''}${this.renderSheet(data)}${this.renderChronoSheet(data)}${this.renderResultSheet(data)}
       ${this._config.show_points && data.podium.length ? this.renderPodium(data.podium) : ''}
+      ${this._config.show_goals ? this.renderBadges(data.members) : ''}
       ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${this._config.show_goals ? this.renderTribe(data.tribe, data.household) : ''}
       ${this._config.show_goals ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
       ${this._config.show_todo ? this.section('todo', this.header('todo', 'todo', title,
@@ -2182,7 +2195,7 @@ class HoplaFamilyCard extends HTMLElement {
         + (data.rows.length ? data.rows.map(row => this.renderTask(row)).join('')
           : data.routineBlocks.length || data.projectBlocks.length ? '' : `<div class="empty-text">${escape(empty)}</div>`)
         + this.renderHiddenByLabels(data.hiddenByLabels)) : ''}
-      ${this._config.show_goals ? this.renderQuests(data.members) + this.renderBadges(data.members) : ''}
+      ${this._config.show_goals ? this.renderQuests(data.members) : ''}
       ${done.length ? this.section('done', this.header('check', 'done', this.t('done'), done.length, 'done'), done.map(item => this.renderDone(item)).join('')) : ''}
       ${this._config.show_history && data.adjustable && data.members.length ? this.section('history', this.header('history', 'hist', this.t('history_title'),
         this.t('history_today', {count: data.ledger.filter(entry => sameDay(new Date(entry.created_at), now)).length}), 'history'), this.renderLedger(data.ledger, data.members)) : ''}
