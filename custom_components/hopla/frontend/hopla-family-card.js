@@ -279,6 +279,20 @@ export function routineStepRows(block) {
     folded: !row.faces.some(face => face.doneBy) && row.faces.every(face => ['done', 'taken'].includes(face.state))}));
 }
 
+// The rabbit of a child on their routine (the web's trail): their steps, in
+// order, each 'done', 'missed' or 'todo'. The rabbit stands after the steps done
+// one after another; a step left aside makes it wait there, with no mistake. It
+// reaches the door when all are done.
+export function routineScene(progress) {
+  const steps = (progress?.steps || []).filter(step => step.status !== 'not_applicable')
+    .sort((a, b) => a.position - b.position)
+    .map(step => ({name: step.name, state: ['completed', 'skipped'].includes(step.status) ? 'done' : step.missed ? 'missed' : 'todo'}));
+  const at = steps.findIndex(step => step.state !== 'done');
+  return {steps, at: at === -1 ? steps.length : at, arrived: steps.length > 0 && at === -1, waitingFor: at === -1 ? '' : steps[at].name};
+}
+
+const RABBIT = '<svg class="rb-rabbit" width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><ellipse cx="8" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><ellipse cx="18" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><circle cx="13" cy="18" r="8" fill="#fff" stroke="#2b2118"/><circle cx="10" cy="17" r="1.3" fill="#2b2118"/><circle cx="16" cy="17" r="1.3" fill="#2b2118"/><ellipse cx="13" cy="21" rx="1.6" ry="1.1" fill="#e07a2e"/></svg>';
+
 // The projects under way that have a task for the children shown, each with
 // its tasks to do now: not done and no longer waiting for another.
 export function projectBlocks(projects, members) {
@@ -530,6 +544,7 @@ const icon = {
   star: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z" fill="currentColor"/>',
   crown: '<path d="M3 19h18l1.5-11-5.5 4.5L12 5l-5 7.5L1.5 8z" fill="#f5b400" stroke="#d99a00" stroke-width="1.2" stroke-linejoin="round"/>',
   todo: '<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M4 21h16M14 12h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   check: '<path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
   gift: '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-1-3-5-4-5-1.5S10 7 12 7zm0 0c1-3 5-4 5-1.5S14 7 12 7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/>',
@@ -1415,9 +1430,17 @@ class HoplaFamilyCard extends HTMLElement {
       };
       const foldedLine = folded.length ? `<div class="rb-folded"><span class="rb-check">${svg('check', 14)}</span><b>${escape(this.t('routine_folded', {count: folded.length}))}</b>
         <span class="rb-next">${escape(folded.map(row => row.name).join(' · '))}</span></div>` : '';
+      const trails = block.children.map(({member, progress}) => {
+        const scene = routineScene(progress);
+        if (scene.steps.length < 2) return '';
+        const cells = [...scene.steps.map((step, i) => `<span class="rt-cell"><span class="rt-rabbit">${i === scene.at ? RABBIT : ''}</span><span class="rt-block ${step.state}">${step.state === 'done' ? svg('check', 14) : i + 1}</span></span>`),
+          `<span class="rt-cell"><span class="rt-rabbit">${scene.arrived ? RABBIT : ''}</span><span class="rt-block door${scene.arrived ? ' done' : ''}">${svg('door', 16)}</span></span>`];
+        const text = this.t(scene.arrived ? 'routine_trail_arrived' : 'routine_trail_at', {name: member.name, step: scene.waitingFor});
+        return `<div class="rb-trail" role="img" aria-label="${escape(text)}"><div class="rt-row">${cells.join('')}</div><div class="rb-next">${escape(text)}</div></div>`;
+      }).join('');
       return `<div class="rb-overall"><div class="rb-bar"><i style="width:${faces.length ? Math.round(done * 100 / faces.length) : 0}%"></i></div>
         <span class="rb-count${missedCount ? ' over' : ''}">${escape([this.t('routine_progress', {done, total: faces.length}),
-          missedCount && this.t('routine_missed_count', {count: missedCount})].filter(Boolean).join(' · '))}</span></div>${foldedLine}${shown.map(line).join('')}`;
+          missedCount && this.t('routine_missed_count', {count: missedCount})].filter(Boolean).join(' · '))}</span></div>${trails}${foldedLine}${shown.map(line).join('')}`;
     };
     const child = ({member, progress, next}) => {
       if (comingNow) {
@@ -1907,6 +1930,13 @@ class HoplaFamilyCard extends HTMLElement {
       .rb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
       .rb-count { font-size: 13px; font-weight: 700; color: var(--secondary-text-color); }
       .rb-finished { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 800; color: var(--hp-green-text); }
+      .rb-trail { display: grid; gap: 2px; }
+      .rt-row { display: flex; gap: 4px; align-items: flex-end; }
+      .rt-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+      .rt-rabbit { height: 28px; display: flex; align-items: flex-end; }
+      .rt-block { width: 100%; height: 24px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: rgba(127,127,127,.18); }
+      .rt-block.done { background: var(--hp-green); color: #fff; }
+      .rt-block.missed { background: var(--hp-red); color: #fff; }
       .rb-bar { height: 8px; border-radius: 8px; background: rgba(127,127,127,.15); overflow: hidden; }
       .rb-bar i { display: block; height: 100%; border-radius: 8px; background: var(--hp-green); }
       .rb-next { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

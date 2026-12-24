@@ -14,7 +14,7 @@ const window = new Window();
 Object.assign(globalThis, {window, document: window.document, HTMLElement: window.HTMLElement,
   customElements: window.customElements, CustomEvent: window.CustomEvent, localStorage: window.localStorage});
 customElements.define('home-assistant', class extends HTMLElement {});
-const {routineStepRows} = await import('../custom_components/hopla/frontend/hopla-family-card.js');
+const {routineScene, routineStepRows} = await import('../custom_components/hopla/frontend/hopla-family-card.js');
 
 const soon = minutes => new Date(Date.now() + minutes * 60000).toISOString();
 const task = (id, name, users, extra = {}) => ({state: name, attributes: {task_id: id, is_active: true, assignee_ids: users,
@@ -53,7 +53,20 @@ assert.equal(lines[0].querySelectorAll('.slot.taken').length, 1, 'tête grisée 
 assert.equal(lines[0].querySelectorAll('.badge.done').length, 1, 'coche pour Elena');
 assert.deepEqual([...lines[1].querySelectorAll('button.slot.tap')].map(el => [el.dataset.task, el.dataset.member]),
   [['14', '2'], ['24', '3']], 'chaque tête coche sa propre étape');
+assert.equal(block.querySelectorAll('.rb-trail').length, 2, 'un lapin par enfant');
+assert.match(block.querySelector('.rb-trail').getAttribute('aria-label'), /Le lapin de Elena attend : Dents/);
+assert.equal(block.querySelector('.rb-trail').querySelectorAll('.rt-block.done').length, 3);
+assert.equal(block.querySelector('.rb-trail').querySelectorAll('.rb-rabbit').length, 1);
 card.remove();
+
+// Le lapin attend à l'étape sautée et arrive à la porte quand tout est fait.
+const st = (position, status, extra = {}) => ({position, name: `E${position}`, status, ...extra});
+const skipped = routineScene({steps: [st(0, 'completed'), st(1, 'pending'), st(2, 'completed')]});
+assert.equal(skipped.at, 1);
+assert.equal(skipped.waitingFor, 'E1');
+const arrived = routineScene({steps: [st(0, 'completed'), st(1, 'skipped'), st(2, 'not_applicable')]});
+assert.equal(arrived.arrived, true);
+assert.equal(arrived.steps.length, 2);
 
 // Sans le détail des étapes (Hopla plus ancien), on garde la lecture enfant par enfant.
 assert.equal(routineStepRows({children: [{member: {id: 2}, progress: {}}]}), null);
