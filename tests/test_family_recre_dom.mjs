@@ -51,7 +51,7 @@ assert.match(root.querySelector('.recre-pin').getAttribute('title'), /Playtime: 
   assert.ok(section, 'la carte du jardin');
   assert.equal(section.querySelectorAll('.garden-bed svg').length, 3);
   assert.match(section.querySelector('.garden-bed').getAttribute('aria-label'), /1 plantes poussées et 2 graines/);
-  assert.match(section.querySelector('.garden-count').textContent, /1 \/ 3 poussées/);
+  assert.match(section.querySelector('.garden-count').textContent, /^1 \/ 3$/);
   assert.match(section.querySelector('.garden-chips').textContent, /3 tâches faites.*1 partie d’Apprendre/);
   assert.ok(section.querySelector('.garden-rabbit'), 'le lapin garde le jardin');
 }

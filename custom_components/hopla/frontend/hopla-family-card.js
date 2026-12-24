@@ -1193,9 +1193,9 @@ class HoplaFamilyCard extends HTMLElement {
     const seeds = garden.plants.length - garden.grown;
     const label = this.t('garden_label', {grown: garden.grown, seeds});
     return `<section class="garden" title="${escape(this.t('garden_help'))}">
-      <div class="garden-head"><h2>${svg('sprout', 20)}<span>${escape(this.t('garden_title'))}</span></h2><span class="garden-count">${escape(this.t('garden_progress', {grown: garden.grown, total: garden.plants.length}))}</span></div>
+      <div class="garden-head"><h2>${svg('sprout', 20)}<span>${escape(this.t('garden_title'))}</span></h2><span class="garden-side">${GARDEN_RABBIT}<span class="garden-count">${escape(this.t('garden_progress', {grown: garden.grown, total: garden.plants.length}))}</span></span></div>
       <div class="garden-bed" role="img" aria-label="${escape(label)}">${garden.plants.map(gardenPlant).join('')}</div>
-      <div class="garden-foot"><div class="garden-chips"><span>${escape(this.t('garden_tasks', {count: garden.tasks}))}</span><span>${escape(this.t('garden_games', {count: garden.games}))}</span></div>${GARDEN_RABBIT}</div></section>`;
+      <div class="garden-foot"><div class="garden-chips"><span>${escape(this.t('garden_tasks', {count: garden.tasks}))}</span><span>${escape(this.t('garden_games', {count: garden.games}))}</span></div></div></section>`;
   }
   renderTribe(tribe, household) {
     if (!tribe) return '';
@@ -2028,16 +2028,18 @@ class HoplaFamilyCard extends HTMLElement {
       .period { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px;
         background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 15px; }
       .period-end { margin-left: auto; font-size: 13px; white-space: nowrap; }
-      .garden { margin: 0 0 18px; padding: 12px 14px 10px; border-radius: 16px; background: linear-gradient(#dff2fb 0, #dff2fb 34px, #b9e0a6 34px, #8fcf7a 100%); }
-      .garden-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
-      .garden-head h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 17px; color: #25502f; }
+      .garden { margin: 0 0 18px; padding: 10px 12px 10px; border-radius: 16px; background: linear-gradient(#dff2fb 0, #dff2fb 34px, #b9e0a6 34px, #8fcf7a 100%); }
+      .garden-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+      .garden-head h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; color: #25502f; white-space: nowrap; min-width: 0; }
+      .garden-head h2 svg { flex: none; }
+      .garden-side { display: flex; align-items: flex-end; gap: 6px; }
       .garden-count { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 800; color: #25502f; white-space: nowrap; }
-      .garden-bed { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 56px)); justify-content: center; gap: 4px 2px; }
+      .garden-bed { display: grid; grid-template-columns: repeat(12, minmax(0, 44px)); justify-content: center; gap: 0; }
       .garden-bed svg { width: 100%; height: auto; display: block; }
-      .garden-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 6px; }
+      .garden-foot { margin-top: 4px; }
       .garden-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-      .garden-chips span { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 700; color: #25502f; }
-      .garden-rabbit { width: 64px; height: 64px; flex: none; margin-bottom: -4px; }
+      .garden-chips span { padding: 1px 9px; border-radius: 99px; background: rgba(255,255,255,.9); font-size: 12px; font-weight: 700; color: #25502f; }
+      .garden-rabbit { width: 34px; height: 34px; flex: none; margin: -8px 0 -2px; }
       .recre-pin { position: absolute; left: -36px; top: -2px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 999px; background: #e9f1ff; color: #1d5db0; font-size: 11px; font-weight: 800; line-height: 1.2; border: 2px solid var(--card-background-color, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); white-space: nowrap; }
       .podium-medals { display: flex; justify-content: center; gap: 4%; margin: 10px 0 0; width: 100%; max-width: 150px; }
       .podium-medals .medal { flex: none; width: clamp(26px, 28%, 38px); height: auto; aspect-ratio: 1; }
