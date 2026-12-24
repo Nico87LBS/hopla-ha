@@ -183,6 +183,7 @@ class HoplaPointsSensor(HoplaMemberEntity, SensorEntity):
             "next_star_points": rank.get("star_at"),
             "quests": (today or {}).get("quests", {}).get(user_id, []),
             "badges": (today or {}).get("badges", {}).get(user_id),
+            "recre": (today or {}).get("recre", {}).get(user_id),
         }
 
 

@@ -87,6 +87,7 @@ dépenser.
 | `rank_points`, `next_rank`, `next_rank_image`, `next_rank_points` | Points du rang actuel, et rang suivant avec les points qu'il demande (vide au dernier rang) |
 | `rank_stars` | Étoiles de prestige ⭐ : une de plus à chaque tour complet des rangs |
 | `badges` | Les badges de la personne : `obtained`, `total`, `new_count` (pas encore vus dans Hopla), `codes` (tous ses badges) et `recent` (les trois derniers : `code`, `icon`, `color`, `metric` et `threshold` pour un badge de Hopla ou `name` pour un badge de parent, `awarded_at`, `is_new`) |
+| `recre` | Le temps de récré de la personne : `bank` (temps de jeu libre qui lui reste, en secondes, venu des récompenses et des tâches faites), `on` (la récré d'Apprendre est active), `task_minutes` (minutes donnés par une tâche faite) et `task_cap` (le plus de minutes par jour que donnent les tâches). La carte famille montre « Récré : 12 min » sous les badges quand il reste du temps |
 | `rank_round_points`, `next_star_points` | Points gagnés dans le tour en cours, et points du tour qui donnent l'étoile suivante |
 | `streak`, `best_streak`, `streak_done_today`, `streak_jokers` | Série : jours d'affilée avec au moins une tâche faite, record, si aujourd'hui compte déjà, et jokers gardés (un jour manqué en consomme un au lieu de casser la série) |
 | `routine_streaks` | Série par routine : liste de `{routine_id, name, current, best, done_today, jokers}`, la plus longue d'abord (les jours où la routine ne passe pas ne comptent pas) ; la carte l'affiche dans le détail du rang |
@@ -108,6 +109,8 @@ L'état est le nom de la tâche.
 | `frequency_type`, `frequency`, `interval_type` | Récurrence ; `interval_type` vaut `hours`, `days`, `weeks`, `months` ou `years` |
 | `assigned_to`, `assigned_to_user_id`, `assignee_ids` | À qui elle revient, et qui peut la faire |
 | `copy_group` | Groupe des copies de la tâche (une par enfant pour « Chacun la sienne »), vide pour une tâche seule. Les cartes regroupent les copies d'un même groupe, plus celles qui portent le même nom. Exemple : `copy_group: 3f2a9c1e-77b0-4d0e-9a55-0c1d2e3f4a5b` |
+| `learn_games` | Nombre de parties d'Apprendre qui cochent la tâche (« Tâche Apprendre » dans l'éditeur de Hopla), vide pour une tâche ordinaire. La tâche se coche depuis Hopla, avec le bouton « Jouer » de sa fiche. Exemple : `learn_games: 3` |
+| `recre_minutes` | Minutes de récré que donne la tâche faite, vide quand elle suit le réglage de la personne (1 minute par défaut). Exemple : `recre_minutes: 5` |
 | `today_state` | Décision du serveur pour cette copie aujourd'hui, la même que dans Hopla : `visible`, `in_routine` (étape à faire maintenant, cochée dans le bloc de sa routine), `held` (étape qui attend son tour dans une routine : les cartes la cachent) ou `away` (elle attend le retour de ses personnes). Vide avec un Hopla plus ancien que 1.247. Exemple : `today_state: held` |
 | `today_reason` | Raison de la décision, pour comprendre pourquoi une tâche ne se montre pas : `routine_turn`, `away`, `not_enough`, `slot_over`, `other_slot`, `routine_skipped`, `later`, `routine_closed`, `step_now`. Exemple : `today_reason: routine_turn` |
 | `status`, `pending_approval` | État, et `true` si elle attend la validation d'un parent |

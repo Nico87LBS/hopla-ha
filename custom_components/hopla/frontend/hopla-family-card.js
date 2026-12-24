@@ -400,7 +400,8 @@ export function boardData(hass, config, now = new Date()) {
           stars: Number(a.rank_stars) || 0, points: Number(a.rank_round_points ?? a.total_points) || 0,
           starAt: Number(a.next_star_points) || 0} : null,
         earned: Number(a.total_points) || 0, quests: Array.isArray(a.quests) ? a.quests : [],
-        badges: a.badges && typeof a.badges === 'object' ? a.badges : null});
+        badges: a.badges && typeof a.badges === 'object' ? a.badges : null,
+        recre: a.recre && typeof a.recre === 'object' ? a.recre : null});
     } else if (a.task_id !== undefined && a.is_active !== false) {
       // The state is the bare task name; friendly_name may carry the device name.
       tasks.push({id: a.task_id, entity: id, name: state.state || a.friendly_name, points: a.points,
@@ -1175,6 +1176,17 @@ class HoplaFamilyCard extends HTMLElement {
       const open = badges.recent.find(b => this._badgeOpen === `${m.id}:${b.code}`);
       return `<div class="shelf-row">${this.face(m, 36)}<span class="medals">${medals}</span><span class="badge-count">${escape(this.t('badges_count', {done: badges.obtained, total: badges.total}))}</span>${badges.new_count ? `<span class="badge-new">${escape(this.t('badge_new', {count: badges.new_count}))}</span>` : ''}</div>${open ? `<div class="shelf-name">${escape(this.badgeName(open))}</div>` : ''}`;
     }).join('')}</section>`;
+  }
+  // The free play time left of each member (a reward, tasks done), under the
+  // badges: the same line as the home of Apprendre on the web.
+  renderRecre(members) {
+    const rows = members.filter(m => m.recre && m.recre.bank > 0);
+    if (!rows.length) return '';
+    return `<section class="shelf">${rows.map(m => `<div class="shelf-row">${this.face(m, 36)}<span class="badge-count">${escape(this.t('recre_bank', {time: this.recreTime(m.recre.bank)}))}</span></div>`).join('')}</section>`;
+  }
+  recreTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    return minutes < 1 ? this.t('recre_under_minute') : this.t('recre_minutes', {count: minutes});
   }
   renderPeriod(period) {
     if (!period) return '';
@@ -2207,6 +2219,7 @@ class HoplaFamilyCard extends HTMLElement {
       ${this.renderParentButton()}${this.renderPinPad()}${this._config.show_points ? this.renderRankDetails(data.members, data.ladder) : ''}${this.renderSheet(data)}${this.renderChronoSheet(data)}${this.renderResultSheet(data)}
       ${this._config.show_points && data.podium.length ? this.renderPodium(data.podium) : ''}
       ${this._config.show_goals ? this.renderBadges(data.members) : ''}
+      ${this._config.show_goals ? this.renderRecre(data.members) : ''}
       ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${this._config.show_goals ? this.renderTribe(data.tribe, data.household) : ''}
       ${this._config.show_goals ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
       ${this._config.show_todo ? this.section('todo', this.header('todo', 'todo', title,
