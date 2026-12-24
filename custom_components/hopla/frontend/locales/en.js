@@ -184,7 +184,7 @@ export default {
     routine_folded_one: '{count} step done by everyone',
     routine_folded_other: '{count} steps done by everyone',
     routine_trail_arrived: '{name} reached the door: all done!',
-    routine_trail_at: '{name}'s rabbit is waiting: {step}',
+    routine_trail_at: "{name}'s rabbit is waiting: {step}",
     routine_progress: '{done}/{total}',
     routine_label_coming: 'Routine “{name}” coming up',
     routine_starts_at: 'starts at {time}',
