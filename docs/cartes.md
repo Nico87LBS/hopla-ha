@@ -425,3 +425,5 @@ Les mêmes informations sont dans les attributs du capteur des jeux
 (`tribe`, `household`) et de chaque capteur de points (`badges`), et deux
 événements permettent de réagir : [`hopla_badge_earned` et
 `hopla_tribe_tier_reached`](evenements.md#événements-pour-les-automatisations).
+
+Les badges se montrent sous le podium (avec `show_goals`) : une médaille par badge récent, assez grande et espacée, avec son palier (3 jours, 10 tâches, 20 chapitres) dans une pastille. Toucher une médaille affiche le nom du badge.
