@@ -323,6 +323,7 @@ class HoplaGamesSensor(_FamilySensor):
             "routines": today.get("routines", []),
             "projects": today.get("projects", []),
             "tribe": today.get("tribe"),
+            "garden": today.get("garden"),
             "household": today.get("household", "family"),
             "config_entry_id": self._config_entry.entry_id,
         }
