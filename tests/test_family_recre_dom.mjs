@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+// The family card shows the free play time left of each member (a reward,
+// tasks done), and nothing for a member who has none.
+const {Window} = await import(process.env.DOM_TEST_MODULE || 'happy-dom');
+const window = new Window();
+Object.assign(globalThis, {window, document: window.document, HTMLElement: window.HTMLElement,
+  customElements: window.customElements, CustomEvent: window.CustomEvent, localStorage: window.localStorage});
+customElements.define('home-assistant', class extends HTMLElement {});
+await import('../custom_components/hopla/frontend/hopla-family-card.js');
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+const cards = [];
+const make = async (elena, anna, language = 'fr') => {
+  const states = {
+    'sensor.hopla_points_elena': {state: '4', attributes: {hopla_member_id: 2, display_name: 'Elena', role: 'member', total_points: 4, recre: elena}},
+    'sensor.hopla_points_anna': {state: '2', attributes: {hopla_member_id: 3, display_name: 'Anna', role: 'member', total_points: 2, recre: anna}},
+    'sensor.hopla_games_today': {state: 'x', attributes: {hopla_games: true, household: 'family', family_currency: 'hops', ranks: []}},
+  };
+  const card = document.createElement('hopla-family-card');
+  card.setConfig({show_goals: true});
+  card.hass = {user: {id: 'tablet'}, locale: {language}, states, callService: async () => ({})};
+  document.body.append(card);
+  cards.push(card);
+  await settle();
+  return card.shadowRoot;
+};
+
+let root = await make({bank: 750, on: true, task_minutes: 1, task_cap: 15}, {bank: 0, on: true, task_minutes: 1, task_cap: 15});
+const rows = [...root.querySelectorAll('.shelf-row .badge-count')];
+assert.equal(rows.length, 1, 'only the member with time left is shown');
+assert.match(rows[0].textContent, /Récré : 12 min/);
+
+root = await make({bank: 30, on: true}, {bank: 0}, 'en');
+assert.match(root.querySelector('.shelf-row .badge-count').textContent, /Playtime: under a minute/);
+
+for (const card of cards) card.remove();

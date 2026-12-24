@@ -434,3 +434,15 @@ class RoutineStreaksTests(unittest.TestCase):
         self.assertEqual([s["name"] for s in streaks], ["Soir", "Matin"])
         self.assertTrue(streaks[1]["done_today"])
         self.assertEqual(streaks[0]["jokers"], 0)
+
+
+class RecreTests(unittest.TestCase):
+    def test_the_free_play_time_of_each_member_is_shown_for_the_cards(self):
+        data = {**progress(), "members": [{**progress()["members"][0],
+                "recre": {"bank": 750, "on": True, "taskMinutes": 1, "taskCap": 15}}]}
+        today = games.games_today(data)
+        self.assertEqual(today["recre"][2], {"bank": 750, "on": True, "task_minutes": 1, "task_cap": 15})
+
+    def test_a_member_without_recre_has_none_left(self):
+        today = games.games_today(progress())
+        self.assertEqual(today["recre"][2]["bank"], 0)

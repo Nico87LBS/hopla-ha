@@ -259,6 +259,19 @@ def _project(project: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _recre(summary: dict[str, Any] | None) -> dict[str, Any]:
+    """The récré of a member: the free play time left, in seconds, whether the
+    récré of Apprendre is on, and what the tasks done give (minutes each, and
+    the most minutes a day)."""
+    summary = summary or {}
+    return {
+        "bank": summary.get("bank", 0),
+        "on": summary.get("on", True) is True,
+        "task_minutes": summary.get("taskMinutes", 0),
+        "task_cap": summary.get("taskCap", 0),
+    }
+
+
 def _badges(summary: dict[str, Any] | None) -> dict[str, Any]:
     """The badges of a member: how many, how many are new, and the latest.
 
@@ -365,6 +378,7 @@ def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
         } for rank in sorted(data.get("ranks") or [], key=lambda rank: rank.get("minPoints", 0))],
         "quests": {item["userId"]: [_quest(q) for q in item.get("quests") or []] for item in data.get("members") or []},
         "badges": {item["userId"]: _badges(item.get("badges")) for item in data.get("members") or []},
+        "recre": {item["userId"]: _recre(item.get("recre")) for item in data.get("members") or []},
         # The goal everyone fills together, and whether the home has children.
         "tribe": _tribe(data.get("tribe")),
         "household": data.get("household") or "family",
