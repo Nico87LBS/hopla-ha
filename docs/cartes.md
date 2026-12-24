@@ -240,7 +240,16 @@ Aucune option n'est obligatoire : `type: custom:hopla-family-card` suffit. Un
 | `show_approval` | oui/non | `false` | Boutons Valider et Refuser (et la grille des créneaux) pour les parents |
 | `allow_redeem` | oui/non | `false` | Échanger une récompense depuis la carte (deux touches) |
 | `show_bonus` | oui/non | `true` | Les boutons Bonus et Pénalité, pour les parents |
-| `show_goals` | oui/non | `true` | Les quêtes, les défis, l'objectif de la tribu (la jauge commune) et les badges |
+| `show_goals` | oui/non | `true` | Ancien réglage global : sert de valeur par défaut aux cases `show_quests`, `show_challenges`, `show_tribe`, `show_garden`, `show_badges` et `show_recre` quand elles ne sont pas écrites |
+| `show_streak` | oui/non | `true` | La série (flamme) et les jokers à côté du prénom |
+| `show_badges` | oui/non | `show_goals` | Les médailles sous le rang, dans le podium |
+| `show_recre` | oui/non | `show_goals` | Les minutes de Récré (pastille sur la photo) et les défis croisés à relever |
+| `show_tribe` | oui/non | `show_goals` | L'objectif commun de la tribu |
+| `show_garden` | oui/non | `show_goals` | Le jardin du lapin |
+| `show_challenges` | oui/non | `show_goals` | Les défis |
+| `show_quests` | oui/non | `show_goals` | Les quêtes de la semaine |
+
+Chaque élément a sa case : décoche tout sauf `show_garden` (et `show_points`, `show_todo`, `show_done`, `show_rewards`, `show_bonus`) pour une carte qui ne montre que le jardin, ou garde seulement `show_points` et `show_badges` pour une carte classement. Plusieurs cartes peuvent coexister sur un même tableau de bord.
 
 Une valeur inconnue pour `due` ou une liste qui n'est pas une liste (`members`,
 `labels`) affiche une erreur claire à la place de la carte.
@@ -431,4 +440,4 @@ Les mêmes informations sont dans les attributs du capteur des jeux
 événements permettent de réagir : [`hopla_badge_earned` et
 `hopla_tribe_tier_reached`](evenements.md#événements-pour-les-automatisations).
 
-Les badges se montrent sous le podium (avec `show_goals`) : une médaille par badge récent, assez grande et espacée, avec son palier (3 jours, 10 tâches, 20 chapitres) dans une pastille. Toucher une médaille affiche le nom du badge.
+Les badges se montrent sous le rang de chaque personne, dans le podium : la meilleure médaille de chaque série (une flamme pour la régularité, une carotte pour les tâches, un livre pour Apprendre), avec son palier dans une pastille (3 jours, 10 tâches, 20 chapitres). Toucher une médaille affiche son nom. Les minutes de Récré se montrent en pastille « manette » sur la photo. Le jardin du lapin est un petit potager sous le ciel, avec le lapin qui le garde.
