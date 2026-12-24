@@ -183,6 +183,8 @@ export default {
     routine_later: 'ensuite',
     routine_folded_one: '{count} étape faite par tous',
     routine_folded_other: '{count} étapes faites par tous',
+    routine_trail_arrived: '{name} est arrivé à la porte : tout est fait !',
+    routine_trail_at: 'Le lapin de {name} attend : {step}',
     routine_progress: '{done}/{total}',
     routine_label_coming: 'Routine « {name} » à venir',
     routine_starts_at: 'commence à {time}',
