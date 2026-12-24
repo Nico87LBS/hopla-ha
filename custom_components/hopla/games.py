@@ -393,6 +393,10 @@ def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
         "quests": {item["userId"]: [_quest(q) for q in item.get("quests") or []] for item in data.get("members") or []},
         "badges": {item["userId"]: _badges(item.get("badges")) for item in data.get("members") or []},
         "recre": {item["userId"]: _recre(item.get("recre")) for item in data.get("members") or []},
+        # The crossed challenges (a hangman word one prepares for another):
+        # those each member has to take, and the words waiting for a parent.
+        "word_challenges": {item["userId"]: int(item.get("wordChallenges") or 0) for item in data.get("members") or []},
+        "pending_word_challenges": int(data.get("pendingWordChallenges") or 0),
         # The goal everyone fills together, and whether the home has children.
         "tribe": _tribe(data.get("tribe")),
         "garden": _garden(data.get("garden")),

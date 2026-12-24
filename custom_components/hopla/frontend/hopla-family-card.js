@@ -404,6 +404,7 @@ export function boardData(hass, config, now = new Date()) {
   let surprise = null;
   let tribe = null;
   let garden = null;
+  let pendingWordChallenges = 0;
   let household = 'family';
   let period = null;
   let challenges = [];
@@ -427,7 +428,8 @@ export function boardData(hass, config, now = new Date()) {
           starAt: Number(a.next_star_points) || 0} : null,
         earned: Number(a.total_points) || 0, quests: Array.isArray(a.quests) ? a.quests : [],
         badges: a.badges && typeof a.badges === 'object' ? a.badges : null,
-        recre: a.recre && typeof a.recre === 'object' ? a.recre : null});
+        recre: a.recre && typeof a.recre === 'object' ? a.recre : null,
+        wordChallenges: Number(a.word_challenges) || 0});
     } else if (a.task_id !== undefined && a.is_active !== false) {
       // The state is the bare task name; friendly_name may carry the device name.
       tasks.push({id: a.task_id, entity: id, name: state.state || a.friendly_name, points: a.points,
@@ -444,6 +446,7 @@ export function boardData(hass, config, now = new Date()) {
       challenges = Array.isArray(a.challenges) ? a.challenges : [];
       rated = Array.isArray(a.rated_challenges) ? a.rated_challenges : [];
       parentsOnPodium = a.parents_on_podium === true;
+      pendingWordChallenges = Number(a.pending_word_challenges) || 0;
       garden = a.garden && Array.isArray(a.garden.plants) && a.garden.plants.length ? a.garden : null;
       tribe = a.tribe && Array.isArray(a.tribe.tiers) && a.tribe.tiers.length ? a.tribe : null;
       household = a.household === 'adults' ? 'adults' : 'family';
@@ -544,7 +547,7 @@ export function boardData(hass, config, now = new Date()) {
     .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
   return {members: shown, podium: onPodium, tasks: visible, hiddenByLabels: hiddenByLabels.map(task => task.name), rows: withMode(taskRows(listed, done, shown)), routineBlocks, projectBlocks: projectList.map(block => ({...block, tasks: visible.filter(task => inProject(task)
     && block.open.some(open => open.chore_id === task.id))})), done, doneRows: withMode(doneRows(done)), rewards: rewards || [], requests,
-    presets, presetsEntry, surprise, period, ladder, adjustable, tribe, garden, household,
+    presets, presetsEntry, surprise, period, ladder, adjustable, tribe, garden, pendingWordChallenges, household,
     // The newest points changes of the members shown, newest first.
     ledger: ledger.filter(entry => shown.some(m => m.id === entry.user_id)),
     // Running challenges, and finished ones until their end date, for the members shown.
@@ -1218,10 +1221,12 @@ class HoplaFamilyCard extends HTMLElement {
   }
   // The free play time left of each member (a reward, tasks done), under the
   // badges: the same line as the home of Apprendre on the web.
-  renderRecre(members) {
-    const rows = members.filter(m => m.recre && m.recre.bank > 0);
-    if (!rows.length) return '';
-    return `<section class="shelf">${rows.map(m => `<div class="shelf-row">${this.face(m, 36)}<span class="badge-count">${escape(this.t('recre_bank', {time: this.recreTime(m.recre.bank)}))}</span></div>`).join('')}</section>`;
+  renderRecre(members, pendingWords = 0) {
+    const rows = members.filter(m => (m.recre && m.recre.bank > 0) || m.wordChallenges > 0);
+    const toCheck = this._access.parent && pendingWords > 0
+      ? `<div class="shelf-row"><span class="badge-count">${escape(this.t('word_challenges_to_check', {count: pendingWords}))}</span></div>` : '';
+    if (!rows.length && !toCheck) return '';
+    return `<section class="shelf">${rows.map(m => `<div class="shelf-row">${this.face(m, 36)}${m.recre && m.recre.bank > 0 ? `<span class="badge-count">${escape(this.t('recre_bank', {time: this.recreTime(m.recre.bank)}))}</span>` : ''}${m.wordChallenges > 0 ? `<span class="badge-count">${escape(this.t('word_challenges_to_take', {count: m.wordChallenges}))}</span>` : ''}</div>`).join('')}${toCheck}</section>`;
   }
   recreTime(seconds) {
     const minutes = Math.floor(seconds / 60);
@@ -2275,7 +2280,7 @@ class HoplaFamilyCard extends HTMLElement {
       ${this.renderParentButton()}${this.renderPinPad()}${this._config.show_points ? this.renderRankDetails(data.members, data.ladder) : ''}${this.renderSheet(data)}${this.renderChronoSheet(data)}${this.renderResultSheet(data)}
       ${this._config.show_points && data.podium.length ? this.renderPodium(data.podium) : ''}
       ${this._config.show_goals ? this.renderBadges(data.members) : ''}
-      ${this._config.show_goals ? this.renderRecre(data.members) : ''}
+      ${this._config.show_goals ? this.renderRecre(data.members, data.pendingWordChallenges) : ''}
       ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${this._config.show_goals ? this.renderTribe(data.tribe, data.household) + this.renderGarden(data.garden) : ''}
       ${this._config.show_goals ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
       ${this._config.show_todo ? this.section('todo', this.header('todo', 'todo', title,

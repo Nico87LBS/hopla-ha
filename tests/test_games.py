@@ -459,3 +459,17 @@ class GardenTests(unittest.TestCase):
     def test_an_older_hopla_has_an_empty_garden(self):
         garden = games.games_today(progress())["garden"]
         self.assertEqual((garden["plants"], garden["tasks"]), ([], 0))
+
+
+class WordChallengeTests(unittest.TestCase):
+    def test_the_challenges_to_take_and_to_check_are_read(self):
+        data = {**progress(), "pendingWordChallenges": 2,
+                "members": [{**progress()["members"][0], "wordChallenges": 1}]}
+        today = games.games_today(data)
+        self.assertEqual(today["word_challenges"][2], 1)
+        self.assertEqual(today["pending_word_challenges"], 2)
+
+    def test_an_older_hopla_has_no_challenge(self):
+        today = games.games_today(progress())
+        self.assertEqual(today["word_challenges"][2], 0)
+        self.assertEqual(today["pending_word_challenges"], 0)
