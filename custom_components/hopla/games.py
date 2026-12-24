@@ -272,6 +272,20 @@ def _recre(summary: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def _garden(garden: dict[str, Any] | None) -> dict[str, Any]:
+    """The rabbit's garden of the week, shared by the family: a plant per task
+    done, grown by the games of Apprendre played (Hopla 1.279.0 or later)."""
+    garden = garden or {}
+    return {
+        "plants": [{"kind": plant.get("kind"), "grown": plant.get("grown") is True}
+                   for plant in garden.get("plants") or []],
+        "tasks": garden.get("tasks", 0),
+        "games": garden.get("games", 0),
+        "grown": garden.get("grown", 0),
+        "kinds": garden.get("kinds") or [],
+    }
+
+
 def _badges(summary: dict[str, Any] | None) -> dict[str, Any]:
     """The badges of a member: how many, how many are new, and the latest.
 
@@ -381,6 +395,7 @@ def games_today(data: dict[str, Any] | None) -> dict[str, Any] | None:
         "recre": {item["userId"]: _recre(item.get("recre")) for item in data.get("members") or []},
         # The goal everyone fills together, and whether the home has children.
         "tribe": _tribe(data.get("tribe")),
+        "garden": _garden(data.get("garden")),
         "household": data.get("household") or "family",
         "challenges": [_challenge(c) for c in data.get("challenges") or []],
         # Whether the parents stand on the podium with the children.

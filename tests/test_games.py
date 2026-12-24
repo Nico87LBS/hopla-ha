@@ -446,3 +446,16 @@ class RecreTests(unittest.TestCase):
     def test_a_member_without_recre_has_none_left(self):
         today = games.games_today(progress())
         self.assertEqual(today["recre"][2]["bank"], 0)
+
+
+class GardenTests(unittest.TestCase):
+    def test_the_garden_of_the_week_is_read_for_the_cards(self):
+        data = {**progress(), "garden": {"plants": [{"kind": "carrot", "grown": True}, {"kind": "tulip"}],
+                                         "tasks": 2, "games": 1, "grown": 1, "kinds": ["carrot"]}}
+        garden = games.games_today(data)["garden"]
+        self.assertEqual(garden["plants"], [{"kind": "carrot", "grown": True}, {"kind": "tulip", "grown": False}])
+        self.assertEqual((garden["tasks"], garden["games"], garden["grown"]), (2, 1, 1))
+
+    def test_an_older_hopla_has_an_empty_garden(self):
+        garden = games.games_today(progress())["garden"]
+        self.assertEqual((garden["plants"], garden["tasks"]), ([], 0))

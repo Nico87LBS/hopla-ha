@@ -291,6 +291,17 @@ export function routineScene(progress) {
   return {steps, at: at === -1 ? steps.length : at, arrived: steps.length > 0 && at === -1, waitingFor: at === -1 ? '' : steps[at].name};
 }
 
+// The plants of the rabbit's garden: a seed, or the grown plant of its kind.
+const STEM = '#3C8D4F';
+const PLANTS = {
+  seed: `<path d="M18 33V27M18 27c-4 0-6-3-6-5 4 0 6 2 6 5zm0 0c4 0 6-3 6-5-4 0-6 2-6 5z" fill="${STEM}" stroke="${STEM}" stroke-linecap="round"/>`,
+  carrot: `<path d="M18 33l-6-14h12z" fill="#e07a2e"/><path d="M18 19c-5-1-6-6-5-9 3 1 5 4 5 9zm0 0c5-1 6-6 5-9-3 1-5 4-5 9z" fill="${STEM}"/>`,
+  sunflower: `<path d="M18 33V18" stroke="${STEM}" stroke-width="3" stroke-linecap="round"/>${[0, 60, 120, 180, 240, 300].map(angle => `<ellipse cx="18" cy="9" rx="3" ry="6" fill="#F5B400" transform="rotate(${angle} 18 15)"/>`).join('')}<circle cx="18" cy="15" r="4" fill="#6B3E1D"/>`,
+  tulip: `<path d="M18 33V18" stroke="${STEM}" stroke-width="3" stroke-linecap="round"/><path d="M10 8c0 8 4 12 8 12s8-4 8-12l-4 3-4-5-4 5z" fill="#E5547A"/>`,
+  tree: `<rect x="15.5" y="20" width="5" height="14" rx="2" fill="#8A5A3B"/><circle cx="18" cy="13" r="10" fill="${STEM}"/><circle cx="14" cy="11" r="2" fill="#e07a2e"/><circle cx="22" cy="15" r="2" fill="#e07a2e"/>`,
+};
+export const gardenPlant = plant => `<svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><ellipse cx="18" cy="36" rx="13" ry="4" fill="#8A5A3B"/>${plant.grown ? (PLANTS[plant.kind] || PLANTS.carrot) : PLANTS.seed}</svg>`;
+
 const RABBIT = '<svg class="rb-rabbit" width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><ellipse cx="8" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><ellipse cx="18" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><circle cx="13" cy="18" r="8" fill="#fff" stroke="#2b2118"/><circle cx="10" cy="17" r="1.3" fill="#2b2118"/><circle cx="16" cy="17" r="1.3" fill="#2b2118"/><ellipse cx="13" cy="21" rx="1.6" ry="1.1" fill="#e07a2e"/></svg>';
 
 // The projects under way that have a task for the children shown, each with
@@ -392,6 +403,7 @@ export function boardData(hass, config, now = new Date()) {
   let adjustable = false;
   let surprise = null;
   let tribe = null;
+  let garden = null;
   let household = 'family';
   let period = null;
   let challenges = [];
@@ -432,6 +444,7 @@ export function boardData(hass, config, now = new Date()) {
       challenges = Array.isArray(a.challenges) ? a.challenges : [];
       rated = Array.isArray(a.rated_challenges) ? a.rated_challenges : [];
       parentsOnPodium = a.parents_on_podium === true;
+      garden = a.garden && Array.isArray(a.garden.plants) && a.garden.plants.length ? a.garden : null;
       tribe = a.tribe && Array.isArray(a.tribe.tiers) && a.tribe.tiers.length ? a.tribe : null;
       household = a.household === 'adults' ? 'adults' : 'family';
       routines = Array.isArray(a.routines) ? a.routines : [];
@@ -531,7 +544,7 @@ export function boardData(hass, config, now = new Date()) {
     .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
   return {members: shown, podium: onPodium, tasks: visible, hiddenByLabels: hiddenByLabels.map(task => task.name), rows: withMode(taskRows(listed, done, shown)), routineBlocks, projectBlocks: projectList.map(block => ({...block, tasks: visible.filter(task => inProject(task)
     && block.open.some(open => open.chore_id === task.id))})), done, doneRows: withMode(doneRows(done)), rewards: rewards || [], requests,
-    presets, presetsEntry, surprise, period, ladder, adjustable, tribe, household,
+    presets, presetsEntry, surprise, period, ladder, adjustable, tribe, garden, household,
     // The newest points changes of the members shown, newest first.
     ledger: ledger.filter(entry => shown.some(m => m.id === entry.user_id)),
     // Running challenges, and finished ones until their end date, for the members shown.
@@ -1157,6 +1170,17 @@ class HoplaFamilyCard extends HTMLElement {
   }
   // The goal everyone fills together over the week or the month: a gauge,
   // what comes next and the tiers already won.
+  // The rabbit's garden of the week, shared by the family (the web's card).
+  renderGarden(garden) {
+    if (!garden) return '';
+    const seeds = garden.plants.length - garden.grown;
+    const label = this.t('garden_label', {grown: garden.grown, seeds});
+    return `<section class="garden"><h2 class="tribe-title"><span>${escape(this.t('garden_title'))}</span></h2>
+      <div class="garden-plants" role="img" aria-label="${escape(label)}">${garden.plants.map(gardenPlant).join('')}</div>
+      <div class="tribe-value">${escape(this.t('garden_counts', {tasks: garden.tasks, games: garden.games}))}</div>
+      <div class="tribe-next">${escape(this.t('garden_help'))}</div></section>`;
+  }
+
   renderTribe(tribe, household) {
     if (!tribe) return '';
     const top = tribe.tiers[tribe.tiers.length - 1].target;
@@ -1983,6 +2007,8 @@ class HoplaFamilyCard extends HTMLElement {
       .period { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px;
         background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 15px; }
       .period-end { margin-left: auto; font-size: 13px; white-space: nowrap; }
+      .garden { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(60,141,79,.1); }
+      .garden-plants { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 8px; }
       .tribe { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(34,160,90,.1); }
       .tribe-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; }
       .tribe-gauge .gauge { display: block; height: 14px; border-radius: 7px; }
@@ -2250,7 +2276,7 @@ class HoplaFamilyCard extends HTMLElement {
       ${this._config.show_points && data.podium.length ? this.renderPodium(data.podium) : ''}
       ${this._config.show_goals ? this.renderBadges(data.members) : ''}
       ${this._config.show_goals ? this.renderRecre(data.members) : ''}
-      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${this._config.show_goals ? this.renderTribe(data.tribe, data.household) : ''}
+      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${this._config.show_goals ? this.renderTribe(data.tribe, data.household) + this.renderGarden(data.garden) : ''}
       ${this._config.show_goals ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
       ${this._config.show_todo ? this.section('todo', this.header('todo', 'todo', title,
         data.rows.length + data.routineBlocks.reduce((count, block) => count + block.rows.length, 0)
