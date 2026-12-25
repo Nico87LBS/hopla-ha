@@ -43,6 +43,7 @@ blueprint**, puis colle l'adresse GitHub du fichier :
 | Rappel de tâche | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/task_reminder.yaml` |
 | Demandes à valider | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/approval_notification.yaml` |
 | Enfants à la maison selon l'agenda | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/custody_calendar.yaml` |
+| Tâches du jour le matin | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/morning_briefing.yaml` |
 | Flux direct perdu | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/live_lost.yaml` |
 | Félicitations | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/celebration.yaml` |
 
@@ -57,6 +58,9 @@ concerne cette personne.
 | Personne | | Le capteur de points Hopla de la personne à prévenir (`sensor.hopla_points_elena`) |
 | Tâches sans personne attribuée | non | Prévenir aussi pour les tâches « pour n'importe qui » |
 | Service de notification | vide | Par exemple `notify.mobile_app_telephone_de_nico` : le téléphone de la personne. Vide : seules les autres actions s'exécutent |
+| Boutons Fait et Plus tard | oui | Ajoute les deux boutons à la notification (voir ci-dessous). Sans effet si le service de notification est vide |
+| Bouton Fait / Bouton Plus tard | « ✅ Fait » / « ⏰ Plus tard » | Le texte des boutons |
+| Délai de « Plus tard » | 10 minutes | Au bout de ce délai, la notification revient |
 | Titre | `⏰ {{ task_name }}` | Titre de la notification |
 | Message | modèle | Par exemple « à faire dans 15 min · Matin · jusqu'à 08:00 · 5 points » |
 | Autres actions | aucune | Par exemple une annonce sur une enceinte |
@@ -64,6 +68,25 @@ concerne cette personne.
 Variables disponibles dans le titre, le message et les autres actions :
 `task_name`, `quand` (« à faire dans 15 min », « en retard de 1 h », « ouvre dans
 10 min »…), `moment`, `fin` (heure de fin), `points` et `person`.
+
+### Les boutons Fait et Plus tard
+
+Sur le téléphone (appli mobile Home Assistant), la notification porte deux boutons :
+
+- **✅ Fait** termine la tâche **au nom de la personne choisie** (`hopla.complete_task`
+  avec `completed_by`), sans ouvrir l'appli : les hops, les séries et les routines
+  suivent, et une tâche à valider attend un parent comme d'habitude.
+- **⏰ Plus tard** garde la tâche à faire et fait **revenir la notification** après le
+  délai choisi (10 minutes par défaut), jusqu'à **trois fois** en tout. Si la tâche
+  est terminée entre-temps, où que ce soit (Hopla, carte, liste, autre téléphone), la
+  notification disparaît et rien ne revient.
+
+Si personne ne répond, l'automatisation s'arrête au bout de **2 heures**. Les autres
+actions (une annonce sur une enceinte, par exemple) partent tout de suite, avant la
+notification. Décoche « Boutons Fait et Plus tard » pour retrouver la notification
+simple d'avant. Chaque rappel qui attend une réponse est une exécution en cours de
+l'automatisation, qui est maintenant en mode parallèle (50 au plus) ; un
+redémarrage de Home Assistant les interrompt, la notification reste sans effet.
 
 Exemple : un rappel pour Elena sur son téléphone **et** une annonce sur la Sonos :
 
@@ -82,6 +105,39 @@ use_blueprint:
 
 Le serveur Hopla n'envoie aucune notification : c'est ce blueprint (ou une
 automatisation écrite à la main) qui prévient.
+
+## Tâches du jour le matin (`morning_briefing.yaml`)
+
+Envoie à une personne, chaque matin, ses tâches du jour **sans heure** (celles
+qu'aucun rappel n'annonce, y compris les tâches en retard), à partir de l'événement
+`hopla_daily_briefing` (voir [evenements.md](evenements.md)). Rien n'est envoyé si
+elle n'a aucune tâche ce jour-là. Crée **une automatisation par personne**.
+
+Il faut d'abord régler **l'heure du briefing du matin** dans Paramètres → Appareils et
+services → Hopla → Configurer (vide : pas de briefing), voir [reglages.md](reglages.md).
+
+| Champ | Défaut | Explication |
+| --- | --- | --- |
+| Personne | | Le capteur de points Hopla de la personne (`sensor.hopla_points_elena`) |
+| Tâches sans personne attribuée | non | Ajoute à la liste les tâches « pour n'importe qui » |
+| Service de notification | vide | Par exemple `notify.mobile_app_telephone_de_nico`. Vide : seules les autres actions s'exécutent |
+| Titre | `☀️ Tes tâches du jour` | Titre de la notification |
+| Message | `3 tâches : ranger ta chambre, …` | Variables : `count`, `taches` (la liste des noms), `person`, `late` (nombre de tâches en retard) |
+| Autres actions | aucune | Par exemple une annonce sur une enceinte, avec les mêmes variables |
+
+Exemple : le matin d'Elena sur son téléphone, avec les tâches pour tout le monde.
+
+```yaml
+use_blueprint:
+  path: hopla/morning_briefing.yaml
+  input:
+    member: sensor.hopla_points_elena
+    include_unassigned: true
+    notify_service: notify.mobile_app_telephone_elena
+    message: >-
+      {{ person }}, {{ count }} tâche{{ 's' if count > 1 }} aujourd'hui :
+      {{ taches | join(', ') }}{% if late %} (dont {{ late }} en retard){% endif %}.
+```
 
 ## Demandes à valider (`approval_notification.yaml`)
 

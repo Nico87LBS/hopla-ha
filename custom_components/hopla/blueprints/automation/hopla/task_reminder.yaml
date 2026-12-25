@@ -4,7 +4,9 @@ blueprint:
     Prévient une personne au moment des rappels réglés sur ses tâches dans Hopla
     (avant l'échéance, à l'échéance ou après). Créez une automatisation par
     personne. Le serveur Hopla n'envoie aucune notification : c'est ce blueprint
-    qui le fait.
+    qui le fait. Sur le téléphone, la notification peut porter les boutons Fait
+    (la tâche est terminée au nom de la personne) et Plus tard (la notification
+    revient après un délai, jusqu'à trois fois).
   domain: automation
   source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/task_reminder.yaml
   input:
@@ -29,6 +31,34 @@ blueprint:
       default: ""
       selector:
         text:
+    done_buttons:
+      name: Boutons Fait et Plus tard
+      description: >
+        Ajoute les boutons à la notification du téléphone. Fait termine la tâche
+        pour la personne ; Plus tard fait revenir la notification, sauf si la
+        tâche est terminée entre-temps (jusqu'à trois fois). Sans effet si le
+        service de notification est vide.
+      default: true
+      selector:
+        boolean:
+    done_title:
+      name: Bouton Fait
+      default: "✅ Fait"
+      selector:
+        text:
+    later_title:
+      name: Bouton Plus tard
+      default: "⏰ Plus tard"
+      selector:
+        text:
+    snooze:
+      name: Délai de « Plus tard »
+      default:
+        hours: 0
+        minutes: 10
+        seconds: 0
+      selector:
+        duration:
     title:
       name: Titre
       default: "⏰ {{ task_name }}"
@@ -49,8 +79,10 @@ blueprint:
       selector:
         action:
 
-mode: queued
-max: 20
+# Une exécution attend la réponse aux boutons : plusieurs rappels peuvent donc
+# tourner en même temps.
+mode: parallel
+max: 50
 
 triggers:
   - trigger: event
@@ -60,9 +92,18 @@ variables:
   member: !input member
   include_unassigned: !input include_unassigned
   notify_service: !input notify_service
+  done_buttons: !input done_buttons
+  done_title: !input done_title
+  later_title: !input later_title
   member_id: "{{ state_attr(member, 'hopla_member_id') }}"
   person: "{{ trigger.event.data.assigned_to_name or '' }}"
   task_name: "{{ trigger.event.data.task_name }}"
+  task_id: "{{ trigger.event.data.task_id }}"
+  tag: "hopla_reminder_{{ trigger.event.data.task_id }}"
+  # Les identifiants des boutons disent la personne et la tâche : deux personnes
+  # qui ont chacune ce blueprint ne se répondent pas l'une à l'autre.
+  done_id: "HOPLA_DONE_{{ member_id }}_{{ trigger.event.data.task_id }}"
+  later_id: "HOPLA_LATER_{{ member_id }}_{{ trigger.event.data.task_id }}"
   points: "{{ trigger.event.data.points or 0 }}"
   ref: "{{ trigger.event.data.ref | default('at', true) }}"
   quand: >-
@@ -86,15 +127,95 @@ conditions:
          or (include_unassigned and trigger.event.data.assigned_to is none) }}
 
 actions:
+  # Les autres actions d'abord : le dernier bloc peut attendre une réponse pendant des heures.
+  - choose: []
+    default: !input extra_actions
   - if:
       - condition: template
-        value_template: "{{ notify_service | trim != '' }}"
+        value_template: "{{ notify_service | trim != '' and not done_buttons }}"
     then:
       - action: "{{ notify_service | trim }}"
         data:
           title: !input title
           message: !input message
           data:
-            tag: "hopla_reminder_{{ trigger.event.data.task_id }}"
-  - choose: []
-    default: !input extra_actions
+            tag: "{{ tag }}"
+  - if:
+      - condition: template
+        value_template: "{{ notify_service | trim != '' and done_buttons }}"
+    then:
+      # Jusqu'à trois passages : un premier, puis un par « Plus tard ».
+      - repeat:
+          count: 3
+          sequence:
+            - action: "{{ notify_service | trim }}"
+              data:
+                title: !input title
+                message: !input message
+                data:
+                  tag: "{{ tag }}"
+                  actions:
+                    - action: "{{ done_id }}"
+                      title: "{{ done_title }}"
+                    - action: "{{ later_id }}"
+                      title: "{{ later_title }}"
+            - wait_for_trigger:
+                - trigger: event
+                  event_type: mobile_app_notification_action
+                  event_data:
+                    action: "{{ done_id }}"
+                  id: done
+                - trigger: event
+                  event_type: mobile_app_notification_action
+                  event_data:
+                    action: "{{ later_id }}"
+                  id: later
+                - trigger: event
+                  event_type: hopla_task_completed
+                  event_data:
+                    task_id: "{{ task_id | int(0) }}"
+                  id: completed
+              timeout:
+                hours: 2
+                minutes: 0
+                seconds: 0
+              continue_on_timeout: true
+            - choose:
+                - conditions:
+                    - condition: template
+                      value_template: "{{ wait.trigger is none }}"
+                  sequence:
+                    - stop: "Pas de réponse à la notification"
+                - conditions:
+                    - condition: template
+                      value_template: "{{ wait.trigger.id == 'done' }}"
+                  sequence:
+                    - action: hopla.complete_task
+                      data:
+                        task_id: "{{ task_id | int(0) }}"
+                        completed_by: "{{ member_id | int(0) }}"
+                    - stop: "Tâche terminée depuis la notification"
+                - conditions:
+                    - condition: template
+                      value_template: "{{ wait.trigger.id == 'completed' }}"
+                  sequence:
+                    # Faite ailleurs (Hopla, carte, liste) : la notification part.
+                    - action: "{{ notify_service | trim }}"
+                      data:
+                        message: clear_notification
+                        data:
+                          tag: "{{ tag }}"
+                    - stop: "Tâche terminée ailleurs"
+            # « Plus tard » : on attend, et on s'arrête si la tâche est faite entre-temps.
+            - wait_for_trigger:
+                - trigger: event
+                  event_type: hopla_task_completed
+                  event_data:
+                    task_id: "{{ task_id | int(0) }}"
+              timeout: !input snooze
+              continue_on_timeout: true
+            - if:
+                - condition: template
+                  value_template: "{{ wait.trigger is not none }}"
+              then:
+                - stop: "Tâche terminée pendant le délai"
