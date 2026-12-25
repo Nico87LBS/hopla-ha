@@ -8,7 +8,8 @@ Des automatisations complètes, à copier et adapter. Les identifiants (`task_id
 | Je veux… | Recette |
 | --- | --- |
 | Être prévenu quand une tâche attend ma validation | Blueprint [`approval_notification`](blueprints.md) |
-| Rappeler à un enfant ses tâches | Blueprint [`task_reminder`](blueprints.md) |
+| Rappeler à un enfant ses tâches, avec les boutons Fait et Plus tard sur son téléphone | Blueprint [`task_reminder`](blueprints.md) |
+| Envoyer le matin les tâches du jour sur le téléphone | Blueprint [`morning_briefing`](blueprints.md) |
 | Mettre les tâches en pause les semaines de garde | Blueprint [`custody_calendar`](blueprints.md), ou la recette « Enfant absent » ci-dessous |
 | Annoncer un rappel, une période bonus, la tâche surprise, un chrono | [annonces-vocales-sonos.md](annonces-vocales-sonos.md) |
 | Créer la tâche à faire quand un état change | Recette « Rendre une tâche à faire » dans [services.md](services.md) |

@@ -1,0 +1,95 @@
+blueprint:
+  name: Hopla - tâches du jour le matin
+  description: >
+    Envoie à une personne, une fois par jour, la liste de ses tâches du jour sans
+    heure (celles qu'aucun rappel n'annonce), à l'heure du briefing réglée dans
+    Hopla. Rien n'est envoyé si elle n'a aucune tâche. Créez une automatisation par
+    personne. Il faut régler l'heure du briefing dans Paramètres, Appareils et
+    services, Hopla, Configurer.
+  domain: automation
+  source_url: https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/morning_briefing.yaml
+  input:
+    member:
+      name: Personne
+      description: Le capteur de points Hopla de la personne à prévenir.
+      selector:
+        entity:
+          integration: hopla
+          domain: sensor
+    include_unassigned:
+      name: Tâches sans personne attribuée
+      description: Ajouter à la liste les tâches attribuées à « N'importe qui ».
+      default: false
+      selector:
+        boolean:
+    notify_service:
+      name: Service de notification (facultatif)
+      description: >
+        Par exemple notify.mobile_app_telephone_de_nico pour le téléphone de la
+        personne. Laissez vide pour n'utiliser que les autres actions.
+      default: ""
+      selector:
+        text:
+    title:
+      name: Titre
+      default: "☀️ Tes tâches du jour"
+      selector:
+        text:
+    message:
+      name: Message
+      description: Les variables count, taches (la liste des noms), person et late (le nombre de tâches en retard) sont disponibles.
+      default: "{{ count }} tâche{{ 's' if count > 1 }} : {{ taches | join(', ') }}"
+      selector:
+        text:
+          multiline: true
+    extra_actions:
+      name: Autres actions (facultatif)
+      description: >
+        Par exemple une annonce sur une enceinte. Les variables count, taches,
+        person et late sont disponibles.
+      default: []
+      selector:
+        action:
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: hopla_daily_briefing
+
+variables:
+  member: !input member
+  include_unassigned: !input include_unassigned
+  notify_service: !input notify_service
+  member_id: "{{ state_attr(member, 'hopla_member_id') }}"
+  mine: >-
+    {{ trigger.event.data.members | default([], true)
+       | selectattr('user_id', 'eq', member_id) | list }}
+  person: "{{ mine[0].name if mine else state_attr(member, 'friendly_name') or '' }}"
+  taches: >-
+    {{ (mine[0].tasks if mine else [])
+       + (trigger.event.data.unassigned | default([], true) if include_unassigned else []) }}
+  count: "{{ taches | count }}"
+  late: >-
+    {{ trigger.event.data.tasks | default([], true)
+       | selectattr('late', 'eq', true)
+       | selectattr('member_ids', 'contains', member_id) | list | count }}
+
+conditions:
+  - condition: template
+    value_template: "{{ member_id is not none and count | int(0) > 0 }}"
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ notify_service | trim != '' }}"
+    then:
+      - action: "{{ notify_service | trim }}"
+        data:
+          title: !input title
+          message: !input message
+          data:
+            tag: "hopla_briefing"
+  - choose: []
+    default: !input extra_actions

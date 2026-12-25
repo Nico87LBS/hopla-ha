@@ -17,7 +17,7 @@ NAMES = sorted(path.name for path in blueprints.SOURCE.glob("*.yaml"))
 
 def test_the_shipped_blueprints_exist_and_point_to_their_own_file() -> None:
     assert {"task_reminder.yaml", "approval_notification.yaml", "custody_calendar.yaml",
-            "live_lost.yaml"} <= set(NAMES)
+            "live_lost.yaml", "morning_briefing.yaml"} <= set(NAMES)
     for path in blueprints.SOURCE.glob("*.yaml"):
         assert f"custom_components/hopla/blueprints/automation/hopla/{path.name}" in path.read_text("utf-8")
 
