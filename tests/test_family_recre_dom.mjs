@@ -34,28 +34,6 @@ assert.match(rows[0].textContent, /12 min/);
 root = await make({bank: 30, on: true}, {bank: 0}, 'en');
 assert.match(root.querySelector('.recre-pin').getAttribute('title'), /Playtime: under a minute/);
 
-// Le jardin du lapin de la semaine, commun à la famille.
-{
-  const garden = {plants: [{kind: 'carrot', grown: true}, {kind: 'tulip', grown: false}, {kind: 'tree', grown: false}], tasks: 3, games: 1, grown: 1, kinds: ['carrot']};
-  const states = {
-    'sensor.hopla_points_elena': {state: '4', attributes: {hopla_member_id: 2, display_name: 'Elena', role: 'member', total_points: 4}},
-    'sensor.hopla_games_today': {state: 'x', attributes: {hopla_games: true, household: 'family', family_currency: 'hops', ranks: [], garden}},
-  };
-  const card = document.createElement('hopla-family-card');
-  card.setConfig({show_goals: true});
-  card.hass = {user: {id: 'tablet'}, locale: {language: 'fr'}, states, callService: async () => ({})};
-  document.body.append(card);
-  cards.push(card);
-  await settle();
-  const section = card.shadowRoot.querySelector('.garden');
-  assert.ok(section, 'la carte du jardin');
-  assert.equal(section.querySelectorAll('.garden-bed svg').length, 3);
-  assert.match(section.querySelector('.garden-bed').getAttribute('aria-label'), /1 plantes poussées et 2 graines/);
-  assert.match(section.querySelector('.garden-count').textContent, /^1 \/ 3$/);
-  assert.match(section.querySelector('.garden-chips').textContent, /3 tâches faites.*1 partie d’Apprendre/);
-  assert.ok(section.querySelector('.garden-rabbit'), 'le lapin garde le jardin');
-}
-
 // Les défis croisés : à relever par la personne, à valider pour un parent.
 {
   const states = {

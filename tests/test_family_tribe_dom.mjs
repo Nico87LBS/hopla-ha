@@ -51,18 +51,20 @@ medals[0].click();
 await settle();
 assert.equal(root.querySelector('.shelf-name').textContent, '7 jours de suite', 'a touch names the badge');
 
-// One switch per element: the garden alone, or no badges.
+// One switch per element: the shared goal off, or no badges. A card set with
+// the removed garden keeps working.
 {
   const card = document.createElement('hopla-family-card');
   card.setConfig({show_points: false, show_todo: false, show_done: false, show_rewards: false, show_bonus: false, show_tribe: false, show_badges: false, show_garden: true});
   card.hass = {user: {id: 'tablet'}, locale: {language: 'fr'}, callService: async () => ({}), states: {
     'sensor.hopla_points_elena': {state: '4', attributes: {hopla_member_id: 2, display_name: 'Elena', role: 'member', total_points: 4, badges}},
     'sensor.hopla_games_today': {state: 'x', attributes: {hopla_games: true, tribe, household: 'family', family_currency: 'hops', ranks: [],
-      garden: {plants: [{kind: 'carrot', grown: true}], tasks: 1, games: 0, grown: 1, kinds: ['carrot']}}}}};
+      garden: {plants: [{kind: 'carrot', grown: true}]}}}}};
   document.body.append(card);
   cards.push(card);
   await settle();
-  assert.ok(card.shadowRoot.querySelector('.garden'), 'the garden stays');
+  assert.ok(card.shadowRoot.querySelector('ha-card'), 'a card still set with the garden, and a server that still sends it, works');
+  assert.equal(card.shadowRoot.querySelector('.garden'), null, 'the garden is gone');
   assert.equal(card.shadowRoot.querySelector('.tribe-title'), null, 'the shared goal is switched off');
   assert.equal(card.shadowRoot.querySelector('.podium-medals'), null);
 }
