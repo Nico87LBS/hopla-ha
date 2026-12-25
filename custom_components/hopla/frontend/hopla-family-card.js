@@ -291,17 +291,6 @@ export function routineScene(progress) {
   return {steps, at: at === -1 ? steps.length : at, arrived: steps.length > 0 && at === -1, waitingFor: at === -1 ? '' : steps[at].name};
 }
 
-// The plants of the rabbit's garden: a seed, or the grown plant of its kind.
-const STEM = '#2E7D32';
-const PLANTS = {
-  seed: `<path d="M18 33V24" stroke="#5CB85C" stroke-width="3" stroke-linecap="round"/><path d="M18 25c-6 0-9-4-9-8 6 0 9 3 9 8zm0 0c6 0 9-4 9-8-6 0-9 3-9 8z" fill="#6FCF62" stroke="#3E9B3E" stroke-width="1.2" stroke-linejoin="round"/>`,
-  carrot: `<path d="M18 33l-6-14h12z" fill="#e07a2e"/><path d="M18 19c-5-1-6-6-5-9 3 1 5 4 5 9zm0 0c5-1 6-6 5-9-3 1-5 4-5 9z" fill="${STEM}"/>`,
-  sunflower: `<path d="M18 33V18" stroke="${STEM}" stroke-width="3" stroke-linecap="round"/>${[0, 60, 120, 180, 240, 300].map(angle => `<ellipse cx="18" cy="9" rx="3" ry="6" fill="#F5B400" transform="rotate(${angle} 18 15)"/>`).join('')}<circle cx="18" cy="15" r="4" fill="#6B3E1D"/>`,
-  tulip: `<path d="M18 33V18" stroke="${STEM}" stroke-width="3" stroke-linecap="round"/><path d="M10 8c0 8 4 12 8 12s8-4 8-12l-4 3-4-5-4 5z" fill="#E5547A"/>`,
-  tree: `<rect x="15.5" y="20" width="5" height="14" rx="2" fill="#8A5A3B"/><circle cx="18" cy="13" r="10" fill="${STEM}"/><circle cx="14" cy="11" r="2" fill="#e07a2e"/><circle cx="22" cy="15" r="2" fill="#e07a2e"/>`,
-};
-const GARDEN_RABBIT = '<svg class="garden-rabbit" viewBox="-3 -3 66 66" aria-hidden="true"><circle cx="47" cy="46" r="5" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="30" cy="45" rx="17" ry="12" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="22" cy="13" rx="5.5" ry="13" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="22" cy="14" rx="2.4" ry="9" fill="#f6b8cb"/><ellipse cx="38" cy="13" rx="5.5" ry="13" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><ellipse cx="38" cy="14" rx="2.4" ry="9" fill="#f6b8cb"/><circle cx="30" cy="31" r="12" fill="#fff" stroke="#bfb0e0" stroke-width="2"/><circle cx="25.500" cy="30" r="2" fill="#2b2340"/><circle cx="34.500" cy="30" r="2" fill="#2b2340"/><circle cx="24" cy="35" r="2.600" fill="#f9d3df"/><circle cx="36" cy="35" r="2.600" fill="#f9d3df"/><ellipse cx="30" cy="34" rx="2.200" ry="1.500" fill="#e58aa3"/></svg>';
-export const gardenPlant = plant => `<svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><ellipse cx="18" cy="36" rx="14" ry="4.5" fill="#7a4a2b"/><ellipse cx="18" cy="35.2" rx="12" ry="3" fill="#9a6a45"/>${plant.grown ? (PLANTS[plant.kind] || PLANTS.carrot) : PLANTS.seed}</svg>`;
 
 const RABBIT = '<svg class="rb-rabbit" width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><ellipse cx="8" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><ellipse cx="18" cy="7" rx="3" ry="7" fill="#fff" stroke="#2b2118"/><circle cx="13" cy="18" r="8" fill="#fff" stroke="#2b2118"/><circle cx="10" cy="17" r="1.3" fill="#2b2118"/><circle cx="16" cy="17" r="1.3" fill="#2b2118"/><ellipse cx="13" cy="21" rx="1.6" ry="1.1" fill="#e07a2e"/></svg>';
 
@@ -404,7 +393,6 @@ export function boardData(hass, config, now = new Date()) {
   let adjustable = false;
   let surprise = null;
   let tribe = null;
-  let garden = null;
   let pendingWordChallenges = 0;
   let household = 'family';
   let period = null;
@@ -448,7 +436,6 @@ export function boardData(hass, config, now = new Date()) {
       rated = Array.isArray(a.rated_challenges) ? a.rated_challenges : [];
       parentsOnPodium = a.parents_on_podium === true;
       pendingWordChallenges = Number(a.pending_word_challenges) || 0;
-      garden = a.garden && Array.isArray(a.garden.plants) && a.garden.plants.length ? a.garden : null;
       tribe = a.tribe && Array.isArray(a.tribe.tiers) && a.tribe.tiers.length ? a.tribe : null;
       household = a.household === 'adults' ? 'adults' : 'family';
       routines = Array.isArray(a.routines) ? a.routines : [];
@@ -548,7 +535,7 @@ export function boardData(hass, config, now = new Date()) {
     .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
   return {members: shown, podium: onPodium, tasks: visible, hiddenByLabels: hiddenByLabels.map(task => task.name), rows: withMode(taskRows(listed, done, shown)), routineBlocks, projectBlocks: projectList.map(block => ({...block, tasks: visible.filter(task => inProject(task)
     && block.open.some(open => open.chore_id === task.id))})), done, doneRows: withMode(doneRows(done)), rewards: rewards || [], requests,
-    presets, presetsEntry, surprise, period, ladder, adjustable, tribe, garden, pendingWordChallenges, household,
+    presets, presetsEntry, surprise, period, ladder, adjustable, tribe, pendingWordChallenges, household,
     // The newest points changes of the members shown, newest first.
     ledger: ledger.filter(entry => shown.some(m => m.id === entry.user_id)),
     // Running challenges, and finished ones until their end date, for the members shown.
@@ -558,10 +545,9 @@ export function boardData(hass, config, now = new Date()) {
 }
 
 // The sections that `show_goals` used to switch all together.
-const GOAL_SECTIONS = ['badges', 'recre', 'tribe', 'garden', 'challenges', 'quests'];
+const GOAL_SECTIONS = ['badges', 'recre', 'tribe', 'challenges', 'quests'];
 
 const icon = {
-  sprout: '<path d="M12 21V11M12 11c-5 0-7-3-7-6 5 0 7 2 7 6zm0 0c4 0 6-2 6-5-4 0-6 2-6 5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
   gamepad: '<path d="M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.5 1.7L15.5 14h-7l-1 .7A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4z" fill="currentColor"/>',
   star: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z" fill="currentColor"/>',
   crown: '<path d="M3 19h18l1.5-11-5.5 4.5L12 5l-5 7.5L1.5 8z" fill="#f5b400" stroke="#d99a00" stroke-width="1.2" stroke-linejoin="round"/>',
@@ -1186,17 +1172,6 @@ class HoplaFamilyCard extends HTMLElement {
   }
   // The goal everyone fills together over the week or the month: a gauge,
   // what comes next and the tiers already won.
-  // The rabbit's garden of the week, shared by the family: a bed of grown and
-  // young plants under the sky, the rabbit looking after it.
-  renderGarden(garden) {
-    if (!garden) return '';
-    const seeds = garden.plants.length - garden.grown;
-    const label = this.t('garden_label', {grown: garden.grown, seeds});
-    return `<section class="garden" title="${escape(this.t('garden_help'))}">
-      <div class="garden-head"><h2>${svg('sprout', 20)}<span>${escape(this.t('garden_title'))}</span></h2><span class="garden-side">${GARDEN_RABBIT}<span class="garden-count">${escape(this.t('garden_progress', {grown: garden.grown, total: garden.plants.length}))}</span></span></div>
-      <div class="garden-bed" role="img" aria-label="${escape(label)}">${garden.plants.map(gardenPlant).join('')}</div>
-      <div class="garden-foot"><div class="garden-chips"><span>${escape(this.t('garden_tasks', {count: garden.tasks}))}</span><span>${escape(this.t('garden_games', {count: garden.games}))}</span></div></div></section>`;
-  }
   renderTribe(tribe, household) {
     if (!tribe) return '';
     const top = tribe.tiers[tribe.tiers.length - 1].target;
@@ -2028,18 +2003,6 @@ class HoplaFamilyCard extends HTMLElement {
       .period { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px;
         background: rgba(245,180,0,.16); color: var(--hp-gold-text); font-size: 15px; }
       .period-end { margin-left: auto; font-size: 13px; white-space: nowrap; }
-      .garden { margin: 0 0 18px; padding: 10px 12px 10px; border-radius: 16px; background: linear-gradient(#dff2fb 0, #dff2fb 34px, #b9e0a6 34px, #8fcf7a 100%); }
-      .garden-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-      .garden-head h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; color: #25502f; white-space: nowrap; min-width: 0; }
-      .garden-head h2 svg { flex: none; }
-      .garden-side { display: flex; align-items: flex-end; gap: 6px; }
-      .garden-count { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 800; color: #25502f; white-space: nowrap; }
-      .garden-bed { display: grid; grid-template-columns: repeat(12, minmax(0, 44px)); justify-content: center; gap: 0; }
-      .garden-bed svg { width: 100%; height: auto; display: block; }
-      .garden-foot { margin-top: 4px; }
-      .garden-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-      .garden-chips span { padding: 1px 9px; border-radius: 99px; background: rgba(255,255,255,.9); font-size: 12px; font-weight: 700; color: #25502f; }
-      .garden-rabbit { width: 34px; height: 34px; flex: none; margin: -8px 0 -2px; }
       .recre-pin { position: absolute; left: -36px; top: -2px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 999px; background: #e9f1ff; color: #1d5db0; font-size: 11px; font-weight: 800; line-height: 1.2; border: 2px solid var(--card-background-color, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); white-space: nowrap; }
       .podium-medals { display: flex; justify-content: center; gap: 4%; margin: 10px 0 0; width: 100%; max-width: 150px; }
       .podium-medals .medal { flex: none; width: clamp(26px, 28%, 38px); height: auto; aspect-ratio: 1; }
@@ -2315,7 +2278,7 @@ class HoplaFamilyCard extends HTMLElement {
       ${this.renderParentButton()}${this.renderPinPad()}${this._config.show_points ? this.renderRankDetails(data.members, data.ladder) : ''}${this.renderSheet(data)}${this.renderChronoSheet(data)}${this.renderResultSheet(data)}
       ${this._config.show_points && data.podium.length ? this.renderPodium(data.podium) : ''}
       ${this.shows('recre') ? this.renderRecre(data.members, data.pendingWordChallenges) : ''}
-      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${(this.shows('tribe') ? this.renderTribe(data.tribe, data.household) : '') + (this.shows('garden') ? this.renderGarden(data.garden) : '')}
+      ${this.renderZoneBanner()}${this.renderPeriod(data.period)}${(this.shows('tribe') ? this.renderTribe(data.tribe, data.household) : '')}
       ${this.shows('challenges') ? this.renderChallenges(data.challenges, data.members, data.rated) : ''}
       ${this._config.show_todo ? this.section('todo', this.header('todo', 'todo', title,
         data.rows.length + data.routineBlocks.reduce((count, block) => count + block.rows.length, 0)
@@ -2381,11 +2344,11 @@ class HoplaFamilyCardEditor extends HTMLElement {
       {name: 'show_approval', selector: {boolean: {}}},
       {name: 'allow_redeem', selector: {boolean: {}}},
       {name: 'show_bonus', selector: {boolean: {}}},
-      // One switch per element: a card can hold only the garden, for example.
-      ...['streak', 'badges', 'recre', 'tribe', 'garden', 'challenges', 'quests'].map(section => ({name: `show_${section}`, selector: {boolean: {}}})),
+      // One switch per element: a card can hold only the podium, for example.
+      ...['streak', 'badges', 'recre', 'tribe', 'challenges', 'quests'].map(section => ({name: `show_${section}`, selector: {boolean: {}}})),
     ];
     const goals = this._config.show_goals !== false;
-    const own = {streak: true, badges: goals, recre: goals, tribe: goals, garden: goals, challenges: goals, quests: goals};
+    const own = {streak: true, badges: goals, recre: goals, tribe: goals, challenges: goals, quests: goals};
     for (const [section, value] of Object.entries(own)) if (this._config[`show_${section}`] === undefined) this._config[`show_${section}`] = value;
     this._form.data = {due: 'today', show_points: true, show_todo: true, show_done: true, show_history: false, show_rewards: true, show_approval: false, allow_redeem: false, show_bonus: true, show_goals: true,
       todo_open: true, done_open: false, history_open: false, rewards_open: true,
