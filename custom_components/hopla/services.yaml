@@ -18,6 +18,14 @@ complete_task:
       default: false
       selector:
         boolean:
+    performed_at:
+      required: false
+      selector:
+        datetime:
+    external_id:
+      required: false
+      selector:
+        text:
     config_entry_id:
       required: false
       selector:

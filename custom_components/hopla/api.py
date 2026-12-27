@@ -82,14 +82,23 @@ class HoplaApiClient:
             return []
 
     async def async_complete_task(self, choreId: int, completed_by: int | None = None,
-                                  early: bool = False) -> HoplaTask:
-        """Complete a task. `early` does it on purpose before it is due, which Hopla otherwise refuses."""
+                                  early: bool = False, performed_at: datetime | None = None,
+                                  external_id: str | None = None) -> HoplaTask:
+        """Complete a task. `early` does it on purpose before it is due, which Hopla otherwise refuses.
+
+        `performed_at` is when it was really done, `external_id` what another
+        service calls it: Hopla records the same one only once.
+        """
         headers = self._headers()
 
         # Add completed_by parameter if provided
         params: dict[str, Any] = {}
         if early:
             params["early"] = "true"
+        if performed_at:
+            params["performedAt"] = performed_at.isoformat(timespec="seconds")
+        if external_id:
+            params["externalId"] = external_id
         if completed_by:
             params["completedBy"] = completed_by
             _LOGGER.debug("Adding completedBy parameter: %d", completed_by)
@@ -103,13 +112,15 @@ class HoplaApiClient:
                 params=params,
                 timeout=CLIENT_TIMEOUT
             ) as response:
-                if response.status == 409:
-                    raise TaskAlreadyDone("the task is already done")
-                if response.status == 400:
+                if response.status in (400, 409):
                     try:
-                        reason = (await response.json()).get("error")
+                        body = await response.json()
+                        reason, code = body.get("error"), body.get("code")
                     except (aiohttp.ClientError, ValueError, AttributeError):
-                        reason = None
+                        reason = code = None
+                    # Celle d'avant attend un parent : celle-ci n'est pas enregistrée.
+                    if response.status == 409 and code != "awaiting_approval":
+                        raise TaskAlreadyDone("the task is already done")
                     if reason:
                         raise ValueError(f"Hopla refused to complete the task: {reason}")
                 response.raise_for_status()

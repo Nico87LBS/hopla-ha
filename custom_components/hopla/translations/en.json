@@ -217,6 +217,14 @@
           "name": "Do it early",
           "description": "Do the task before it is due, on purpose. Without it, Hopla refuses a task already done for its due date."
         },
+        "performed_at": {
+          "name": "Done at",
+          "description": "When the task was really done, in the last 31 days (optional, now by default)"
+        },
+        "external_id": {
+          "name": "External ID",
+          "description": "The ID of the activity in another service, such as a watch. Hopla records the same one only once per task (optional)."
+        },
         "config_entry_id": {
           "name": "Hopla integration",
           "description": "The Hopla integration to use (optional, the first one by default)"

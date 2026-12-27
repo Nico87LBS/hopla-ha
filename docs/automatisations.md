@@ -36,6 +36,31 @@ actions:
       completed_by: 2
 ```
 
+## Valider une course enregistrée par une montre
+
+La tâche « Courir » (42), de type **Toujours** avec un objectif de 4 fois par
+semaine, est faite à chaque course de Garmin Connect. `external_id` évite de
+compter deux fois la même course, `performed_at` la compte le jour où elle a eu
+lieu (Hopla 1.289.0) :
+
+```yaml
+alias: Hopla - course Garmin
+triggers:
+  - trigger: state
+    entity_id: sensor.garmin_connect_last_activity
+conditions:
+  - condition: template
+    value_template: >-
+      {{ 'running' in (state_attr('sensor.garmin_connect_last_activity', 'activityType') or '') }}
+actions:
+  - action: hopla.complete_task
+    data:
+      task_id: 42
+      completed_by: 2
+      external_id: "garmin-{{ state_attr('sensor.garmin_connect_last_activity', 'activityId') }}"
+      performed_at: "{{ state_attr('sensor.garmin_connect_last_activity', 'startTime') }}"
+```
+
 ## Rendre une tâche à faire quand un état change
 
 Voir [services.md](services.md#rendre-une-tâche-à-faire-quand-un-état-change) :
