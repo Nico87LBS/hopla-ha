@@ -31,6 +31,14 @@ blueprint:
       default: ""
       selector:
         text:
+    click_url:
+      name: Page ouverte au clic
+      description: >
+        La page de Home Assistant ouverte en touchant la notification, par exemple
+        /dashboard-taches/taches. Par défaut, la page d'accueil.
+      default: /
+      selector:
+        text:
     lost_title:
       name: Titre quand le flux est perdu
       default: "⚠️ Hopla : flux direct perdu"
@@ -125,6 +133,8 @@ actions:
                   message: !input lost_message
                   data:
                     tag: hopla_flux_direct
+                    clickAction: !input click_url
+                    url: !input click_url
         default:
           - action: "{{ notify_service | trim }}"
             data:
@@ -132,5 +142,7 @@ actions:
               message: !input back_message
               data:
                 tag: hopla_flux_direct
+                clickAction: !input click_url
+                url: !input click_url
   - choose: []
     default: !input extra_actions

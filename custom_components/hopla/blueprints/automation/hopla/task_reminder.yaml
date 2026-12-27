@@ -31,6 +31,14 @@ blueprint:
       default: ""
       selector:
         text:
+    click_url:
+      name: Page ouverte au clic
+      description: >
+        La page de Home Assistant ouverte en touchant la notification, par exemple
+        /dashboard-taches/taches. Par défaut, la page d'accueil.
+      default: /
+      selector:
+        text:
     done_buttons:
       name: Boutons Fait et Plus tard
       description: >
@@ -140,6 +148,8 @@ actions:
           message: !input message
           data:
             tag: "{{ tag }}"
+            clickAction: !input click_url
+            url: !input click_url
   - if:
       - condition: template
         value_template: "{{ notify_service | trim != '' and done_buttons }}"
@@ -154,6 +164,8 @@ actions:
                 message: !input message
                 data:
                   tag: "{{ tag }}"
+                  clickAction: !input click_url
+                  url: !input click_url
                   actions:
                     - action: "{{ done_id }}"
                       title: "{{ done_title }}"

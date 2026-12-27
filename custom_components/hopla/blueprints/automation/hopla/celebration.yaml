@@ -44,6 +44,14 @@ blueprint:
       default: ""
       selector:
         text:
+    click_url:
+      name: Page ouverte au clic
+      description: >
+        La page de Home Assistant ouverte en touchant la notification, par exemple
+        /dashboard-taches/taches. Par défaut, la page d'accueil.
+      default: /
+      selector:
+        text:
     extra_actions:
       name: Autres actions
       description: >
@@ -111,5 +119,8 @@ actions:
         data:
           title: "{{ title | trim }}"
           message: "{{ message | trim }}"
+          data:
+            clickAction: !input click_url
+            url: !input click_url
   - choose: []
     default: !input extra_actions
