@@ -217,6 +217,14 @@
           "name": "En avance",
           "description": "Fait la tâche avant son échéance, exprès. Sans cela, Hopla refuse une tâche déjà faite pour son échéance."
         },
+        "performed_at": {
+          "name": "Faite le",
+          "description": "Quand la tâche a vraiment été faite, dans les 31 derniers jours (facultatif, maintenant par défaut)"
+        },
+        "external_id": {
+          "name": "Identifiant externe",
+          "description": "L'identifiant de l'activité dans un autre service, comme une montre. Hopla n'enregistre le même qu'une fois par tâche (facultatif)."
+        },
         "config_entry_id": {
           "name": "Intégration Hopla",
           "description": "L'intégration Hopla à utiliser (facultatif, la première par défaut)"

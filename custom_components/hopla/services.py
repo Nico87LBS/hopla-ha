@@ -67,6 +67,8 @@ COMPLETE_TASK_SCHEMA = vol.Schema({
     vol.Required("task_id"): vol.Coerce(int),
     vol.Optional("completed_by"): vol.Coerce(int),
     vol.Optional("early", default=False): cv.boolean,
+    vol.Optional("performed_at"): cv.datetime,
+    vol.Optional("external_id"): vol.All(cv.string, vol.Length(min=1, max=120)),
     vol.Optional("config_entry_id"): cv.string,
 })
 
@@ -346,7 +348,7 @@ async def async_complete_task_service(hass: HomeAssistant, call: ServiceCall) ->
     coordinator = config.coordinator
 
     try:
-        result = await client.async_complete_task(task_id, completed_by, call.data["early"])
+        result = await client.async_complete_task(task_id, completed_by, call.data["early"], **_external(call))
     except TaskAlreadyDone:
         # Rien à faire : un deuxième tap ne doit ni échouer ni recréditer des points.
         await coordinator.async_refresh()
@@ -364,6 +366,18 @@ async def async_complete_task_service(hass: HomeAssistant, call: ServiceCall) ->
     # Refresh now rather than debounced, so a dashboard tap shows its result at once.
     await coordinator.async_refresh()
     return {"task_id": task_id, "pending_approval": pending, "already_done": False}
+
+
+def _external(call: ServiceCall) -> dict[str, Any]:
+    """Return when the task was really done and its id in another service, when given."""
+    external: dict[str, Any] = {}
+    if performed_at := call.data.get("performed_at"):
+        # Sans fuseau, l'heure est celle de Home Assistant.
+        external["performed_at"] = performed_at if performed_at.tzinfo else performed_at.replace(
+            tzinfo=dt_util.get_default_time_zone())
+    if external_id := call.data.get("external_id"):
+        external["external_id"] = external_id
+    return external
 
 
 def _slot_open(slot: dict[str, Any]) -> bool:

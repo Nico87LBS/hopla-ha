@@ -67,7 +67,7 @@ actions:
 
 | Service | Champs | Notes |
 | --- | --- | --- |
-| `hopla.complete_task` | `task_id` (obligatoire), `completed_by`, `early` (non par défaut) | `completed_by` : le membre qui l'a faite. Sans lui, c'est le membre assigné, ou le propriétaire du jeton pour une tâche « pour n'importe qui ». `early` : la faire avant son échéance malgré le refus de Hopla pour une tâche déjà faite |
+| `hopla.complete_task` | `task_id` (obligatoire), `completed_by`, `early` (non par défaut), `performed_at`, `external_id` | `completed_by` : le membre qui l'a faite. Sans lui, c'est le membre assigné, ou le propriétaire du jeton pour une tâche « pour n'importe qui ». `early` : la faire avant son échéance malgré le refus de Hopla pour une tâche déjà faite. `performed_at` : quand elle a vraiment été faite (31 derniers jours). `external_id` : l'identifiant de l'activité dans un autre service, enregistré une seule fois par tâche. Ces deux champs demandent Hopla 1.289.0 ; exemple dans [automatisations.md](automatisations.md#valider-une-course-enregistrée-par-une-montre) |
 | `hopla.complete_assigned_task` | `task_id`, `completed_by` | Termine la tâche pour son membre assigné |
 | `hopla.create_task` | `name` (obligatoire), `description`, `due_date`, `created_by` | `due_date` au format ISO, par exemple `2026-12-24T18:00:00+01:00` |
 | `hopla.update_task` | `task_id`, `name`, `description`, `due_date`, `assigned_to`, `force_unarchive` | `assigned_to` : ID d'un membre, ou `null` pour n'importe qui. `force_unarchive: true` réactive une tâche archivée |

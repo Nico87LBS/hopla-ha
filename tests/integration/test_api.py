@@ -1,6 +1,7 @@
 """Le client de l'API Hopla : chemins, charges utiles et erreurs."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import aiohttp
@@ -74,6 +75,27 @@ async def test_complete_task_early_and_already_done(client: HoplaApiClient, aioc
     aioclient_mock.post(f"{URL}/eapi/v1/chore/7/complete", status=409, json={"error": "déjà faite"})
     with pytest.raises(TaskAlreadyDone):
         await client.async_complete_task(7)
+
+
+async def test_complete_task_from_another_service(client: HoplaApiClient, aioclient_mock: Any) -> None:
+    from custom_components.hopla.api import TaskAlreadyDone
+    path = f"{URL}/eapi/v1/chore/7/complete"
+    at = datetime(2026, 12, 27, 8, 30, tzinfo=timezone(timedelta(hours=1)))
+    aioclient_mock.post(path, json=TASK)
+    await client.async_complete_task(7, performed_at=at, external_id="garmin-1")
+    query = aioclient_mock.mock_calls[0][1].query
+    assert query["performedAt"] == "2026-12-27T08:30:00+01:00"
+    assert query["externalId"] == "garmin-1"
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(path, status=409, json={"error": "déjà", "code": "already_recorded"})
+    with pytest.raises(TaskAlreadyDone):
+        await client.async_complete_task(7, external_id="garmin-1")
+    # Pas enregistrée : ce n'est pas « déjà fait », l'automatisation doit le voir.
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(path, status=409, json={"error": "attend un parent", "code": "awaiting_approval"})
+    with pytest.raises(ValueError, match="attend un parent") as refused:
+        await client.async_complete_task(7, external_id="garmin-2")
+    assert not isinstance(refused.value, TaskAlreadyDone)
 
 
 async def test_complete_task_errors(client: HoplaApiClient, aioclient_mock: Any) -> None:

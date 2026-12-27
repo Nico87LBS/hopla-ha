@@ -53,6 +53,17 @@ async def test_a_linked_account_acts_for_its_person(hass, loaded) -> None:
     loaded.async_complete_task.assert_awaited_with(1, None, False)
 
 
+async def test_complete_task_with_its_real_date(hass, loaded) -> None:
+    data = {"task_id": 1, "external_id": "garmin-1", "performed_at": "2026-12-27 08:30:00"}
+    await call(hass, "complete_task", data, "u-elena")
+    sent = loaded.async_complete_task.await_args.kwargs
+    assert sent["external_id"] == "garmin-1"
+    assert sent["performed_at"].tzinfo is not None
+    assert sent["performed_at"].replace(tzinfo=None).isoformat() == "2026-12-27T08:30:00"
+    await call(hass, "complete_task", {**data, "performed_at": "2026-12-27T08:30:00+01:00"}, "u-elena")
+    assert loaded.async_complete_task.await_args.kwargs["performed_at"].isoformat() == "2026-12-27T08:30:00+01:00"
+
+
 async def test_a_linked_child_asks_for_a_reward_and_a_linked_parent_is_a_parent(hass, loaded) -> None:
     loaded.async_redeem_reward.return_value = type("R", (), {"id": 1, "status": 0, "points_cost": 5})()
     await call(hass, "redeem_reward", {"reward_id": 3}, "u-elena")
