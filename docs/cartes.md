@@ -158,6 +158,7 @@ touche ; les options choisissent s'ils sont dépliés au départ.
 ```yaml
 type: custom:hopla-family-card
 members: [2, 3]        # membres avec un bouton photo (par défaut : tout le monde)
+task_members: [2, 3]   # seulement les tâches de ces personnes (par défaut : toutes)
 labels: [enfants]      # seulement les tâches avec une de ces étiquettes
 due: today             # today (du jour, en retard ou sans date) ou all
 show_points: true      # le podium
@@ -226,6 +227,7 @@ Aucune option n'est obligatoire : `type: custom:hopla-family-card` suffit. Un
 | --- | --- | --- | --- |
 | `title` | texte | aucun | Titre affiché en haut de la carte |
 | `members` | liste d'ID de membres | tout le monde | Les membres qui ont un bouton photo. Les ID sont ceux de Hopla (`hopla_member_id` du capteur de points) |
+| `task_members` | liste d'ID de membres | toutes les tâches | Seulement les tâches de ces personnes, sans étiquette à poser. Ne change ni les boutons photo ni le podium, réglés par `members`. Voir « Choisir les tâches par personne » |
 | `labels` | liste d'étiquettes | toutes | Seulement les tâches portant l'une de ces étiquettes. La tâche surprise du jour (et la copie de chaque enfant) passe toujours le filtre. Sous « À faire », une ligne grise nomme les tâches du jour que le filtre cache, par exemple « 2 tâches du jour masquées par le filtre d’étiquettes : Manger, Faire son lit » : ajoute l'étiquette à ces tâches dans Hopla pour les voir |
 | `due` | `today`, `all` | `today` | `today` : tâches du jour, en retard ou sans date ; `all` : toutes les tâches chargées |
 | `show_points` | oui/non | `true` | Le podium et les points |
@@ -251,7 +253,7 @@ Aucune option n'est obligatoire : `type: custom:hopla-family-card` suffit. Un
 Chaque élément a sa case : décoche `show_todo`, `show_done`, `show_rewards`, `show_bonus` et les autres pour une carte qui ne montre que le podium, ou garde seulement `show_points` et `show_badges` pour une carte classement. Plusieurs cartes peuvent coexister sur un même tableau de bord.
 
 Une valeur inconnue pour `due` ou une liste qui n'est pas une liste (`members`,
-`labels`) affiche une erreur claire à la place de la carte.
+`task_members`, `labels`) affiche une erreur claire à la place de la carte.
 
 Exemples :
 
@@ -266,6 +268,34 @@ show_done: false
 show_rewards: true
 allow_redeem: true
 ```
+
+La carte des enfants, où un parent garde son bouton photo :
+
+```yaml
+type: custom:hopla-family-card
+members: [2, 3, 1]     # les deux enfants et un parent
+task_members: [2, 3]   # mais seulement les tâches des enfants
+```
+
+### Choisir les tâches par personne
+
+Avec `task_members`, la carte garde une tâche selon la façon dont elle est partagée :
+
+| Tâche | Affichée quand |
+| --- | --- |
+| À une seule personne | cette personne est choisie |
+| Chacun la sienne | seulement les copies des personnes choisies |
+| Premier arrivé | au moins une personne choisie est concernée ; les autres personnes concernées gardent leur bouton |
+| Un seul à la fois | c'est le tour d'une personne choisie |
+| Sans personne assignée | toujours : tout le monde peut la faire |
+| Tâche surprise du jour | toujours |
+
+Une personne « Pas là » ne compte pas, sauf pour une tâche déjà cochée qui attend
+la validation d'un parent. « Déjà fait » garde les tâches faites par une personne
+choisie, et celles qu'elle partageait avec la personne qui les a faites. Les
+routines montrent le parcours des personnes choisies, et les projets leurs tâches ;
+l'avancement d'un projet compte toujours toutes ses tâches. Avec `labels` en
+plus, une tâche doit passer les deux filtres.
 
 La carte d'une seule enfant, avec ses tâches « enfants » seulement :
 

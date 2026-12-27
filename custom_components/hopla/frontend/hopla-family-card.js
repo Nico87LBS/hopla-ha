@@ -380,6 +380,23 @@ export function parentAccess(hass, now = new Date()) {
     account, unlocked, until: unlocked ? until : null, parent: account || unlocked};
 }
 
+// The filter on who a task is for (`task_members`): kept when one of the people
+// chosen has it now, or when it is anyone's. Someone away does not count, except
+// for a task already ticked, which waits for a parent. No one chosen: no filter.
+export function peopleFilter(config, members) {
+  const people = config.task_members?.length ? new Set(config.task_members.map(Number)) : null;
+  const away = new Set(members.filter(m => m.away).map(m => m.id));
+  const has = (ids, evenAway) => !people || !ids.length || ids.some(id => people.has(id) && (evenAway || !away.has(id)));
+  return {
+    chosen: id => !people || people.has(id),
+    task: task => has(holdersOf(task), task.pending),
+    // A task done: by one of them, or one they had too when it was done.
+    done: (item, member) => !people || people.has(member.id) || (Array.isArray(item.assignees) && has(item.assignees, true)),
+    // A project gives the ids of a task's people; its own sensor says whose turn it is.
+    projectTask: (entry, task) => (task ? has(holdersOf(task), task.pending) : has(entry.assignee_ids || [], false)),
+  };
+}
+
 // Members come from the points sensors, tasks from the task sensors.
 export function boardData(hass, config, now = new Date()) {
   const members = [];
@@ -464,6 +481,16 @@ export function boardData(hass, config, now = new Date()) {
   // The surprise task of the day is never hidden by the labels filter: its bonus
   // is for everyone, and so is each child's copy of it.
   const isBonus = task => isSurpriseTask(surprise, task);
+  // Who the tasks shown are for, apart from who has a photo button (`members`).
+  // The surprise task passes this filter too.
+  const people = peopleFilter(config, members);
+  const theirs = task => isBonus(task) || people.task(task);
+  // The routines and projects keep only what concerns them.
+  const theirRoutines = routines.map(routine => ({...routine, members: (routine.members || []).filter(p => people.chosen(p.user_id))}));
+  const theirProjects = projects.map(project => ({...project, tasks: (project.tasks || []).filter(entry => {
+    const task = tasks.find(other => other.id === entry.chore_id);
+    return (task && isBonus(task)) || people.projectTask(entry, task);
+  })}));
   const wall = wallClock(now);
   const endOfDay = fromWallClock(new Date(wall.getFullYear(), wall.getMonth(), wall.getDate(), 23, 59, 59, 999));
   // Once its last slot of the day is ticked, a task is due tomorrow, but it
@@ -482,10 +509,10 @@ export function boardData(hass, config, now = new Date()) {
   // (the copies of a task count once), so that a missing task is explained.
   const hiddenByLabels = [];
   for (const task of tasks) {
-    if (labelled(task.labels) || isBonus(task) || !shownToday(task) || hiddenByLabels.some(other => taskKey(other) === taskKey(task))) continue;
+    if (labelled(task.labels) || !theirs(task) || isBonus(task) || !shownToday(task) || hiddenByLabels.some(other => taskKey(other) === taskKey(task))) continue;
     hiddenByLabels.push(task);
   }
-  const visible = tasks.filter(task => (labelled(task.labels) || isBonus(task)) && shownToday(task))
+  const visible = tasks.filter(task => (labelled(task.labels) || isBonus(task)) && theirs(task) && shownToday(task))
     .map(task => {
       // The heads of who has the task now: its assignee, or all of them for a
       // task for everyone together (or anyone's, with nobody chosen).
@@ -498,18 +525,18 @@ export function boardData(hass, config, now = new Date()) {
       // again on a later day and its ring waits, grey, for that next time.
       const later = task.due && task.due > endOfDay && !busy.has(taskKey(task));
       const slots = todaySlots(task.slots, now).map(slot => (later ? {...slot, state: 'upcoming'} : slot));
-      return {...task, slots, members: candidates, surprise: isSurprise ? surprise.points : 0, routine: routineStep(routines, task),
+      return {...task, slots, members: candidates, surprise: isSurprise ? surprise.points : 0, routine: routineStep(theirRoutines, task),
         completedBy: task.pending && !slots.length ? shown.find(m => m.id === completers.get(task.id)) || null : null};
     })
     .filter(task => task.members.length || task.pending)
     .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.name.localeCompare(b.name));
   const withMode = rows => rows.map(row => ({...row, mode: taskMode(tasks, row.key)}));
   // The steps to do now of a routine under way leave the list for its block.
-  const blocks = activeRoutines(routines, shown, tasks);
+  const blocks = activeRoutines(theirRoutines, shown, tasks);
   const inBlock = task => task.routine && blocks.some(block => block.routine === task.routine.routine);
   // The tasks to do now of a project under way leave the list too: they are
   // ticked in the project's block, as the routine steps.
-  const projectList = projectBlocks(projects, shown);
+  const projectList = projectBlocks(theirProjects, shown);
   const projectIds = new Set(projectList.flatMap(block => block.open.map(task => task.chore_id)));
   const inProject = task => projectIds.has(task.id) && !task.slots.length && !inBlock(task);
   const listed = visible.filter(task => !inBlock(task) && !inProject(task));
@@ -530,7 +557,8 @@ export function boardData(hass, config, now = new Date()) {
     return {...block, steps, stepsFor, missed, rows: withMode(taskRows(steps, [], shown))};
   }).filter(block => block.rows.length || block.missed.length || block.window === 'upcoming');
   const done = shown.flatMap(member => member.recent
-    .filter(item => item.completed_at && sameDay(new Date(item.completed_at), now) && labelled(item.labels))
+    .filter(item => item.completed_at && sameDay(new Date(item.completed_at), now) && labelled(item.labels)
+      && (isBonus({id: item.task_id}) || people.done(item, member)))
     .map(item => ({...item, member})))
     .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
   return {members: shown, podium: onPodium, tasks: visible, hiddenByLabels: hiddenByLabels.map(task => task.name), rows: withMode(taskRows(listed, done, shown)), routineBlocks, projectBlocks: projectList.map(block => ({...block, tasks: visible.filter(task => inProject(task)
@@ -670,6 +698,7 @@ class HoplaFamilyCard extends HTMLElement {
   setConfig(config) {
     if (config.due && !['today', 'all'].includes(config.due)) throw new Error(this.t('errors.due'));
     if (config.members !== undefined && !Array.isArray(config.members)) throw new Error(this.t('errors.members'));
+    if (config.task_members !== undefined && !Array.isArray(config.task_members)) throw new Error(this.t('errors.task_members'));
     if (config.labels !== undefined && !Array.isArray(config.labels)) throw new Error(this.t('errors.labels'));
     this._config = {due: 'today', show_points: true, show_todo: true, show_done: true, show_history: false, show_rewards: true, show_approval: false, allow_redeem: false, show_bonus: true, show_goals: true,
       ...Object.fromEntries(Object.entries(FOLDS).map(([section, open]) => [`${section}_open`, open])), ...config};
@@ -2325,7 +2354,7 @@ class HoplaFamilyCardEditor extends HTMLElement {
         event.stopPropagation();
         const config = {...event.detail.value};
         for (const key of Object.keys(config)) if (config[key] === '' || (Array.isArray(config[key]) && !config[key].length)) delete config[key];
-        if (config.members) config.members = config.members.map(Number);
+        for (const key of ['members', 'task_members']) if (config[key]) config[key] = config[key].map(Number);
         this._config = config;
         this.dispatchEvent(new CustomEvent('config-changed', {detail: {config}, bubbles: true, composed: true}));
       });
@@ -2335,6 +2364,7 @@ class HoplaFamilyCardEditor extends HTMLElement {
     this._form.schema = [
       {name: 'title', selector: {text: {}}},
       {name: 'members', selector: {select: {multiple: true, options: members.map(m => ({value: String(m.id), label: m.name}))}}},
+      {name: 'task_members', selector: {select: {multiple: true, options: members.map(m => ({value: String(m.id), label: m.name}))}}},
       {name: 'labels', selector: {select: {multiple: true, custom_value: true, options: [...labels]}}},
       {name: 'due', selector: {select: {mode: 'dropdown', options: [{value: 'today', label: this.t('family.editor.due_today')}, {value: 'all', label: this.t('family.editor.due_all')}]}}},
       {name: 'show_points', selector: {boolean: {}}},
@@ -2352,7 +2382,7 @@ class HoplaFamilyCardEditor extends HTMLElement {
     for (const [section, value] of Object.entries(own)) if (this._config[`show_${section}`] === undefined) this._config[`show_${section}`] = value;
     this._form.data = {due: 'today', show_points: true, show_todo: true, show_done: true, show_history: false, show_rewards: true, show_approval: false, allow_redeem: false, show_bonus: true, show_goals: true,
       todo_open: true, done_open: false, history_open: false, rewards_open: true,
-      ...this._config, members: (this._config.members || []).map(String)};
+      ...this._config, members: (this._config.members || []).map(String), task_members: (this._config.task_members || []).map(String)};
   }
 }
 

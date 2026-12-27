@@ -52,6 +52,17 @@ class CompletionHistoryTests(IsolatedAsyncioTestCase):
         self.assertEqual(task.assigned_to, 2)
         client.async_get_task_detail.assert_not_called()
 
+    async def test_assignees_are_those_who_had_the_task(self):
+        def build(strategy, assignee_ids, assigned_to):
+            task = SimpleNamespace(id=10, name='T', description='', labels=[], copy_group='', assign_strategy=strategy, assignee_ids=assignee_ids)
+            occurrence = SimpleNamespace(id=1, chore_id=10, status=1, performed_at=datetime.now(timezone.utc), assigned_to=assigned_to, completed_by=1, due_date=None)
+            return task, SimpleNamespace(async_get_task_history=AsyncMock(return_value=[occurrence]))
+        for case, expected in [(('together', [1, 2], 1), [1, 2]), (('round_robin', [1, 2], 2), [2]),
+                               (('no_assignee', [], None), []), (('no_assignee', None, 0), [])]:
+            task, client = build(*case)
+            records = await module.async_completed_occurrences(client, [task])
+            self.assertEqual(records[0]['assignees'], expected, case)
+
     async def test_archived_and_inaccessible_tasks(self):
         history = [SimpleNamespace(id=1,chore_id=10,status=1,performed_at=datetime.now(timezone.utc),assigned_to=1,completed_by=1,due_date=None)]
         client = SimpleNamespace(async_get_task_history=AsyncMock(return_value=history), async_get_task_detail=AsyncMock(return_value=None))

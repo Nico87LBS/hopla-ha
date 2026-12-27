@@ -4,6 +4,14 @@ from __future__ import annotations
 from typing import Any
 
 
+def _occurrence_assignees(task: Any, occurrence: Any) -> list[int]:
+    """Return who had the task when it was done; empty when it was anyone's."""
+    everyone = list(getattr(task, "assignee_ids", None) or [])
+    if getattr(task, "assign_strategy", None) == "together" or not occurrence.assigned_to:
+        return everyone
+    return [occurrence.assigned_to]
+
+
 async def async_completed_occurrences(
     client: Any, tasks: list[Any], history: list[Any] | None = None
 ) -> list[dict[str, Any]]:
@@ -32,6 +40,7 @@ async def async_completed_occurrences(
             "labels": task.labels,
             "points": getattr(task, "points", None),
             "assigned_to": occurrence.assigned_to,
+            "assignees": _occurrence_assignees(task, occurrence),
             "completed_by": occurrence.completed_by,
             "completed_at": occurrence.performed_at.isoformat(),
             "next_due_date": occurrence.due_date.isoformat() if occurrence.due_date else None,
