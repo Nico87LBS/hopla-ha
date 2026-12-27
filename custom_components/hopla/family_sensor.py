@@ -44,7 +44,7 @@ def recent_completions(
         completed_at = dt_util.parse_datetime(item.get("completed_at") or "")
         if completed_at is None or completed_at < since:
             continue
-        recent.append({key: item.get(key) for key in ("task_id", "copy_group", "name", "points", "labels", "completed_at")})
+        recent.append({key: item.get(key) for key in ("task_id", "copy_group", "name", "points", "labels", "assignees", "completed_at")})
     return recent[:limit]
 
 

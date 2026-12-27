@@ -282,11 +282,13 @@ export default {
     errors: {
       due: 'due doit valoir today ou all',
       members: 'members doit être une liste d’identifiants d’utilisateurs Hopla',
+      task_members: 'task_members doit être une liste d’identifiants d’utilisateurs Hopla',
       labels: 'labels doit être une liste de noms d’étiquettes',
     },
     editor: {
       title: 'Titre',
       members: 'Membres avec un bouton photo',
+      task_members: 'Seulement les tâches de ces personnes',
       labels: 'Seulement les tâches avec ces étiquettes',
       due: 'Tâches affichées',
       due_today: "Pour aujourd'hui ou en retard",

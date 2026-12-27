@@ -96,7 +96,7 @@ dépenser.
 | `rank_perk`, `next_rank_perk` | Privilège écrit par les parents pour le rang atteint et pour le suivant (vides si aucun) ; c'est le parent qui l'accorde |
 | `quests` | Quêtes en cours : `name`, `progress`, `target`, `reward`, `done`, `period` (`week` ou `month`), `ends_at` |
 | `away` | `true` si l'enfant n'est pas là : ses tâches sont en pause |
-| `recent_completions` | Tâches faites ces deux derniers jours : `task_id`, `name`, `points`, `completed_at` |
+| `recent_completions` | Tâches faites ces deux derniers jours : `task_id`, `name`, `points`, `completed_at`, `assignees` (les ID des personnes qui avaient la tâche ; vide : tout le monde) |
 | `entity_picture` | Photo de profil Hopla |
 
 ## Capteur d'une tâche

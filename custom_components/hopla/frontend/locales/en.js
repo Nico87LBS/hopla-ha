@@ -282,11 +282,13 @@ export default {
     errors: {
       due: 'due must be today or all',
       members: 'members must be a list of Hopla user IDs',
+      task_members: 'task_members must be a list of Hopla user IDs',
       labels: 'labels must be a list of label names',
     },
     editor: {
       title: 'Title',
       members: 'Members with a photo button',
+      task_members: 'Only the tasks of these people',
       labels: 'Only tasks with these labels',
       due: 'Tasks shown',
       due_today: 'Due today or overdue',

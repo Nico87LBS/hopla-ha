@@ -404,3 +404,75 @@ console.log('Copies are told apart by their group, not by their name');
   const block = boardData(pa, {due: 'all', members: [1, 2, 3]}, now).routineBlocks[0];
   for (const id of [1, 2, 3]) assert.deepEqual(block.stepsFor(id).map(t => t.name), ['Mettre la table'], `étape visible pour ${id}`);
 }
+
+// `task_members` : seulement les tâches de ces personnes, sans toucher aux boutons photo.
+{
+  const base = Object.fromEntries(Object.entries(hass.states).filter(([id]) => id.startsWith('sensor.hopla_points_')));
+  const own = (id, name, extra) => task(id, name, {labels: [], ...extra});
+  const states = {...base,
+    'sensor.t1': own(1, 'Parent', {assignee_ids: [1], assigned_to_user_id: 1}),
+    'sensor.t2': own(2, 'Elena', {assignee_ids: [2], assigned_to_user_id: 2}),
+    'sensor.t3': own(3, 'Copie', {assignee_ids: [1], assigned_to_user_id: 1, copy_group: 'c'}),
+    'sensor.t4': own(4, 'Copie', {assignee_ids: [3], assigned_to_user_id: 3, copy_group: 'c'}),
+    'sensor.t5': own(5, 'Premier', {assign_strategy: 'together', assignee_ids: [1, 2]}),
+    'sensor.t6': own(6, 'Tour du parent', {assign_strategy: 'round_robin', assignee_ids: [1, 2], assigned_to_user_id: 1}),
+    'sensor.t7': own(7, "Tour d'Elena", {assign_strategy: 'round_robin', assignee_ids: [1, 2], assigned_to_user_id: 2}),
+    'sensor.t8': own(8, 'Tous', {assignee_ids: []}),
+    'sensor.t9': own(9, 'Parent attend', {assignee_ids: [1], assigned_to_user_id: 1, pending_approval: true})};
+  const config = {due: 'today', members: [2, 3, 1], task_members: [2, 3]};
+  const ids = (s, c = config) => boardData({states: s}, c, now).tasks.map(t => t.id).sort((a, b) => a - b);
+  const board = boardData({states}, config, now);
+  assert.deepEqual(ids(states), [2, 4, 5, 7, 8]);
+  assert.deepEqual(board.members.map(m => m.id), [2, 3, 1], 'the photo buttons do not change');
+  assert.deepEqual(board.tasks.find(t => t.id === 5).members.map(m => m.id), [2, 1], 'the parent can still do a shared task');
+  assert.deepEqual(ids(states, {...config, task_members: []}), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'no one chosen: no filter');
+  assert.deepEqual(ids(states, {...config, task_members: ['2']}), [2, 5, 7, 8], 'ids typed as text');
+
+  // Both filters add up, and only the tasks the labels hide are named.
+  const labelled = {...states, 'sensor.t2': own(2, 'Elena', {assignee_ids: [2], labels: ['enfants']})};
+  const both = boardData({states: labelled}, {...config, labels: ['enfants']}, now);
+  assert.deepEqual(both.tasks.map(t => t.id), [2]);
+  assert.equal(both.hiddenByLabels.includes('Parent'), false);
+  assert.ok(both.hiddenByLabels.includes('Premier'));
+
+  // Someone away does not count, except for a task that waits for a parent.
+  const gone = member(2, 'Elena', 5);
+  gone.attributes.away = true;
+  const away = {...states, 'sensor.hopla_points_elena': gone, 'sensor.t10': own(10, 'Faite avant', {assignee_ids: [2], pending_approval: true})};
+  assert.deepEqual(ids(away), [4, 8, 10]);
+  assert.deepEqual(ids({...away, 'sensor.t5': own(5, 'Premier', {assign_strategy: 'together', assignee_ids: [1, 2, 3]})}), [4, 5, 8, 10]);
+
+  // The surprise task always passes.
+  const gamesOf = extra => ({state: '', attributes: {hopla_games: true, ...extra}});
+  assert.ok(ids({...states, 'sensor.g': gamesOf({surprise: {task_id: 1, task_ids: [1], points: 3}})}).includes(1));
+
+  // Done: by them, or a task they shared with who did it.
+  const at = '2026-10-20T07:00:00Z';
+  const doneStates = {...states,
+    'sensor.hopla_points_nico': recent(1, 'Nico', 0, [{task_id: 50, name: 'Impôts', assignees: [1], completed_at: at},
+      {task_id: 51, name: 'Table', assignees: [1, 2], completed_at: at}, {task_id: 52, name: 'Libre', assignees: [], completed_at: at},
+      {task_id: 53, name: 'Ancienne', completed_at: at}]),
+    'sensor.hopla_points_elena': recent(2, 'Elena', 5, [{task_id: 54, name: 'Aide', assignees: [1], completed_at: at}])};
+  assert.deepEqual(boardData({states: doneStates}, config, now).done.map(d => d.name).sort(), ['Aide', 'Libre', 'Table']);
+  assert.equal(boardData({states: doneStates}, {...config, task_members: undefined}, now).done.length, 5);
+
+  // Routines: the run of the people chosen; a task they share stays in their
+  // routine even when it is a step of a parent's one too.
+  const run = id => ({user_id: id, current: 5, available: [5], total: 1, step: 1, done: 0, steps: [{chore_id: 5}]});
+  const routines = [{id: 1, name: 'Parents', window: 'open', task_ids: [5], members: [run(1)]},
+    {id: 2, name: 'Soir', window: 'open', task_ids: [5], members: [run(1), run(2)]}];
+  const blocks = boardData({states: {...states, 'sensor.g': gamesOf({routines})}}, config, now).routineBlocks;
+  assert.deepEqual(blocks.map(b => b.routine.name), ['Soir']);
+  assert.deepEqual(blocks[0].children.map(c => c.member.id), [2]);
+  assert.deepEqual(blocks[0].steps.map(t => t.id), [5]);
+
+  // Projects: their tasks only; a project without any is left out.
+  const entry = (id, assignees) => ({chore_id: id, name: `T${id}`, assignee_ids: assignees});
+  const projects = [{id: 1, name: 'Travaux', tasks: [entry(1, [1]), entry(6, [1, 2])]},
+    {id: 2, name: 'Fête', done: 1, total: 4, tasks: [entry(1, [1]), entry(5, [1, 2]), entry(60, [3]), entry(61, [1])]}];
+  const shownProjects = boardData({states: {...states, 'sensor.g': gamesOf({projects})}}, config, now).projectBlocks;
+  assert.deepEqual(shownProjects.map(b => b.project.name), ['Fête']);
+  assert.deepEqual(shownProjects[0].open.map(t => t.chore_id), [5, 60]);
+  assert.equal(shownProjects[0].project.total, 4, 'the progress is the whole project');
+  console.log('family card filter by person');
+}
