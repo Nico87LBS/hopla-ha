@@ -47,6 +47,21 @@ blueprint**, puis colle l'adresse GitHub du fichier :
 | Flux direct perdu | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/live_lost.yaml` |
 | Félicitations | `https://github.com/Nico87LBS/hopla-ha/blob/main/custom_components/hopla/blueprints/automation/hopla/celebration.yaml` |
 
+## Page ouverte au clic
+
+Tous les blueprints qui notifient un téléphone ont le champ **Page ouverte au clic** :
+toucher la notification ouvre cette page dans l'appli Home Assistant (Android et iPhone).
+Donne le chemin de ton tableau de bord, tel qu'il s'affiche dans la barre d'adresse
+après le nom du serveur. Sans réglage, c'est la page d'accueil qui s'ouvre.
+
+```yaml
+use_blueprint:
+  path: hopla/approval_notification.yaml
+  input:
+    notify_device: 0123456789abcdef0123456789abcdef
+    click_url: /dashboard-taches/taches
+```
+
 ## Rappel de tâche (`task_reminder.yaml`)
 
 Un rappel par personne : crée **une automatisation par personne**. Il se déclenche
@@ -58,6 +73,7 @@ concerne cette personne.
 | Personne | | Le capteur de points Hopla de la personne à prévenir (`sensor.hopla_points_elena`) |
 | Tâches sans personne attribuée | non | Prévenir aussi pour les tâches « pour n'importe qui » |
 | Service de notification | vide | Par exemple `notify.mobile_app_telephone_de_nico` : le téléphone de la personne. Vide : seules les autres actions s'exécutent |
+| Page ouverte au clic | `/` | La page ouverte en touchant la notification, par exemple `/dashboard-taches/taches` (voir [plus haut](#page-ouverte-au-clic)) |
 | Boutons Fait et Plus tard | oui | Ajoute les deux boutons à la notification (voir ci-dessous). Sans effet si le service de notification est vide |
 | Bouton Fait / Bouton Plus tard | « ✅ Fait » / « ⏰ Plus tard » | Le texte des boutons |
 | Délai de « Plus tard » | 10 minutes | Au bout de ce délai, la notification revient |
@@ -121,6 +137,7 @@ services → Hopla → Configurer (vide : pas de briefing), voir [reglages.md](r
 | Personne | | Le capteur de points Hopla de la personne (`sensor.hopla_points_elena`) |
 | Tâches sans personne attribuée | non | Ajoute à la liste les tâches « pour n'importe qui » |
 | Service de notification | vide | Par exemple `notify.mobile_app_telephone_de_nico`. Vide : seules les autres actions s'exécutent |
+| Page ouverte au clic | `/` | La page ouverte en touchant la notification, par exemple `/dashboard-taches/taches` (voir [plus haut](#page-ouverte-au-clic)) |
 | Titre | `☀️ Tes tâches du jour` | Titre de la notification |
 | Message | `3 tâches : ranger ta chambre, …` | Variables : `count`, `taches` (la liste des noms), `person`, `late` (nombre de tâches en retard) |
 | Autres actions | aucune | Par exemple une annonce sur une enceinte, avec les mêmes variables |
@@ -149,6 +166,7 @@ où que ce soit (téléphone, tableau de bord, Hopla).
 | Champ | Défaut | Explication |
 | --- | --- | --- |
 | Téléphone | | L'appareil de l'appli mobile Home Assistant du parent |
+| Page ouverte au clic | `/` | La page ouverte en touchant la notification, par exemple `/dashboard-taches/taches` (voir [plus haut](#page-ouverte-au-clic)) |
 | Bouton Valider / Bouton Refuser | « ✅ Valider » / « ❌ Refuser » | Le texte des boutons |
 | Demandes de récompense | oui | Notifier aussi les récompenses demandées |
 | Résultats de défis | oui | Notifier aussi les résultats de défis notés |
@@ -185,6 +203,7 @@ pas, et le message de retour ne part qu'après une coupure qui avait prévenu.
 | Capteur du flux direct | | `binary_sensor.hopla_flux_direct` |
 | Durée de la coupure avant de prévenir | 1 minute | Au-delà, la notification part |
 | Service de notification | vide | Par exemple `notify.mobile_app_telephone_de_nico`. Vide : seules les autres actions s'exécutent |
+| Page ouverte au clic | `/` | La page ouverte en touchant la notification, par exemple `/dashboard-taches/taches` (voir [plus haut](#page-ouverte-au-clic)) |
 | Titre / Message quand le flux est perdu | « ⚠️ Hopla : flux direct perdu » | Le modèle `{{ minutes }}` donne la durée en minutes |
 | Prévenir aussi au retour | oui | Une notification quand le flux revient |
 | Titre / Message au retour du flux | « ✅ Hopla : flux direct revenu » | `{{ minutes }}` : durée de la coupure |
@@ -217,6 +236,7 @@ points.
 | Défi gagné | oui | |
 | Tâche terminée | non | Un message à chaque tâche : à réserver à qui aime ça |
 | Service de notification | vide | Par exemple `notify.mobile_app_telephone_elena`. Vide : seules les autres actions s'exécutent |
+| Page ouverte au clic | `/` | La page ouverte en touchant la notification, par exemple `/dashboard-taches/taches` (voir [plus haut](#page-ouverte-au-clic)) |
 | Autres actions | aucune | Par exemple une annonce sur une enceinte |
 
 Variables disponibles dans les autres actions : `message` (« Elena devient « Grand

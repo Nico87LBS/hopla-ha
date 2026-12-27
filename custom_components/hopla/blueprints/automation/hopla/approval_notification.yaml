@@ -15,6 +15,14 @@ blueprint:
       selector:
         device:
           integration: mobile_app
+    click_url:
+      name: Page ouverte au clic
+      description: >
+        La page de Home Assistant ouverte en touchant la notification, par exemple
+        /dashboard-taches/taches. Par défaut, la page d'accueil.
+      default: /
+      selector:
+        text:
     approve_title:
       name: Bouton Valider
       default: "✅ Valider"
@@ -93,6 +101,8 @@ actions:
               {{ trigger.event.data.task_name }}{% if trigger.event.data.points %} ({{ trigger.event.data.points }} points){% endif %}
             data:
               tag: "hopla_{{ trigger.event.data.task_id }}"
+              clickAction: !input click_url
+              url: !input click_url
               actions:
                 - action: "HOPLA_APPROVE_{{ trigger.event.data.task_id }}"
                   title: "{{ approve_title }}"
@@ -110,6 +120,8 @@ actions:
               Demande : {{ trigger.event.data.reward_name }} ({{ trigger.event.data.points_cost }} points)
             data:
               tag: "hopla_reward_{{ trigger.event.data.redemption_id }}"
+              clickAction: !input click_url
+              url: !input click_url
               actions:
                 - action: "HOPLA_REWARD_APPROVE_{{ trigger.event.data.redemption_id }}"
                   title: "{{ approve_title }}"
@@ -127,6 +139,8 @@ actions:
               {{ trigger.event.data.challenge_name }} : {{ trigger.event.data.text }}
             data:
               tag: "hopla_challenge_{{ trigger.event.data.result_id }}"
+              clickAction: !input click_url
+              url: !input click_url
               actions:
                 - action: "HOPLA_CHALLENGE_APPROVE_{{ trigger.event.data.result_id }}"
                   title: "{{ approve_title }}"

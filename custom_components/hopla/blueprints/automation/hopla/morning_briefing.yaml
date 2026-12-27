@@ -30,6 +30,14 @@ blueprint:
       default: ""
       selector:
         text:
+    click_url:
+      name: Page ouverte au clic
+      description: >
+        La page de Home Assistant ouverte en touchant la notification, par exemple
+        /dashboard-taches/taches. Par défaut, la page d'accueil.
+      default: /
+      selector:
+        text:
     title:
       name: Titre
       default: "☀️ Tes tâches du jour"
@@ -91,5 +99,7 @@ actions:
           message: !input message
           data:
             tag: "hopla_briefing"
+            clickAction: !input click_url
+            url: !input click_url
   - choose: []
     default: !input extra_actions
