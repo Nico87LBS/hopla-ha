@@ -179,6 +179,16 @@ Chaque partie peut être masquée : la même carte peut n'afficher que les
 récompenses sur une autre vue. Les photos viennent des profils Hopla ; un parent
 règle celle d'un enfant dans Hopla, sous Réglages → Comptes gérés.
 
+### Objectif d'une tâche « Toujours »
+
+Une tâche « Toujours » qui a un objectif (« Courir, 4 fois par semaine ») montre
+sa jauge sur les deux cartes, comme sur le web : « 2/4 cette semaine », avec le
+bonus à gagner, puis « Objectif atteint » en vert. La tâche reste à faire
+ensuite : on peut en faire plus. Avec « Chacun la sienne », la carte famille
+montre une jauge par enfant, avec son prénom. Une réalisation qui attend un
+parent compte une fois validée. Il faut Hopla 1.289.0 ou plus ; rien n'est à
+régler sur la carte.
+
 ## Carte des tâches d'un membre
 
 `custom:hopla-user-todo-card` affiche les tâches d'un membre (ou de tous) avec

@@ -84,7 +84,7 @@ class TaskFilteringTests(unittest.TestCase):
                                    priority=1, frequency_type='weekly', labels=[], points=10, frequency=6, interval_type=None,
                                    assign_strategy=None, copy_group='', today_state='', together=False,
                                    flash={'points': 5, 'endsAt': '2026-10-24T16:20:00Z'} if task_id == 1 else None,
-                                   deadline=due + timedelta(hours=2) if task_id == 1 and due else None)
+                                   goal=None, deadline=due + timedelta(hours=2) if task_id == 1 and due else None)
         tasks = [task(1, 2, self.near.next_due_date), task(2, None, self.near.next_due_date),
                  task(3, None, self.far.next_due_date), task(4, None, self.near.next_due_date, False),
                  task(5, 3, self.near.next_due_date)]
@@ -119,7 +119,7 @@ class TaskFilteringTests(unittest.TestCase):
                                description=None, priority=1, labels=labels,
                                next_due_date=None, frequency_type="yearly", is_active=True,
                                points=0, frequency=1, interval_type=None, assign_strategy=None, copy_group='', today_state='', together=False, flash=None,
-                               deadline=None)
+                               goal=None, deadline=None)
         entity = SimpleNamespace(_config_entry=SimpleNamespace(entry_id="entry", data={"url": "http://hopla"}),
                                  coordinator=SimpleNamespace(data=[task], family_members=[]),
                                  _filter_tasks=lambda tasks: tasks, _apply_due_window=lambda tasks: tasks)

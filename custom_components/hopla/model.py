@@ -182,6 +182,21 @@ class HoplaTask:
     # people), with the reason. Empty from a server that does not send it.
     today_state: str = ""
     today_reason: str = ""
+    # The goal of an "always" task and where it stands in its period:
+    # {"done", "target", "period", "bonus", "ends_at"}. None without a goal.
+    goal: Optional[dict[str, Any]] = None
+
+    @staticmethod
+    def goal_from(progress: Any) -> Optional[dict[str, Any]]:
+        """Return the progress of a task's goal (`goalProgress`), None when missing or malformed."""
+        if not isinstance(progress, dict):
+            return None
+        done, target, period = progress.get("done"), progress.get("target"), progress.get("period")
+        if (not isinstance(done, int) or not isinstance(target, int) or target < 1
+                or period not in ("day", "week", "month")):
+            return None
+        return {"done": done, "target": target, "period": period,
+                "bonus": progress.get("bonus") or 0, "ends_at": progress.get("endsAt")}
 
     @staticmethod
     def today_from(today: Any) -> tuple[str, str]:
@@ -279,6 +294,7 @@ class HoplaTask:
             waiting=data.get("waiting") is True,
             today_state=cls.today_from(data.get("today"))[0],
             today_reason=cls.today_from(data.get("today"))[1],
+            goal=cls.goal_from(data.get("goalProgress")),
         )
     
     @classmethod
