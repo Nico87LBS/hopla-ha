@@ -196,6 +196,7 @@ class HoplaChoreSensor(HoplaEntity, SensorEntity):
             "slots_today": slot_attributes(task.slots_today),
             "chrono": chrono_attributes(task.flash),
             "deadline": task.deadline.isoformat() if task.deadline else None,
+            "goal": task.goal,
             "learn_games": task.learn_games,
             "learn_theme": task.learn_theme,
             "recre_minutes": task.recre_minutes,

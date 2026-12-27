@@ -2,7 +2,7 @@
 // custom-element registry and HTMLElement with its scoped-registry polyfill.
 // Wait before defining classes so they use the final registry and base class.
 await customElements.whenDefined('home-assistant');
-const {translator, browserLanguage, reloadIfOutdated, setFamilyZone, familyZoneOf, setFamilyCurrency, familyCurrencyOf, wallClock, fromWallClock, deadlineLabel} = await import(new URL(`./hopla-i18n.js${new URL(import.meta.url).search}`, import.meta.url));
+const {translator, browserLanguage, reloadIfOutdated, setFamilyZone, familyZoneOf, setFamilyCurrency, familyCurrencyOf, wallClock, fromWallClock, deadlineLabel, goalGauge} = await import(new URL(`./hopla-i18n.js${new URL(import.meta.url).search}`, import.meta.url));
 const english = translator('en');
 const hassLanguage = hass => hass?.locale?.language || hass?.language || browserLanguage();
 // Each element keeps a translator for its HA language and renders again when
@@ -382,6 +382,12 @@ class HoplaUserTodoCard extends HTMLElement {
       .task-chrono ha-icon { --mdc-icon-size:12px; }
       .task-deadline { display:inline-flex; align-items:center; gap:3px; flex-shrink:0; padding:0 6px; border-radius:10px; background:rgba(127,127,127,.12); color:var(--secondary-text-color); font-size:11px; font-weight:700; line-height:18px; white-space:nowrap; }
       .task-deadline.late { background:rgba(255,122,47,.16); color:var(--hp-carrot-text); }
+      .task-goal { display:block; width:100%; max-width:320px; margin-top:2px; font-size:11px; font-weight:600; line-height:16px; }
+      .goal-line { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 8px; }
+      .goal-text { display:inline-flex; align-items:center; gap:3px; } .goal-text ha-icon { --mdc-icon-size:12px; }
+      .goal-note { color:var(--secondary-text-color); } .task-goal.reached .goal-note { color:var(--success-color, #23934F); }
+      .goal-bar { display:block; height:5px; border-radius:5px; background:rgba(127,127,127,.2); overflow:hidden; }
+      .goal-fill { display:block; height:100%; border-radius:5px; background:var(--primary-color); } .task-goal.reached .goal-fill { background:var(--success-color, #23934F); }
       .task-deadline ha-icon { --mdc-icon-size:12px; }
       .task-mode { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:600; line-height:16px; } .task-mode ha-icon { --mdc-icon-size:14px; }
       .task-routine { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:700; line-height:16px; color:var(--hp-green-text); } .task-routine ha-icon { --mdc-icon-size:14px; }
@@ -548,6 +554,20 @@ class HoplaUserTodoCard extends HTMLElement {
         const label = addText(text, 'span', recurrence, 'task-recurrence'); label.title = recurrence;
         const icon = document.createElement('ha-icon'); icon.setAttribute('icon', 'mdi:autorenew');
         icon.setAttribute('aria-hidden', 'true'); label.prepend(icon);
+      }
+      // The goal of an « Always » task: where it stands in its period.
+      const gauge = completed ? null : goalGauge(task.goal, new Date(), t);
+      if (gauge) {
+        const goal = addText(text, 'span', '', `task-goal${gauge.reached ? ' reached' : ''}`);
+        const line = addText(goal, 'span', '', 'goal-line');
+        const label = addText(line, 'span', gauge.text, 'goal-text');
+        const flag = document.createElement('ha-icon'); flag.setAttribute('icon', 'mdi:flag');
+        flag.setAttribute('aria-hidden', 'true'); label.prepend(flag);
+        if (gauge.note) addText(line, 'span', gauge.note, 'goal-note');
+        const bar = addText(goal, 'span', '', 'goal-bar');
+        bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', gauge.text);
+        bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.setAttribute('aria-valuenow', String(gauge.percent));
+        addText(bar, 'span', '', 'goal-fill').style.width = `${gauge.percent}%`;
       }
       if (this._config.show_labels) {
         const labels = taskLabels(task.labels);

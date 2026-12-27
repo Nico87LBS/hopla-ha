@@ -94,3 +94,19 @@ def test_task_assignee_candidates_and_labels_are_read_from_hopla() -> None:
     assert make_task(labels="old-label", labelsV2=labels).labels == labels
     assert make_task(labels="maintenance,technical").labels == "maintenance,technical"
     assert make_task(labels="old-label", labelsV2=[]).labels == []
+
+
+async def test_goal_of_an_always_task(hass, mock_config_entry, mock_client) -> None:
+    attrs = await attributes(hass, mock_config_entry, mock_client, frequencyType="always", goalProgress={
+        "done": 2, "target": 4, "period": "week", "bonus": 5, "endsAt": "2026-12-27T23:00:00Z"})
+    goal = {"done": 2, "target": 4, "period": "week", "bonus": 5, "ends_at": "2026-12-27T23:00:00Z"}
+    assert attrs["goal"] == goal
+    listed = [task for state in hass.states.async_all("todo") for task in state.attributes.get("tasks") or []]
+    assert listed and all(task["goal"] == goal for task in listed)
+
+
+def test_a_missing_or_malformed_goal_is_ignored() -> None:
+    assert make_task().goal is None
+    for progress in ("x", {"done": 1}, {"done": 1, "target": 0, "period": "week"}, {"done": 1, "target": 2, "period": "year"}):
+        assert make_task(goalProgress=progress).goal is None
+    assert make_task(goalProgress={"done": 0, "target": 1, "period": "day"}).goal["bonus"] == 0
