@@ -352,7 +352,7 @@ class HoplaAssigneeTasksList(HoplaTodoListBase):
         self._member = member
         self._attr_unique_id = f"dt_{config_entry.entry_id}_{member.user_id}_tasks"
         self._attr_translation_key = "member_tasks"
-        self._attr_device_info = member_device_info(config_entry.entry_id, member, coordinator.client.base_url)
+        self._attr_device_info = member_device_info(coordinator, member)
 
     def _filter_tasks(self, tasks: list[HoplaTask]) -> list[HoplaTask]:
         """Return tasks assigned to this member."""

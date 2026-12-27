@@ -21,7 +21,7 @@ from .const import CONF_BRIEFING_TIME, CONF_PARENT_PIN_HASH, CONF_PARENT_PIN_SAL
 from .config_flow import server_id
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry, HoplaData
-from .devices import async_device_is_stale, async_prune_member_devices
+from .devices import async_device_is_stale, async_prune_member_devices, async_register_family_device
 from .issues import async_remove_issues, async_update_issues
 from .frontend import async_setup_frontend
 from .icons import async_load_catalogue
@@ -133,6 +133,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HoplaConfigEntry) -> boo
         async_update_issues(hass, coordinator, parental)
         async_prune_member_devices(hass, entry.entry_id, family_members)
 
+    coordinator.family_device_id = async_register_family_device(hass, entry.entry_id, client.base_url)
     sync_family()
     entry.async_on_unload(coordinator.async_add_listener(sync_family))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
