@@ -28,6 +28,21 @@ async def test_each_person_has_a_device_with_their_entities(hass, mock_config_en
         identifiers={(DOMAIN, f"family_{mock_config_entry.entry_id}")}).id
 
 
+async def test_devices_are_linked_to_the_family_without_deprecated_call(
+    hass, mock_config_entry, mock_client, caplog
+) -> None:
+    mock_client.async_get_family_members.return_value = FAMILY
+    mock_client.async_get_tasks.return_value = [make_task(id=5)]
+    await setup_entry(hass, mock_config_entry)
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), mock_config_entry.entry_id)
+    family = next(d for d in devices if (DOMAIN, f"family_{mock_config_entry.entry_id}") in d.identifiers)
+    others = [d for d in devices if d.id != family.id]
+    assert {"Hopla Chores", "Nico", "Elena", "Anna"} <= {d.name for d in others}
+    assert all(d.via_device_id == family.id for d in others)
+    assert "via_device" not in caplog.text
+    assert "device infos are dataclasses" not in caplog.text
+
+
 async def test_a_person_who_leaves_loses_the_device_and_a_new_one_appears(hass, mock_config_entry, mock_client) -> None:
     mock_client.async_get_family_members.return_value = FAMILY
     await setup_entry(hass, mock_config_entry)

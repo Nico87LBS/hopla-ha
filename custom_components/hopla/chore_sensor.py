@@ -3,7 +3,6 @@ import logging
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -13,7 +12,7 @@ from .games import chrono_attributes
 from .const import DOMAIN
 from .coordinator import HoplaCoordinator
 from .data import HoplaConfigEntry
-from .entity import HoplaEntity
+from .entity import HoplaEntity, linked_device_info
 from .icons import TASK_DEFAULT, resolve_icon
 from .model import HoplaTask
 
@@ -131,12 +130,12 @@ class HoplaChoreSensor(HoplaEntity, SensorEntity):
         self._task_id = task_id
         self._config_entry = config_entry
         self._attr_unique_id = chore_unique_id(config_entry, task_id)
-        self._attr_device_info = DeviceInfo(
+        self._attr_device_info = linked_device_info(
+            coordinator,
             identifiers={(DOMAIN, f"chores_{config_entry.entry_id}")},
             name="Hopla Chores",
             manufacturer="Hopla",
             model="Chores",
-            via_device=(DOMAIN, f"family_{config_entry.entry_id}"),
         )
 
     @property

@@ -6,7 +6,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .const import DOMAIN
-from .entity import member_device_id
+from .entity import family_device_fields, member_device_id
 from .model import HoplaMember
 
 
@@ -17,6 +17,16 @@ def _member_of(entry_id: str, device: DeviceEntry) -> int | None:
         if domain == DOMAIN and identifier.startswith(prefix) and identifier[len(prefix):].isdigit():
             return int(identifier[len(prefix):])
     return None
+
+
+@callback
+def async_register_family_device(hass: HomeAssistant, entry_id: str, url: str) -> str:
+    """Crée (ou retrouve) l'appareil de la famille et rend son identifiant de registre.
+
+    Fait avant les entités : un appareil ne peut être relié qu'à un appareil déjà connu.
+    """
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry_id, **family_device_fields(entry_id, url))
+    return device.id
 
 
 @callback
@@ -41,4 +51,4 @@ def async_device_is_stale(entry_id: str, members: list[HoplaMember], device: Dev
     return user_id is not None and user_id not in {m.user_id for m in members if m.is_active}
 
 
-__all__ = ["async_device_is_stale", "async_prune_member_devices", "member_device_id"]
+__all__ = ["async_device_is_stale", "async_prune_member_devices", "async_register_family_device", "member_device_id"]

@@ -69,6 +69,8 @@ class HoplaCoordinator(DataUpdateCoordinator[list[HoplaTask]]):
         self.client = client
         # Mise à jour en place : les entités qui tiennent cette liste voient changer points et photos.
         self.family_members = family_members
+        # L'appareil de la famille dans le registre, auquel les autres appareils sont reliés.
+        self.family_device_id: str | None = None
         self.rewards: list[HoplaReward] | None = None
         self.pending_approvals: list[dict[str, Any]] = []
         self.held_hops: dict[int, int] = {}
