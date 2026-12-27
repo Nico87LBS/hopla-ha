@@ -113,10 +113,16 @@ attendre "Release GitHub $etiquette" 'release_publiee "$etiquette"' || {
   exit 1
 }
 
-derniere=$(curl -fsS -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$github/releases/latest" \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])')
-if [ "$(printf '%s\n%s\n' "$derniere" "$etiquette" | plus_haute)" != "$derniere" ]; then
-  echo "La release « latest » de GitHub est $derniere, pas $etiquette : HACS ne proposerait pas la mise à jour."
+# La release est créée puis marquée « latest » quelques secondes après : on attend
+# aussi cette marque. Une version plus haute déjà « latest » convient.
+derniere=""
+latest_a_jour() {
+  derniere=$(curl -fsS -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$github/releases/latest" 2>/dev/null \
+    | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])' 2>/dev/null) || return 1
+  [ "$(printf '%s\n%s\n' "$derniere" "$etiquette" | plus_haute)" = "$derniere" ]
+}
+attendre "Marque « latest » de $etiquette" 'latest_a_jour' || {
+  echo "La release « latest » de GitHub est ${derniere:-illisible}, pas $etiquette : HACS ne proposerait pas la mise à jour."
   exit 1
-fi
+}
 echo "Release $etiquette publiée sur GitHub ; HACS propose $derniere."
