@@ -106,6 +106,7 @@ L'état est le nom de la tâche.
 | Attribut | Contenu |
 | --- | --- |
 | `task_id`, `description`, `labels`, `is_active` | La tâche |
+| `goal` | L'objectif d'une tâche « Toujours » et où il en est : `done`, `target`, `period` (`day`, `week`, `month`), `bonus`, `ends_at` (fin de la période) ; vide sans objectif. Aussi sur les tâches des listes `todo` |
 | `points` | Points qu'elle rapporte |
 | `next_due_date` | Prochaine échéance |
 | `frequency_type`, `frequency`, `interval_type` | Récurrence ; `interval_type` vaut `hours`, `days`, `weeks`, `months` ou `years` |

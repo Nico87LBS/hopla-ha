@@ -158,6 +158,19 @@ export function deadlineLabel(deadline, due, now, t, language) {
   return {late: true, text: t('common.deadline_left', {left}), title};
 }
 
+// The goal of an « Always » task, as both cards show it: how many times it was
+// done in its period, the part filled (never over 100 %) and the bonus to win.
+// A period that ended since the last refresh starts again from zero.
+export function goalGauge(goal, now, t) {
+  if (!goal || !(goal.target > 0) || !['day', 'week', 'month'].includes(goal.period)) return null;
+  const over = goal.ends_at && new Date(goal.ends_at) <= now;
+  const done = over ? 0 : Math.max(0, Number(goal.done) || 0);
+  const reached = done >= goal.target;
+  return {reached, percent: Math.min(100, Math.round(done * 100 / goal.target)),
+    text: t(`common.goal_${goal.period}`, {done, target: goal.target}),
+    note: reached ? t('common.goal_reached') : goal.bonus > 0 ? t('common.goal_bonus', {count: goal.bonus}) : ''};
+}
+
 export function browserLanguage() {
   return globalThis.navigator?.language || 'en';
 }

@@ -6,7 +6,7 @@
 // Wait before defining classes so they use the final registry and base class.
 await customElements.whenDefined('home-assistant');
 
-const {translator, browserLanguage, reloadIfOutdated, deviceZone, setFamilyZone, familyZoneOf, setFamilyCurrency, familyCurrencyOf, wallClock, fromWallClock, deadlineLabel} = await import(new URL(`./hopla-i18n.js${new URL(import.meta.url).search}`, import.meta.url));
+const {translator, browserLanguage, reloadIfOutdated, deviceZone, setFamilyZone, familyZoneOf, setFamilyCurrency, familyCurrencyOf, wallClock, fromWallClock, deadlineLabel, goalGauge} = await import(new URL(`./hopla-i18n.js${new URL(import.meta.url).search}`, import.meta.url));
 const KEYS = {allDone: 'all_done', noTasks: 'no_tasks', noMembers: 'no_members'};
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -445,7 +445,7 @@ export function boardData(hass, config, now = new Date()) {
         frequencyType: a.frequency_type,
         icon: a.icon || null, pointsPending: a.points_pending === true,
         chrono: a.chrono?.ends_at ? {points: Number(a.chrono.points) || 0, endsAt: new Date(a.chrono.ends_at), live: a.chrono.live_id ?? null} : null,
-        deadline: a.deadline ? new Date(a.deadline) : null});
+        deadline: a.deadline ? new Date(a.deadline) : null, goal: a.goal || null});
     } else if (a.hopla_games) {
       surprise = a.surprise || null;
       period = a.bonus_period || null;
@@ -1313,7 +1313,7 @@ class HoplaFamilyCard extends HTMLElement {
       const summary = [pendingCount ? this.t('to_approve', {count: pendingCount}) : '', missedCount ? this.t('missed_slots', {count: missedCount}) : ''].filter(Boolean).join(' · ');
       const waiting = [...new Set(row.slots.filter(entry => entry.slots.some(slot => slot.state === 'pending')).map(entry => entry.task.id))];
       const approveAll = pendingCount > 1 ? `<button class="approve-all" data-action="approve-all" data-tasks="${waiting.join(',')}" ${busy ? 'disabled' : ''}>${svg('check', 16)}${escape(this.t('approve_all', {count: pendingCount}))}</button>` : '';
-      return `<div class="row slotted open-grid"><div class="grid-top">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}</span></div>
+      return `<div class="row slotted open-grid"><div class="grid-top">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}${this.goal(row)}</span></div>
         <div class="grid" style="grid-template-columns: minmax(80px, 110px) repeat(${row.columns.length}, minmax(0, 1fr))"><span></span>${head}${lines}</div>
         <div class="gfoot"><span>${escape(summary)}</span>${approveAll}</div></div>`;
     }
@@ -1333,7 +1333,20 @@ class HoplaFamilyCard extends HTMLElement {
       return `<button class="ringbtn${busy && this._busy.get(busy.id) === m.id ? ' busy' : ''}" ${action} data-task="${task.id}" data-member="${m.id}"
         ${(open || catchUp) && !busy ? '' : 'disabled'} aria-label="${escape(label)}" title="${escape(label)}">${this.ring(slots)}<span class="ring-face">${this.face(m, 48)}</span>${waiting ? this.badge('amber', 'hourglass') : missed ? this.badge('orange', 'replay') : ''}</button>`;
     }).join('');
-    return `<div class="row slotted${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}<span class="slot-pills">${pills}</span></span><span class="faces">${right}</span></div>`;
+    return `<div class="row slotted${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}<span class="slot-pills">${pills}</span>${this.goal(row)}</span><span class="faces">${right}</span></div>`;
+  }
+  // The goal of a row, as on the web: a gauge per copy that has one, named when
+  // there are several. The task stays to do once its goal is reached.
+  goal(row) {
+    const now = new Date();
+    const lines = row.tasks.map(task => ({task, gauge: goalGauge(task.goal, now, (key, values) => this.t(key, values))})).filter(line => line.gauge);
+    if (!lines.length) return '';
+    return `<span class="task-goals">${lines.map(({task, gauge}) => {
+      const name = lines.length > 1 ? this._data.members.find(m => m.id === task.assignedTo)?.name : '';
+      const text = [name, gauge.text].filter(Boolean).join(' · ');
+      return `<span class="task-goal${gauge.reached ? ' reached' : ''}"><span class="tg-line"><span class="tg-text">${svg('flag', 14)}${escape(text)}</span>${gauge.note ? `<span class="tg-note">${escape(gauge.note)}</span>` : ''}</span>
+        <span class="tg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${gauge.percent}" aria-label="${escape(text)}"><i style="width:${gauge.percent}%"></i></span></span>`;
+    }).join('')}</span>`;
   }
   // The deadline of a row: when it is, then the time left once late.
   deadline(row) {
@@ -1622,7 +1635,7 @@ class HoplaFamilyCard extends HTMLElement {
     const waiting = row.pending ? `<span class="hourglass">${svg('hourglass', 18, this.t('pending'))}</span>` : '';
     const surprise = row.tasks.find(task => task.surprise);
     const sparkle = surprise ? `<span class="surprise" title="${escape(this.t('surprise', {n: surprise.surprise}))}">${svg('sparkle', 14)}+${surprise.surprise}</span>` : '';
-    return `<div class="row${row.pending ? ' is-pending' : ''}${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}${this.deadline(row)}</span>${waiting}<span class="faces">${right}</span></div>`;
+    return `<div class="row${row.pending ? ' is-pending' : ''}${surprise ? ' is-surprise' : ''}">${this.icon(row.tasks[0]?.icon)}<span class="name"><span>${escape(row.name)}</span><span class="badges">${this.mode(row)}${this.points(row.points)}${this.pointsWait(row)}${this.chrono(row)}${sparkle}</span>${this.routine(row)}${this.deadline(row)}${this.goal(row)}</span>${waiting}<span class="faces">${right}</span></div>`;
   }
   renderDone(row) {
     const faces = row.items.map(item => `<span class="slot" title="${escape(item.member.name)}">${this.face(item.member, 40)}${this.badge('done', 'check')}</span>`).join('');
@@ -1959,6 +1972,14 @@ class HoplaFamilyCard extends HTMLElement {
       button.chrono { touch-action: manipulation; }
       .deadline { display: inline-flex; align-self: flex-start; align-items: center; gap: 3px; margin-top: 4px; padding: 3px 9px 3px 7px; border-radius: 999px; font-size: 13px; font-weight: 800;
         background: rgba(127,127,127,.12); color: var(--secondary-text-color); white-space: nowrap; }
+      .row:has(> .name > .task-goals) { padding-block: 10px; }
+      .task-goals { display: grid; gap: 6px; max-width: 320px; margin-top: 6px; }
+      .task-goal { display: block; font-size: 13px; font-weight: 700; line-height: 1.3; }
+      .tg-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-bottom: 3px; }
+      .tg-text { display: inline-flex; align-items: center; gap: 4px; } .tg-text svg { flex: none; }
+      .tg-note { color: var(--secondary-text-color); } .task-goal.reached .tg-note { color: var(--dt-green); }
+      .tg-bar { display: block; height: 6px; border-radius: 6px; background: rgba(127,127,127,.2); overflow: hidden; }
+      .tg-bar i { display: block; height: 100%; border-radius: 6px; background: var(--hp-violet); } .task-goal.reached .tg-bar i { background: var(--hp-green); }
       .deadline.late { background: rgba(255,122,47,.16); color: var(--hp-carrot-text); }
       .routine { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; max-width: 100%; margin-top: 4px; padding: 3px 9px 3px 7px; border-radius: 999px;
         font-size: 13px; font-weight: 800; line-height: 1.2; color: var(--hp-green-text); background: rgba(35,147,79,.14); white-space: nowrap; }
