@@ -59,5 +59,21 @@ class TachesDuMatinTests(unittest.TestCase):
         self.assertIn("custom_components/hopla/blueprints/automation/hopla/morning_briefing.yaml", MATIN)
 
 
+class PageAuClicTests(unittest.TestCase):
+    NOTIFIENT = ("task_reminder", "morning_briefing", "approval_notification", "live_lost", "celebration")
+
+    def test_chaque_notification_ouvre_la_page_choisie(self):
+        for nom in self.NOTIFIENT:
+            with self.subTest(nom):
+                texte = (DOSSIER / f"{nom}.yaml").read_text(encoding="utf-8")
+                declares, _ = champs(texte)
+                self.assertIn("click_url", declares)
+                # Une notification affichée a un titre ; celle qui efface n'en a pas.
+                affichees = len(re.findall(r"^ +title: .*\n +message:", texte, re.M))
+                self.assertGreater(affichees, 0)
+                self.assertEqual(texte.count("clickAction: !input click_url"), affichees)
+                self.assertEqual(texte.count(" url: !input click_url"), affichees)
+
+
 if __name__ == "__main__":
     unittest.main()
